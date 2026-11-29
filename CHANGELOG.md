@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-11-29｜官網摘要加速：JSON 模式與排程範圍
+
+**改了哪些檔案**
+- `backend/app/services/site_service.py`、`backend/tests/test_site_summary.py`：官網摘要請求明確啟用 JSON 輸出模式，並測試請求旗標
+- `backend/app/services/importer.py`、`backend/tests/test_site_schedule.py`：匯入時只替已通過或正在審核佇列的公司排摘要，補上已通過 D 級與已排除 A/B/C 級的回歸測試
+
+**解決了什麼問題**
+- 摘要模型收到結構化輸出要求，減少格式不合導致的重試
+- 不再替已排除的公司浪費抓取與 LLM 工作；已通過的公司即使是 D 級，重新匯入官網後也能排摘要
+
+**做了哪些決定**
+- 自動匯入只排 `approved`，或 `pending_review` 且優先級為 A/B/C 的公司；D 級仍等通過審核，手動「重新抓取」流程不變
+- A 與 E 分開提交，方便單獨回溯
+
+**還沒處理的問題**
+- Ollama 多 worker 並行（B）尚未修改；仍需另外實測 GPU 滿載時的實際吞吐量
+
+**下一步**
+- 觀察新排程規則與 JSON 模式在實際佇列的失敗率，再決定是否調整 worker 數量
+
 ## 2026-11-29｜LLM 新增 Groq 提供者，Supabase 與上線方式先寫 ADR
 
 **改了哪些檔案**
