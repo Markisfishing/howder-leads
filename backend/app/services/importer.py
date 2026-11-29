@@ -3,6 +3,8 @@
 流程：
 1. read_table()：讀 CSV（UTF-8 或 Big5）或 XLSX。XLSX 有多個工作表時，挑有「優先級」欄位的那張當主表；
    主表沒有統編的話，用公司名稱到其他工作表找統編與登記產品（現有 Excel 就是這樣分兩張表）。
+   所有有「優先級」欄的工作表都是公司名單（台灣、國外各一張），會合併讀進來；有「Email」欄的工作表是聯絡人，
+   依工作表名稱（含「國外」或不含）和對應的公司名單配對，再用統編接到公司（M5-01）。
    看不懂的表頭不匯入，但記下來在預覽提示（SPEC 8.4）。
 2. normalize()：欄位名稱對應、清理、驗證，產出乾淨的資料列與錯誤清單。
    CSV v1（SPEC 8.4）多了國別、網址狀態、產品類型、命中標籤、適合度星等、資料來源。
@@ -21,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.errors import AppError
-from app.models import ActivityLog, AppUser, Classification, Company, DimIndustry, ImportBatch, ModelRun
+from app.models import ActivityLog, AppUser, Classification, Company, Contact, DimIndustry, ImportBatch, ModelRun
 from app.services import site_service
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -47,8 +49,30 @@ COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
     "fit_stars": ("適合度星等", "星等", "fit_stars"),
     "source": ("資料來源", "來源", "source"),
 }
+# 聯絡人工作表的表頭
+CONTACT_ALIASES: dict[str, tuple[str, ...]] = {
+    "tax_id": ("公司統編", "統編", "統一編號", "tax_id"),
+    "contact_name": ("聯絡人姓名", "姓名", "contact_name"),
+    "title": ("職稱", "title"),
+    "email": ("email", "電子郵件", "信箱"),
+    "source": ("聯絡資料來源", "contact_source"),
+    "verified": ("已驗證", "verified"),
+}
+CONTACT_SOURCES = {"website", "business_card", "referral", "exhibition", "manual"}
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # 這些欄位是圖例、人工標註或可推導的值，不匯入（SPEC 8.3）
-IGNORED_COLUMNS = {"序號", "建議動作", "分類", "家數", "標準化產業", "是否真的潛在客戶(Y/N)", "業務備註"}
+IGNORED_COLUMNS = {
+    "序號",
+    "建議動作",
+    "分類",
+    "家數",
+    "標準化產業",
+    "是否真的潛在客戶(Y/N)",
+    "業務備註",
+    "蒐集日期",
+    "網頁抓取日期",
+    "本期變化",
+}
 
 NO_WEBSITE = {"", "無", "無官網", "-", "n/a", "na", "none"}
 LIKELIHOOD_MAP = {"高": ("高", False), "中": ("中", False), "低": ("低", False), "明確但競合": ("高", True)}
@@ -86,6 +110,12 @@ class ParsedFile:
 class Table:
     df: pd.DataFrame
     unknown_columns: list[str] = field(default_factory=list)
+    # 聯絡人工作表的原始資料列（__group 是 "foreign" 或 "domestic"，用來和公司名單配對）
+    contacts: list[dict[str, Any]] = field(default_factory=list)
+
+
+def sheet_group(name: str) -> str:
+    return "foreign" if "國外" in name else "domestic"
 
 
 # ---------- 1. 讀檔 ----------
@@ -118,26 +148,53 @@ def _decode_csv(content: bytes) -> pd.DataFrame:
     raise AppError("IMPORT_DECODE_FAILED", "無法讀取檔案編碼，請存成 UTF-8 或 Big5 的 CSV", 400)
 
 
+def _rename_contacts(df: pd.DataFrame) -> pd.DataFrame | None:
+    lookup = {alias.strip().lower(): key for key, aliases in CONTACT_ALIASES.items() for alias in aliases}
+    renamed = {col: lookup[str(col).strip().lower()] for col in df.columns if str(col).strip().lower() in lookup}
+    out = df[list(renamed)].rename(columns=renamed)
+    return out if {"tax_id", "email"} <= set(out.columns) else None
+
+
 def _read_xlsx(content: bytes) -> Table:
     try:
         sheets = pd.read_excel(io.BytesIO(content), sheet_name=None, dtype=str, keep_default_na=False)
     except Exception as exc:  # openpyxl 對壞檔會丟各種例外
         raise AppError("IMPORT_BAD_FILE", "無法開啟這個 Excel 檔", 400) from exc
     tables = {name: _rename(df) for name, df in sheets.items()}
-    main_name = next((n for n, t in tables.items() if "priority" in t.df.columns), None)
-    if main_name is None:
+    # 公司名單：有「優先級」欄，而且有公司名稱或統編（「選項清單」那張表也有優先級欄，但它只是選項）
+    main_names = [
+        n for n, t in tables.items() if "priority" in t.df.columns and ({"name", "tax_id"} & set(t.df.columns))
+    ]
+    if not main_names:
         raise AppError("IMPORT_NO_PRIORITY", "找不到含「優先級」欄位的工作表", 400)
-    main = tables[main_name].df
-    if "tax_id" not in main.columns:
+    frames: list[pd.DataFrame] = []
+    for n in main_names:
+        df = tables[n].df.copy()
+        df["__row"] = [i + 2 for i in range(len(df))]  # Excel 上看到的列號（表頭是第 1 列）
+        df["__group"] = sheet_group(n)
+        frames.append(df)
+    main = pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
+    first = tables[main_names[0]].df
+    if "tax_id" not in first.columns:
         ref = next(
-            (t.df for n, t in tables.items() if n != main_name and {"tax_id", "name"} <= set(t.df.columns)), None
+            (t.df for n, t in tables.items() if n not in main_names and {"tax_id", "name"} <= set(t.df.columns)), None
         )
         if ref is not None:
             extra = [c for c in ("tax_id", "registered_products") if c in ref.columns and c not in main.columns]
             lookup = ref[["name", *extra]].drop_duplicates("name")
             main = main.merge(lookup, on="name", how="left")
-    # 只提示主表看不懂的欄位；其他工作表只拿來查統編
-    return Table(main, tables[main_name].unknown_columns)
+    contacts: list[dict[str, Any]] = []
+    for n, df in sheets.items():
+        if n in main_names:
+            continue
+        cdf = _rename_contacts(df)
+        if cdf is None:
+            continue
+        for i, rec in enumerate(cdf.to_dict("records")):
+            contacts.append({**{str(k): v for k, v in rec.items()}, "__row": i + 2, "__group": sheet_group(n)})
+    # 只提示主表看不懂的欄位；其他工作表只拿來查統編與讀聯絡人
+    unknown = list(dict.fromkeys(u for n in main_names for u in tables[n].unknown_columns))
+    return Table(main, unknown, contacts)
 
 
 def read_table(content: bytes, filename: str) -> Table:
@@ -161,11 +218,15 @@ def _clean(value: Any) -> str:
     return str(value).strip()
 
 
-def _tax_id(raw: str) -> str | None:
-    digits = re.sub(r"\.0+$", "", raw).strip()
-    if not digits.isdigit() or not 1 <= len(digits) <= 8:
-        return None
-    return digits.zfill(8)
+def _tax_id(raw: str, country: str = "TW") -> str | None:
+    """台灣統編是 1–8 碼數字（左補 0 成 8 碼）；其他國家的公司編號保留原樣（英數字、最多 20 碼，轉大寫）。"""
+    cleaned = re.sub(r"\.0+$", "", raw).strip()
+    if country == "TW":
+        if not cleaned.isdigit() or not 1 <= len(cleaned) <= 8:
+            return None
+        return cleaned.zfill(8)
+    cleaned = cleaned.replace(" ", "").upper()
+    return cleaned if re.fullmatch(r"[A-Z0-9][A-Z0-9.\-]{0,19}", cleaned) else None
 
 
 def _tags(raw: str) -> list[str]:
@@ -178,6 +239,7 @@ def normalize(
     *,
     unknown_columns: list[str] | None = None,
     has_source_column: bool | None = None,
+    only_country: str | None = None,
 ) -> ParsedFile:
     """records 的 key 是標準欄位名。回傳乾淨資料列與錯誤（row 是 Excel 上看到的列號，表頭是第 1 列）。
 
@@ -193,9 +255,14 @@ def normalize(
         parsed.warnings.append(
             {"row": 1, "field": "source", "message": "沒有「資料來源」欄位，這批公司在各來源回覆率會算在「未標示」"}
         )
-    seen: dict[str, int] = {}
+    seen: dict[tuple[str, str], int] = {}
+    other_country = 0
     for i, rec in enumerate(records):
-        row_no = i + 2
+        row_no = int(rec.get("__row") or i + 2)
+        group = str(rec.get("__group") or "domestic")
+        if only_country and (_clean(rec.get("country")).upper() or "TW") != only_country:
+            other_country += 1
+            continue
 
         def get(k: str, rec: dict[str, Any] = rec) -> str:
             return _clean(rec.get(k))
@@ -205,11 +272,17 @@ def normalize(
         name = get("name")
         if not name:
             errs.append(("name", "缺少公司名稱"))
-        tax_id = _tax_id(get("tax_id"))
+        country = get("country").upper() or "TW"
+        if not re.fullmatch(r"[A-Z]{2}", country):
+            errs.append(("country", f"國別要用 ISO 兩碼，例如 TW、VN（目前是「{get('country')}」）"))
+        tax_id = _tax_id(get("tax_id"), country)
         if tax_id is None:
-            errs.append(("tax_id", f"統編必須是 8 碼數字（目前是「{get('tax_id')}」）"))
-        elif tax_id in seen:
-            errs.append(("tax_id", f"統編 {tax_id} 和第 {seen[tax_id]} 列重複"))
+            if country == "TW":
+                errs.append(("tax_id", f"統編必須是 8 碼數字（目前是「{get('tax_id')}」）"))
+            else:
+                errs.append(("tax_id", f"公司編號必須是英數字、最多 20 碼（目前是「{get('tax_id')}」）"))
+        elif (country, tax_id) in seen:
+            errs.append(("tax_id", f"統編 {tax_id} 和第 {seen[(country, tax_id)]} 列重複"))
 
         industry_id: int | None = None
         if get("industry"):
@@ -239,10 +312,6 @@ def normalize(
             except ValueError:
                 errs.append(("score", "分數必須是 0–100 的數字"))
 
-        country = get("country").upper() or "TW"
-        if not re.fullmatch(r"[A-Z]{2}", country):
-            errs.append(("country", f"國別要用 ISO 兩碼，例如 TW、VN（目前是「{get('country')}」）"))
-
         url_status = get("url_status").lower() or "unchecked"
         if url_status not in URL_STATUSES:
             errs.append(("url_status", f"網址狀態只能是 valid／invalid／unchecked（目前是「{get('url_status')}」）"))
@@ -264,7 +333,7 @@ def normalize(
             parsed.errors.extend({"row": row_no, "field": f, "message": m} for f, m in errs)
             continue
         assert tax_id is not None
-        seen[tax_id] = row_no
+        seen[(country, tax_id)] = row_no
         website = get("website_url")
         parsed.rows.append(
             {
@@ -286,9 +355,73 @@ def normalize(
                 "fit_stars": fit_stars,
                 "product_type": get("product_type") or None,
                 "tags": _tags(get("tags")),
+                "sheet_group": group,
+            }
+        )
+    if other_country:
+        parsed.warnings.append(
+            {
+                "row": 1,
+                "field": "country",
+                "message": f"國別不是 {only_country} 的 {other_country} 列已略過（沒有匯入）",
             }
         )
     return parsed
+
+
+def normalize_contacts(raw: list[dict[str, Any]], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """聯絡人工作表 → 乾淨的聯絡人清單與統計。依「工作表組別＋統編」接到公司名單的列。
+
+    回傳 {"items": [...], "total", "invalid", "unmatched", "duplicate"}；items 帶 country、tax_id，
+    確認匯入時才用它們找公司。
+    """
+    index: dict[tuple[str, str, str], str] = {}  # (組別, 統編, ) → 國別
+    for r in rows:
+        index[(r["sheet_group"], r["tax_id"], "")] = r["country"]
+    items: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str]] = set()
+    invalid = unmatched = duplicate = 0
+    for rec in raw:
+        group = str(rec.get("__group") or "domestic")
+        email = _clean(rec.get("email")).lower()
+        if not EMAIL_RE.match(email) or len(email) > 254:
+            invalid += 1
+            continue
+        raw_id = _clean(rec.get("tax_id"))
+        country = None
+        tax_id = None
+        for guess in ("TW", "XX"):  # 台灣編號會補 0；其他國家照原樣
+            candidate = _tax_id(raw_id, guess)
+            if candidate and (group, candidate, "") in index:
+                tax_id, country = candidate, index[(group, candidate, "")]
+                break
+        if tax_id is None or country is None:
+            unmatched += 1
+            continue
+        key = (country, tax_id, email)
+        if key in seen:
+            duplicate += 1
+            continue
+        seen.add(key)
+        source = _clean(rec.get("source")).lower()
+        items.append(
+            {
+                "country": country,
+                "tax_id": tax_id,
+                "email": email,
+                "name": _clean(rec.get("contact_name"))[:100] or None,
+                "title": _clean(rec.get("title"))[:100] or None,
+                "source": source if source in CONTACT_SOURCES else "website",
+                "verified": _clean(rec.get("verified")).upper() == "TRUE",
+            }
+        )
+    return {
+        "items": items,
+        "total": len(raw),
+        "invalid": invalid,
+        "unmatched": unmatched,
+        "duplicate": duplicate,
+    }
 
 
 def industry_lookup(db: Session) -> dict[str, int]:
@@ -296,15 +429,15 @@ def industry_lookup(db: Session) -> dict[str, int]:
 
 
 # ---------- 3. 預覽 ----------
-def _current_state(db: Session, tax_ids: list[str]) -> dict[str, dict[str, Any]]:
+def _current_state(db: Session, tax_ids: list[str]) -> dict[tuple[str, str], dict[str, Any]]:
     stmt = (
         select(Company, Classification)
         .outerjoin(Classification, (Classification.company_id == Company.company_id) & Classification.is_current)
         .where(Company.tax_id.in_(tax_ids))
     )
-    state: dict[str, dict[str, Any]] = {}
+    state: dict[tuple[str, str], dict[str, Any]] = {}
     for company, cl in db.execute(stmt):
-        state[company.tax_id] = {
+        state[(company.country, company.tax_id)] = {
             "name": company.name,
             "website_url": company.website_url,
             "registered_products": company.registered_products,
@@ -327,13 +460,13 @@ def _current_state(db: Session, tax_ids: list[str]) -> dict[str, dict[str, Any]]
 
 
 def build_preview(db: Session, parsed: ParsedFile) -> list[dict[str, Any]]:
-    state = _current_state(db, [r["tax_id"] for r in parsed.rows])
+    state = _current_state(db, list({r["tax_id"] for r in parsed.rows}))
     for row in parsed.rows:
         row.pop("changed_fields", None)
         if row["url_status"] == "invalid":
             row["action"] = "skip"  # SPEC 8.4：網址無效的列不進名單（也不更新既有公司）
             continue
-        old = state.get(row["tax_id"])
+        old = state.get((row["country"], row["tax_id"]))
         if old is None:
             row["action"] = "create"
             continue
@@ -357,8 +490,12 @@ def create_batch(
     source: str,
     model_name: str | None,
     user: AppUser | None,
+    raw_contacts: list[dict[str, Any]] | None = None,
 ) -> ImportBatch:
     rows = build_preview(db, parsed)
+    contacts = normalize_contacts(raw_contacts, rows) if raw_contacts else None
+    for r in rows:
+        r.pop("sheet_group", None)  # 只用來配對聯絡人，不用存進預覽資料
     batch = ImportBatch(
         file_name=file_name,
         source=source,
@@ -369,6 +506,7 @@ def create_batch(
         rows_unchanged=sum(r["action"] == "unchanged" for r in rows),
         rows_error=len({e["row"] for e in parsed.errors}),
         payload=rows,
+        contacts=contacts,
         error_report=parsed.errors + [{**w, "level": "warning"} for w in parsed.warnings],
         imported_by=user.user_id if user else None,
         status="previewed",
@@ -393,10 +531,11 @@ def commit_batch(db: Session, batch: ImportBatch, user: AppUser | None) -> Impor
         db.flush()
 
     existing = {
-        c.tax_id: c for c in db.scalars(select(Company).where(Company.tax_id.in_([r["tax_id"] for r in to_write])))
+        (c.country, c.tax_id): c
+        for c in db.scalars(select(Company).where(Company.tax_id.in_([r["tax_id"] for r in to_write])))
     }
     for r in to_write:
-        company = existing.get(r["tax_id"])
+        company = existing.get((r["country"], r["tax_id"]))
         if company is None:
             company = Company(
                 tax_id=r["tax_id"],
@@ -457,6 +596,10 @@ def commit_batch(db: Session, batch: ImportBatch, user: AppUser | None) -> Impor
         db.flush()
         site_service.schedule_if_needed(db, company, user.user_id if user else None)  # M4-08c
 
+    contacts_created = _write_contacts(db, batch)
+    if batch.contacts is not None:
+        batch.contacts = {**batch.contacts, "created": contacts_created}
+
     batch.run_id = run.run_id if run else None
     batch.rows_created = sum(r["action"] == "create" for r in rows)
     batch.rows_updated = sum(r["action"] == "update" for r in rows)
@@ -464,6 +607,52 @@ def commit_batch(db: Session, batch: ImportBatch, user: AppUser | None) -> Impor
     batch.status = "committed"
     db.commit()
     return batch
+
+
+def _write_contacts(db: Session, batch: ImportBatch) -> int:
+    """把批次裡的聯絡人接到公司。同公司同 Email 已存在就略過（不會動退訂狀態）。回傳新增筆數。"""
+    items = (batch.contacts or {}).get("items") or []
+    if not items:
+        return 0
+    wanted = {(i["country"], i["tax_id"]) for i in items}
+    company_ids: dict[tuple[str, str], int] = {}
+    tax_ids = list({t for _, t in wanted})
+    for start in range(0, len(tax_ids), 5000):
+        for cid, country, tax in db.execute(
+            select(Company.company_id, Company.country, Company.tax_id).where(
+                Company.tax_id.in_(tax_ids[start : start + 5000])
+            )
+        ):
+            if (country, tax) in wanted:
+                company_ids[(country, tax)] = cid
+    have: set[tuple[int, str]] = set()
+    ids = list(set(company_ids.values()))
+    for start in range(0, len(ids), 5000):
+        have.update(
+            (cid, email.lower())
+            for cid, email in db.execute(
+                select(Contact.company_id, Contact.email).where(Contact.company_id.in_(ids[start : start + 5000]))
+            )
+        )
+    created = 0
+    for i in items:
+        company_id = company_ids.get((i["country"], i["tax_id"]))
+        if company_id is None or (company_id, i["email"]) in have:
+            continue
+        have.add((company_id, i["email"]))
+        db.add(
+            Contact(
+                company_id=company_id,
+                name=i["name"],
+                title=i["title"],
+                email=i["email"],
+                source=i["source"],
+                is_verified=i["verified"],
+            )
+        )
+        created += 1
+    db.flush()
+    return created
 
 
 def cancel_batch(db: Session, batch: ImportBatch) -> ImportBatch:

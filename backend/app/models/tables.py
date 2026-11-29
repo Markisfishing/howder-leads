@@ -23,6 +23,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, BYTEA, ENUM, JSONB
@@ -118,6 +119,7 @@ class ImportBatch(Base):
     model_name: Mapped[str | None] = mapped_column(Text)
     payload: Mapped[Any] = mapped_column(JSONB)
     error_report: Mapped[Any] = mapped_column(JSONB)
+    contacts: Mapped[Any] = mapped_column(JSONB)  # Excel 聯絡人工作表整理後的資料（M5-01）
     imported_by: Mapped[int | None] = mapped_column(ForeignKey("app_user.user_id"))
     status: Mapped[str] = mapped_column(Text, default="previewed")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -125,8 +127,9 @@ class ImportBatch(Base):
 
 class Company(Base):
     __tablename__ = "company"
+    __table_args__ = (UniqueConstraint("country", "tax_id", name="uq_company_country_tax_id"),)
     company_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    tax_id: Mapped[str] = mapped_column(String(8), unique=True)
+    tax_id: Mapped[str] = mapped_column(String(20))
     name: Mapped[str] = mapped_column(Text)
     registered_products: Mapped[str | None] = mapped_column(Text)
     website_url: Mapped[str | None] = mapped_column(Text)
@@ -371,7 +374,7 @@ v_recommendation = Table(
     "v_recommendation",
     Base.metadata,
     Column("company_id", BigInteger, primary_key=True),
-    Column("tax_id", String(8)),
+    Column("tax_id", String(20)),
     Column("name", Text),
     Column("website_url", Text),
     Column("website_verified", Boolean),

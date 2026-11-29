@@ -194,7 +194,7 @@ def create_manual(
 ) -> Company:
     if not (tax_id.isdigit() and len(tax_id) == 8):
         raise DomainError("INVALID_TAX_ID", "統編必須是 8 碼數字", 422)
-    if db.scalar(select(Company).where(Company.tax_id == tax_id)) is not None:
+    if db.scalar(select(Company).where(Company.tax_id == tax_id, Company.country == "TW")) is not None:
         raise DomainError("COMPANY_EXISTS", "這個統編已經在名單裡", 409)
     _check_industry(db, industry_id)
     company = Company(
@@ -203,6 +203,7 @@ def create_manual(
         website_url=website_url or None,
         website_verified=bool(website_url),
         industry_override_id=industry_id,
+        country="TW",
         status="pending_review",
         added_manually=True,
     )

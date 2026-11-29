@@ -45,6 +45,7 @@ CREATE TABLE import_batch (
     model_name    TEXT,                              -- 確認匯入時建立 model_run 用
     payload       JSONB,                             -- 預覽時解析好的資料列，確認匯入時才寫入正式表
     error_report  JSONB,
+    contacts      JSONB,                             -- 0019：Excel 聯絡人工作表整理後的資料
     imported_by   BIGINT REFERENCES app_user(user_id),
     status        TEXT NOT NULL DEFAULT 'previewed', -- previewed | committed | cancelled
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -58,7 +59,7 @@ CREATE TYPE company_status AS ENUM (
 
 CREATE TABLE company (
     company_id           BIGSERIAL PRIMARY KEY,
-    tax_id               CHAR(8) NOT NULL UNIQUE,    -- 統編
+    tax_id               VARCHAR(20) NOT NULL,       -- 統編／公司編號（0019 起和國別一起當唯一鍵）
     name                 TEXT NOT NULL,
     registered_products  TEXT,                       -- 工廠登記產品
     website_url          TEXT,
@@ -75,7 +76,8 @@ CREATE TABLE company (
     country              CHAR(2) NOT NULL DEFAULT 'TW' CONSTRAINT ck_company_country CHECK (country ~ '^[A-Z]{2}$'),
     url_status           TEXT NOT NULL DEFAULT 'unchecked'
                          CONSTRAINT ck_company_url_status CHECK (url_status IN ('valid','invalid','unchecked')),
-    source               TEXT                         -- 名單來源網站代號
+    source               TEXT,                        -- 名單來源網站代號
+    CONSTRAINT uq_company_country_tax_id UNIQUE (country, tax_id)  -- 0019
 );
 CREATE INDEX idx_company_status ON company(status);
 CREATE INDEX idx_company_owner  ON company(owner_id);
