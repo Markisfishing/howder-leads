@@ -54,6 +54,7 @@ class CompanyRow(BaseModel):
     fit_stars: Decimal | None
     product_type: str | None
     tags: list[str]
+    contact_count: int = 0  # 可寄信（沒退訂）的聯絡人數；0 = 寄信前要先補聯絡人
 
 
 class CompanyPage(BaseModel):
@@ -282,9 +283,20 @@ def list_companies(
 ) -> CompanyPage:
     total = db.scalar(apply_filters(select(func.count()).select_from(v_recommendation), user, filters)) or 0
     stmt = apply_filters(select(v_recommendation), user, filters).order_by(*ORDER[sort])
-    rows = db.execute(stmt.offset((page - 1) * page_size).limit(page_size)).mappings()
+    rows = [dict(r) for r in db.execute(stmt.offset((page - 1) * page_size).limit(page_size)).mappings()]
+    counts = {
+        cid: n
+        for cid, n in db.execute(
+            select(Contact.company_id, func.count())
+            .where(Contact.company_id.in_([r["company_id"] for r in rows]), Contact.unsubscribed.is_(False))
+            .group_by(Contact.company_id)
+        )
+    }
     return CompanyPage(
-        items=[CompanyRow.model_validate(dict(r)) for r in rows], total=total, page=page, page_size=page_size
+        items=[CompanyRow.model_validate({**r, "contact_count": counts.get(r["company_id"], 0)}) for r in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
     )
 
 
@@ -398,6 +410,7 @@ def _detail(db: Session, company_id: int) -> CompanyDetail:
     ]
     return CompanyDetail(
         **dict(row),
+        contact_count=sum(1 for ct in contacts if not ct["unsubscribed"]),
         registered_products=company.registered_products,
         model_industry_id=cl.industry_id if cl else None,
         priority_label=pr.label if pr else None,

@@ -57,18 +57,18 @@ describe("M4-08e 官網摘要區塊", () => {
 
   it("test_m4_08e_empty_and_no_website_states：還沒抓過、沒有官網各有說明；沒官網不能重新抓取", () => {
     mount(company({}));
-    expect(screen.getByText(/摘要產生中/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "重新抓取" })).toBeEnabled();
+    expect(screen.getByText(/還在排隊抓取/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "立刻抓取" })).toBeEnabled();
     vi.unstubAllGlobals();
     document.body.innerHTML = "";
     mount(company({ website_url: null }));
     expect(screen.getByText(/沒有官網/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "重新抓取" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "立刻抓取" })).toBeDisabled();
   });
 
   it("test_m4_08e_refresh_posts：按重新抓取會呼叫 refresh API；被鎖定時不能按", async () => {
     const fn = mount(company({}));
-    fireEvent.click(screen.getByRole("button", { name: "重新抓取" }));
+    fireEvent.click(screen.getByRole("button", { name: "立刻抓取" }));
     await waitFor(() => expect(fn).toHaveBeenCalled());
     const [url, init] = fn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/v1/companies/3/site-summary/refresh");
@@ -76,6 +76,6 @@ describe("M4-08e 官網摘要區塊", () => {
     vi.unstubAllGlobals();
     document.body.innerHTML = "";
     mount(company({}), false);
-    expect(screen.getByRole("button", { name: "重新抓取" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "立刻抓取" })).toBeDisabled();
   });
 });

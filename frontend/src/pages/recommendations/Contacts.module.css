@@ -45,3 +45,6 @@
   .item { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
   .rowActions { justify-content: flex-end; }
 }
+
+/* 官網摘要等「一行資訊＋一個按鈕」的區塊：比聯絡人區塊緊湊，不加上方分隔線 */
+.rowSection { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-muted); }

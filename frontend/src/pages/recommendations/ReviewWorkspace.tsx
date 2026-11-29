@@ -147,6 +147,9 @@ export function ReviewWorkspace({
               ) : (
                 <span className={styles.muted}>無官網</span>
               )}
+              <p className={styles.companyMeta}>
+                {company.contact_count > 0 ? `聯絡人：${company.contact_count} 位可寄信` : "聯絡人：還沒有（寄信前要先補）"}
+              </p>
             </div>
           </div>
 
@@ -189,10 +192,6 @@ export function ReviewWorkspace({
                 <div>
                   <dt>使用可能性</dt>
                   <dd>{company.likelihood ?? "未評估"}</dd>
-                </div>
-                <div className={styles.fullWidth}>
-                  <dt>完整推薦理由</dt>
-                  <dd>{company.reason ?? "未提供"}</dd>
                 </div>
               </dl>
               <Button size="sm" onClick={() => onOpenDetails(company)}>

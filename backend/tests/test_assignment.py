@@ -113,3 +113,21 @@ def test_expired_locks_return_to_pool(client: TestClient, ids: dict[str, int], a
     owner_ids = set(db.scalars(select(Company.owner_id).where(Company.tax_id == "10000001")))
     db.expire_all()
     assert len(owner_ids) == 1
+
+
+def test_list_and_detail_report_contact_count(
+    client: TestClient, ids: dict[str, int], as_user: Headers, db: Session
+) -> None:
+    sales = as_user("sales1@example.com")
+    cid = ids["10000001"]
+    db.add_all(
+        [
+            Contact(company_id=cid, email="a@example.com", source="website"),
+            Contact(company_id=cid, email="b@example.com", source="website", unsubscribed=True),
+        ]
+    )
+    db.commit()
+    items = {r["tax_id"]: r for r in client.get("/api/v1/companies", headers=sales).json()["items"]}
+    assert items["10000001"]["contact_count"] == 1  # 已退訂的不算
+    assert items["10000002"]["contact_count"] == 0
+    assert client.get(f"/api/v1/companies/{cid}", headers=sales).json()["contact_count"] == 1

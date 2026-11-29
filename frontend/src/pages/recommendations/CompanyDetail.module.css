@@ -40,11 +40,19 @@
 .timeline li { overflow-wrap: anywhere; }
 .when { display: block; color: var(--color-text-muted); }
 
-/* 完整頁面（桌機版）：分兩欄由瀏覽器自動平衡高度；往來紀錄這類會一直變長的清單只讓清單自己捲動，整頁不出現捲軸 */
-@media (min-width: 1024px) {
-  .wide { display: block; column-count: 2; column-gap: var(--space-5); }
-  .wide > * { break-inside: avoid; margin-bottom: var(--space-3); }
-  .wide > .summary, .wide > .actions, .wide > .owner { column-span: all; }
-  .wide .block { padding-top: var(--space-3); }
-  .wide .timeline { max-height: calc(var(--space-6) * 3); overflow-y: auto; align-content: start; }
-}
+/* 完整頁面：單欄、限制寬度，一次只看一個分頁；紀錄這類會一直變長的清單只讓清單自己捲動 */
+.wide { max-width: 52rem; }
+.wide .timeline { max-height: 24rem; overflow-y: auto; align-content: start; }
+
+/* 區塊：側欄的「看完整資料」連結 */
+.pageLink { align-self: center; font-size: var(--text-sm); color: var(--color-accent); text-decoration: underline; }
+
+/* 區塊：完整頁面的分頁（概覽／聯絡人／紀錄） */
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: var(--border-width) solid var(--color-border); }
+.tab { padding: var(--space-2) var(--space-3); border: 0; border-bottom: var(--space-1) solid transparent; background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; }
+.tab[aria-pressed="true"] { border-bottom-color: var(--color-accent); color: var(--color-accent); font-weight: var(--font-weight-bold); }
+
+/* 區塊：能不能聯絡 */
+.readiness { display: grid; gap: var(--space-2); }
+.readiness li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.readyLabel { min-width: 3.5rem; font-size: var(--text-sm); color: var(--color-text-muted); }

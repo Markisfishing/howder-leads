@@ -61,6 +61,7 @@ export interface CompanyRow {
   fit_stars: string | null;
   product_type: string | null;
   tags: string[];
+  contact_count: number; // 可寄信（沒退訂）的聯絡人數；0 = 寄信前要先補
 }
 
 export interface CompanyPage {

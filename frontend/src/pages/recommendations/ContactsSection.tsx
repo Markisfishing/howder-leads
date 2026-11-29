@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { CompanyDetail, Contact } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Tag } from "../../components/Tag";
+import { isGenericMailbox, sortContacts } from "../../lib/contacts";
 import { CONTACT_SOURCE_LABELS } from "../../lib/labels";
 import { ContactConfirmDialog } from "./ContactConfirmDialog";
 import { ContactDialog } from "./ContactDialog";
@@ -41,10 +42,10 @@ export function ContactsSection({ company: c, canAct, isManager }: Props) {
       </div>
 
       {c.contacts.length === 0 ? (
-        <p className={styles.hint}>還沒有聯絡人</p>
+        <p className={styles.hint}>還沒有聯絡人。寄邀請信前要先補一位，可以從公司官網找 Email。</p>
       ) : (
         <ul className={styles.list}>
-          {c.contacts.map((p) => (
+          {sortContacts(c.contacts).map((p) => (
             <li key={p.contact_id} className={styles.item}>
               <div className={styles.info}>
                 <p className={styles.name}>
@@ -54,6 +55,7 @@ export function ContactsSection({ company: c, canAct, isManager }: Props) {
                 <p className={styles.email}>{p.email}</p>
                 <div className={styles.tags}>
                   <Tag>{CONTACT_SOURCE_LABELS[p.source] ?? p.source}</Tag>
+                  {isGenericMailbox(p.email) && <Tag>公司信箱</Tag>}
                   {p.is_verified && <Tag tone="info">已確認</Tag>}
                   {p.unsubscribed && <Tag tone="warning">已退訂</Tag>}
                 </div>

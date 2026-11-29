@@ -20,7 +20,7 @@ export function SiteSummarySection({ company: c, canAct }: Props) {
   const hasSite = !!c.website_url;
 
   return (
-    <section className={styles.section} aria-labelledby="site-summary-title">
+    <section className={styles.rowSection} aria-labelledby="site-summary-title">
       <div className={styles.head}>
         <h3 id="site-summary-title" className={styles.title}>
           官網摘要
@@ -31,14 +31,14 @@ export function SiteSummarySection({ company: c, canAct }: Props) {
           busy={refresh.isPending}
           onClick={() => refresh.mutate(c.company_id)}
         >
-          重新抓取
+          {s ? "重新抓取" : "立刻抓取"}
         </Button>
       </div>
 
       {!hasSite ? (
-        <p className={styles.hint}>沒有官網</p>
+        <p className={styles.hint}>沒有官網，無法產生摘要</p>
       ) : s === null || s === undefined ? (
-        <p className={styles.hint}>摘要產生中</p>
+        <p className={styles.hint}>還在排隊抓取，也可以按「立刻抓取」</p>
       ) : s.status === "ok" ? (
         <>
           <p>{s.summary}</p>

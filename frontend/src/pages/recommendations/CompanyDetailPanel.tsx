@@ -22,19 +22,26 @@ import {
 import { isLockedByOther } from "../../lib/ownership";
 import styles from "./CompanyDetail.module.css";
 import { ContactsSection } from "./ContactsSection";
+import { ReadinessBlock } from "./ReadinessBlock";
 import { SiteSummarySection } from "./SiteSummarySection";
 import { RejectDialog } from "./RejectDialog";
 
 /** 區塊：公司詳情 · 完整理由、官網、登記產品、往來紀錄；可修正官網與產業（F-REC-4） */
-/** wide：完整頁面用，桌機版分兩欄；側欄維持單欄 */
+/**
+ * 側欄（showPageLink）：只放決策要看的摘要——推薦理由、能不能聯絡、主要動作，細節到完整頁面看。
+ * 完整頁面（預設）：分「概覽／聯絡人／紀錄」三個分頁，一次只看一件事。
+ */
 export function CompanyDetailPanel({ companyId, showPageLink = false, wide = false }: { companyId: number; showPageLink?: boolean; wide?: boolean }) {
   const { data, isLoading, error, refetch } = useCompany(companyId);
   if (isLoading) return <Loading />;
   if (error || !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  return <Detail company={data} showPageLink={showPageLink} wide={wide} />;
+  return <Detail company={data} compact={showPageLink} wide={wide} />;
 }
 
-function Detail({ company: c, showPageLink, wide }: { company: CompanyDetail; showPageLink: boolean; wide: boolean }) {
+type Tab = "overview" | "contacts" | "history";
+
+function Detail({ company: c, compact, wide }: { company: CompanyDetail; compact: boolean; wide: boolean }) {
+  const [tab, setTab] = useState<Tab>("overview");
   const { user, isManager } = useAuth();
   const { data: dims } = useDimensions();
   const review = useReview();
@@ -82,6 +89,140 @@ function Detail({ company: c, showPageLink, wide }: { company: CompanyDetail; sh
 
   const actionError = review.error ?? claim.error ?? release.error;
 
+  const reasonBlock = (
+    <section className={styles.block}>
+      <h3 className={styles.blockTitle}>推薦理由</h3>
+      <p>{c.reason ?? "沒有推薦理由"}</p>
+      {c.priority_definition && (
+        <p className={styles.hint}>
+          {c.priority} {c.priority_label}：{c.priority_definition}（建議：{c.suggested_action}）
+        </p>
+      )}
+    </section>
+  );
+  const basicBlock = (
+    <section className={styles.block}>
+      <h3 className={styles.blockTitle}>基本資料</h3>
+      {editing ? (
+        <div className={styles.form}>
+          <label className={styles.field}>
+            <span className={styles.label}>官網（清空 = 沒有官網）</span>
+            <input
+              className={styles.input}
+              type="url"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder="https://"
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>產業</span>
+            <select className={styles.input} value={industryId} onChange={(e) => setIndustryId(e.target.value)}>
+              <option value="">未分類</option>
+              {dims?.industries.map((i) => (
+                <option key={i.industry_id} value={i.industry_id}>
+                  {i.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>備註（選填）</span>
+            <textarea className={styles.input} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <div className={styles.formActions}>
+            <Button onClick={() => setEditing(false)}>取消</Button>
+            <Button variant="primary" busy={patch.isPending} onClick={saveEdits}>
+              儲存
+            </Button>
+          </div>
+          <InlineError error={patch.error} />
+        </div>
+      ) : (
+        <dl className={styles.facts}>
+          <div>
+            <dt>官網</dt>
+            <dd>
+              {c.website_url ? (
+                <a href={c.website_url} target="_blank" rel="noreferrer noopener">
+                  {hostname(c.website_url)}
+                </a>
+              ) : (
+                "無"
+              )}
+              {c.website_verified && <span className={styles.verified}>（業務已確認）</span>}
+            </dd>
+          </div>
+          <div>
+            <dt>產業</dt>
+            <dd>
+              {c.industry ?? "未分類"}
+              {c.model_industry_id !== null && c.model_industry_id !== c.industry_id && (
+                <span className={styles.verified}>（匯入時的產業：{modelIndustry ?? "—"}）</span>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>客戶屬性</dt>
+            <dd>{c.customer_type ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>登記產品</dt>
+            <dd>{c.registered_products ?? "—"}</dd>
+          </div>
+        </dl>
+      )}
+    </section>
+  );
+  const siteBlock = (
+    <SiteSummarySection company={c} canAct={canAct} />
+  );
+  const contactsBlock = (
+    <ContactsSection company={c} canAct={canAct} isManager={isManager} />
+  );
+  const historyBlocks = (
+    <>
+    {c.reviews.length > 0 && (
+      <section className={styles.block}>
+        <h3 className={styles.blockTitle}>審核紀錄</h3>
+        <ul className={styles.timeline}>
+          {c.reviews.map((r, i) => (
+            <li key={i}>
+              <span className={styles.when}>{formatDateTime(r.created_at)}</span>
+              {r.reviewer} {r.decision === "approved" ? "通過" : "排除"}
+              {r.reject_reason && `：${REJECT_REASON_LABELS[r.reject_reason]}`}
+              {r.note && ` — ${r.note}`}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <section className={styles.block}>
+      <h3 className={styles.blockTitle}>往來紀錄</h3>
+      <ul className={styles.timeline}>
+        {c.activities.map((a, i) => (
+          <li key={i}>
+            <span className={styles.when}>{formatDateTime(a.created_at)}</span>
+            {a.user ?? "系統"} · {ACTIVITY_LABELS[a.action] ?? a.action}
+            {a.action === "status_change" && a.to_value && (
+              <>
+                ：{STATUS_LABELS[a.from_value as keyof typeof STATUS_LABELS] ?? a.from_value} →{" "}
+                {STATUS_LABELS[a.to_value as keyof typeof STATUS_LABELS] ?? a.to_value}
+              </>
+            )}
+            {activityNote(a.action, a.note) && ` — ${activityNote(a.action, a.note)}`}
+          </li>
+        ))}
+      </ul>
+    </section>
+    </>
+  );
+  const tabs: [Tab, string][] = [
+    ["overview", "概覽"],
+    ["contacts", `聯絡人（${c.contacts.length}）`],
+    ["history", "紀錄"],
+  ];
+
   return (
     <div className={wide ? `${styles.detail} ${styles.wide}` : styles.detail}>
       <section className={styles.summary}>
@@ -95,12 +236,6 @@ function Detail({ company: c, showPageLink, wide }: { company: CompanyDetail; sh
         <p className={styles.meta}>
           統編 <span className="mono">{c.tax_id}</span>
           {c.run_id && <> · 匯入批次 #{c.run_id}</>}
-          {showPageLink && (
-            <>
-              {" · "}
-              <Link to={`/companies/${c.company_id}`}>開成完整頁面</Link>
-            </>
-          )}
         </p>
       </section>
 
@@ -130,10 +265,15 @@ function Detail({ company: c, showPageLink, wide }: { company: CompanyDetail; sh
             {c.owner_id ? "改由我負責" : "認領"}
           </Button>
         )}
-        {!editing && (
+        {!compact && !editing && tab === "overview" && (
           <Button disabled={!canAct} onClick={() => setEditing(true)}>
             修正資料
           </Button>
+        )}
+        {compact && (
+          <Link className={styles.pageLink} to={`/companies/${c.company_id}`}>
+            看完整資料 →
+          </Link>
         )}
       </section>
       <p className={styles.owner}>
@@ -143,133 +283,32 @@ function Detail({ company: c, showPageLink, wide }: { company: CompanyDetail; sh
       </p>
       <InlineError error={actionError} />
 
-      {/* 區塊：推薦理由 */}
-      <section className={styles.block}>
-        <h3 className={styles.blockTitle}>推薦理由</h3>
-        <p>{c.reason ?? "沒有推薦理由"}</p>
-        {c.priority_definition && (
-          <p className={styles.hint}>
-            {c.priority} {c.priority_label}：{c.priority_definition}（建議：{c.suggested_action}）
-          </p>
-        )}
-      </section>
-
-      {/* 區塊：基本資料（可修正） */}
-      <section className={styles.block}>
-        <h3 className={styles.blockTitle}>基本資料</h3>
-        {editing ? (
-          <div className={styles.form}>
-            <label className={styles.field}>
-              <span className={styles.label}>官網（清空 = 沒有官網）</span>
-              <input
-                className={styles.input}
-                type="url"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                placeholder="https://"
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>產業</span>
-              <select className={styles.input} value={industryId} onChange={(e) => setIndustryId(e.target.value)}>
-                <option value="">未分類</option>
-                {dims?.industries.map((i) => (
-                  <option key={i.industry_id} value={i.industry_id}>
-                    {i.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>備註（選填）</span>
-              <textarea className={styles.input} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-            </label>
-            <div className={styles.formActions}>
-              <Button onClick={() => setEditing(false)}>取消</Button>
-              <Button variant="primary" busy={patch.isPending} onClick={saveEdits}>
-                儲存
-              </Button>
-            </div>
-            <InlineError error={patch.error} />
-          </div>
-        ) : (
-          <dl className={styles.facts}>
-            <div>
-              <dt>官網</dt>
-              <dd>
-                {c.website_url ? (
-                  <a href={c.website_url} target="_blank" rel="noreferrer noopener">
-                    {hostname(c.website_url)}
-                  </a>
-                ) : (
-                  "無"
-                )}
-                {c.website_verified && <span className={styles.verified}>（業務已確認）</span>}
-              </dd>
-            </div>
-            <div>
-              <dt>產業</dt>
-              <dd>
-                {c.industry ?? "未分類"}
-                {c.model_industry_id !== null && c.model_industry_id !== c.industry_id && (
-                  <span className={styles.verified}>（匯入時的產業：{modelIndustry ?? "—"}）</span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>客戶屬性</dt>
-              <dd>{c.customer_type ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>登記產品</dt>
-              <dd>{c.registered_products ?? "—"}</dd>
-            </div>
-          </dl>
-        )}
-      </section>
-
-      {/* 區塊：官網摘要（M4-08e） */}
-      <SiteSummarySection company={c} canAct={canAct} />
-
-      {/* 區塊：聯絡人（M2-01b） */}
-      <ContactsSection company={c} canAct={canAct} isManager={isManager} />
-
-      {/* 區塊：審核紀錄 */}
-      {c.reviews.length > 0 && (
-        <section className={styles.block}>
-          <h3 className={styles.blockTitle}>審核紀錄</h3>
-          <ul className={styles.timeline}>
-            {c.reviews.map((r, i) => (
-              <li key={i}>
-                <span className={styles.when}>{formatDateTime(r.created_at)}</span>
-                {r.reviewer} {r.decision === "approved" ? "通過" : "排除"}
-                {r.reject_reason && `：${REJECT_REASON_LABELS[r.reject_reason]}`}
-                {r.note && ` — ${r.note}`}
-              </li>
+      {compact ? (
+        <>
+          {reasonBlock}
+          <ReadinessBlock company={c} canAct={canAct} />
+        </>
+      ) : (
+        <>
+          <nav className={styles.tabs} aria-label="公司資料分頁">
+            {tabs.map(([key, label]) => (
+              <button key={key} type="button" className={styles.tab} aria-pressed={tab === key} onClick={() => setTab(key)}>
+                {label}
+              </button>
             ))}
-          </ul>
-        </section>
+          </nav>
+          {tab === "overview" && (
+            <>
+              {reasonBlock}
+              <ReadinessBlock company={c} canAct={canAct} onShowContacts={() => setTab("contacts")} />
+              {basicBlock}
+              {siteBlock}
+            </>
+          )}
+          {tab === "contacts" && contactsBlock}
+          {tab === "history" && historyBlocks}
+        </>
       )}
-
-      {/* 區塊：往來紀錄 */}
-      <section className={styles.block}>
-        <h3 className={styles.blockTitle}>往來紀錄</h3>
-        <ul className={styles.timeline}>
-          {c.activities.map((a, i) => (
-            <li key={i}>
-              <span className={styles.when}>{formatDateTime(a.created_at)}</span>
-              {a.user ?? "系統"} · {ACTIVITY_LABELS[a.action] ?? a.action}
-              {a.action === "status_change" && a.to_value && (
-                <>
-                  ：{STATUS_LABELS[a.from_value as keyof typeof STATUS_LABELS] ?? a.from_value} →{" "}
-                  {STATUS_LABELS[a.to_value as keyof typeof STATUS_LABELS] ?? a.to_value}
-                </>
-              )}
-              {activityNote(a.action, a.note) && ` — ${activityNote(a.action, a.note)}`}
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <RejectDialog
         open={rejectOpen}

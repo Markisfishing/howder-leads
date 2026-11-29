@@ -36,6 +36,7 @@ const row: CompanyRow = {
   fit_stars: "4.5",
   product_type: null,
   tags: [],
+  contact_count: 0,
 };
 const page: CompanyPage = { items: [row], total: 1, page: 1, page_size: 50 };
 
