@@ -79,3 +79,24 @@
 @media (min-width: 1024px) {
   .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
 }
+
+/* 首頁桌機版收緊：一般筆電（約 1024×768～1440×900）內容區一屏看完，不出現整頁捲軸。
+   只作用在首頁自己的 class；手機與平板維持原本間距 */
+.page, .body { display: grid; gap: var(--space-5); min-width: 0; }
+
+@media (min-width: 1024px) {
+  .page, .body { gap: var(--space-3); }
+  /* 外層 main 為批次列預留了底部空白，首頁沒有批次列，把它抵銷掉 */
+  .page { margin-bottom: calc(var(--space-6) * -3); }
+  .sectionTitle { margin-bottom: var(--space-2); font-size: var(--text-base); }
+  .kpis, .inventory { gap: var(--space-2); }
+  .kpi { padding: var(--space-3); }
+  .page .card { gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+  .grid { gap: var(--space-3); }
+  .funnel { gap: var(--space-2); }
+  .reminders { gap: var(--space-1); }
+  .reminder { padding: var(--space-2) var(--space-3); }
+  .primaryAction { padding: var(--space-2) var(--space-3); }
+  /* 來源成效列數多時，只讓表格自己捲動 */
+  .sourceTable { max-height: calc(var(--space-6) * 5); overflow-y: auto; }
+}

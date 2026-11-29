@@ -144,7 +144,7 @@ export function OverviewPage() {
   ].filter((value): value is string => Boolean(value));
 
   return (
-    <>
+    <div className={o.page}>
       <header className={styles.head}>
         <div className={o.titleRow}>
           <div>
@@ -223,7 +223,7 @@ export function OverviewPage() {
       )}
 
       {isLoading ? <Loading /> : error || !data ? <ErrorState error={error} onRetry={() => void refetch()} /> : <OverviewBody data={data} />}
-    </>
+    </div>
   );
 }
 
@@ -251,14 +251,14 @@ function OverviewBody({ data }: { data: Overview }) {
   const visibleSources = sourceExpanded ? data.by_source : data.by_source.slice(0, 5);
 
   return (
-    <>
+    <div className={o.body}>
       <section aria-labelledby="outcome-title">
         <h2 id="outcome-title" className={o.sectionTitle}>開發成果</h2>
         <div className={o.kpis}>{primaryKpis.map((kpi) => <KpiLink key={kpi.label} {...kpi} />)}</div>
       </section>
 
       <div className={o.grid}>
-        <section className={styles.card} aria-labelledby="funnel-title">
+        <section className={`${styles.card} ${o.card}`} aria-labelledby="funnel-title">
           <h2 id="funnel-title" className={styles.cardTitle}>開發漏斗</h2>
           <ol className={o.funnel}>
             {data.funnel.map((stage) => (
@@ -270,7 +270,7 @@ function OverviewBody({ data }: { data: Overview }) {
           </ol>
         </section>
 
-        <section className={styles.card} aria-labelledby="reminder-title">
+        <section className={`${styles.card} ${o.card}`} aria-labelledby="reminder-title">
           <div className={o.sectionHeading}><h2 id="reminder-title" className={styles.cardTitle}>今天需要處理</h2>{activeReminders.length > 0 && <Tag tone="warning">{activeReminders.reduce((total, item) => total + item.count, 0)} 件</Tag>}</div>
           {activeReminders.length > 0 ? (
             <ul className={o.reminders}>
@@ -290,7 +290,7 @@ function OverviewBody({ data }: { data: Overview }) {
       </section>
 
       {data.by_source.length >= 2 && (
-        <section className={styles.card} aria-labelledby="source-title">
+        <section className={`${styles.card} ${o.card}`} aria-labelledby="source-title">
           <div className={o.sectionHeading}>
             <div>
               <h2 id="source-title" className={styles.cardTitle}>來源成效</h2>
@@ -308,14 +308,14 @@ function OverviewBody({ data }: { data: Overview }) {
               </Button>
             )}
           </div>
-          <div id="source-performance-table" className={styles.tableWrap}>
+          <div id="source-performance-table" className={`${styles.tableWrap} ${o.sourceTable}`}>
             <table className={styles.table}><thead><tr><th>資料來源</th><th>寄出</th><th>回覆</th><th>回覆率</th></tr></thead><tbody>
               {visibleSources.map((source) => <tr key={source.source}><td>{source.source}</td><td>{source.sent}</td><td>{source.replied}</td><td>{source.insufficient ? <Tag tone="neutral">樣本不足</Tag> : formatRate(source.reply_rate)}</td></tr>)}
             </tbody></table>
           </div>
         </section>
       )}
-    </>
+    </div>
   );
 }
 
