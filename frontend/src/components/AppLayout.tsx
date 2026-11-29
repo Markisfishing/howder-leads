@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthProvider";
 import { Loading } from "./StateView";
@@ -11,6 +11,12 @@ const ROLE_LABELS = { sales: "業務", manager: "主管", admin: "管理員" } a
 /** 整體骨架：寬螢幕左側導覽 + 右側內容；手機導覽在上方（照 prototypes/recommendations.html） */
 export function AppLayout() {
   const { user, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
+  // 主動登出後回到首頁：下一位登入的人（可能不是管理員）不會停在上一位的 /admin/* 頁面
+  const signOut = () => {
+    logout();
+    navigate("/", { replace: true });
+  };
   const linkClass = ({ isActive }: { isActive: boolean }) => `${styles.link} ${isActive ? styles.active : ""}`;
 
   return (
@@ -61,7 +67,7 @@ export function AppLayout() {
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content className={styles.accountMenu} side="top" align="start" sideOffset={8} collisionPadding={8}>
-                  <DropdownMenu.Item className={styles.logout} onSelect={logout}>登出</DropdownMenu.Item>
+                  <DropdownMenu.Item className={styles.logout} onSelect={signOut}>登出</DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>

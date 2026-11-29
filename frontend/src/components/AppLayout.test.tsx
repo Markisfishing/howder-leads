@@ -15,13 +15,15 @@ vi.mock("../auth/AuthProvider", () => ({
   }),
 }));
 
-function renderLayout() {
+function renderLayout(path = "/overview") {
   return render(
-    <MemoryRouter initialEntries={["/overview"]}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/overview" element={<p>首頁內容</p>} />
+          <Route path="/admin/imports" element={<p>管理頁內容</p>} />
         </Route>
+        <Route path="/" element={<p>登出後的首頁</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -58,5 +60,15 @@ describe("AppLayout 帳號選單", () => {
     renderLayout();
     expect(screen.getByTitle(longName)).toHaveTextContent(longName);
     expect(screen.getByText("主管")).toBeInTheDocument();
+  });
+
+  it("在管理頁登出後網址回到首頁，下一位登入的人不會停在 /admin/*", async () => {
+    renderLayout("/admin/imports");
+    const trigger = screen.getByRole("button", { name: /帳號選單/ });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "登出" }));
+    expect(await screen.findByText("登出後的首頁")).toBeInTheDocument();
+    expect(screen.queryByText("管理頁內容")).not.toBeInTheDocument();
   });
 });

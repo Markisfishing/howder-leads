@@ -86,8 +86,8 @@ export function CampaignNewPage() {
   const recentSendReason = reasonLabels.RECENTLY_SENT ?? "近期寄過";
 
   return (
-    <>
-      <header className={styles.head}>
+    <div className={c.newPage}>
+      <header className={`${styles.head} ${c.newHead}`}>
         <Link to="/campaigns" className={styles.back}>
           ← 回邀請信列表
         </Link>
@@ -98,7 +98,7 @@ export function CampaignNewPage() {
       </header>
 
       {/* 區塊：批次設定 */}
-      <section className={styles.card} aria-labelledby="campaign-setting-title">
+      <section className={`${styles.card} ${c.newSetting}`} aria-labelledby="campaign-setting-title">
         <h2 id="campaign-setting-title" className={styles.cardTitle}>
           批次設定
         </h2>
@@ -150,7 +150,7 @@ export function CampaignNewPage() {
       </section>
 
       {/* 區塊：選擇對象 */}
-      <section className={styles.card} aria-labelledby="campaign-targets-title">
+      <section className={`${styles.card} ${c.newTargets}`} aria-labelledby="campaign-targets-title">
         <div className={c.headRow}>
           <h2 id="campaign-targets-title" className={styles.cardTitle}>
             選擇對象
@@ -301,6 +301,6 @@ export function CampaignNewPage() {
         </Button>
       </div>
       <InlineError error={create.error} />
-    </>
+    </div>
   );
 }

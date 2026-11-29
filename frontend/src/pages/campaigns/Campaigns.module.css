@@ -129,6 +129,22 @@
 
 @media (min-width: 1024px) {
   .reviewWorkArea { min-height: 0; }
+
+  /* 建立批次：左設定、右選對象，候選名單自己捲動，整頁一屏看完 */
+  .newPage {
+    display: grid;
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: var(--space-3) var(--space-4);
+    /* main 上下各有 --space-5 的內距 */
+    height: calc(100dvh - var(--space-5) * 2);
+    min-height: calc(var(--space-6) * 12);
+  }
+  .newHead { grid-column: 1 / -1; }
+  .newSetting { align-self: start; }
+  .newTargets { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .newTargets .candidates { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
+  .newPage > .stickyBar, .newPage > :last-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 767px) {
