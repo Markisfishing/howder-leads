@@ -136,6 +136,11 @@ def unsubscribe(
         case = case_service.open_case(db, company.company_id, lock=True)
         if case is not None:
             case_service.close_for_unsubscribe(db, user, case, datetime.now(UTC))
+    elif contact.unsubscribed:
+        # 公司還有其他聯絡人：進行中的案件若指向剛退訂的這位，自動換人（F-CASE-5）
+        case = case_service.open_case(db, company.company_id, lock=True)
+        if case is not None:
+            case_service.switch_contact_after_unsubscribe(db, user, case, contact.contact_id, datetime.now(UTC))
     db.commit()
     return contact
 

@@ -5,6 +5,28 @@
 
 ---
 
+## 2026-11-29｜案件聯絡人退訂後自動換人（F-CASE-5）
+
+**改了哪些檔案**
+- `backend/app/services/case_service.py`：新增 `switch_contact_after_unsubscribe`，挑 contact_id 最小、還沒退訂的聯絡人
+- `backend/app/services/contact_service.py`：`unsubscribe` 在公司還有其他聯絡人時呼叫上面的函式（案件頁與聯絡人 API 兩條路徑共用）
+- `backend/tests/test_cases.py`：三個測試（案件頁退訂、聯絡人 API 退訂會換人；退訂別人不換）
+- `frontend/src/lib/labels.ts`：往來紀錄加上「案件換聯絡人」標籤
+
+**解決了什麼問題**
+- 案件的聯絡人退訂、公司還有其他聯絡人時，案件 `contact_id` 仍指向已退訂的人，之後回填或再寄信會用到他
+
+**做了哪些決定**
+- 只記在公司 `activity_log`（`case_contact_switch`），不在案件時間軸加 `case_update`：`result` 有 CHECK 限制，而且 `sent` 是寄出數與逾期催辦的依據，不能塞沒有實際回填的資料
+- 沒有其他聯絡人時走原本流程（公司不再聯絡、案件結案），這次不動
+
+**還沒處理的問題**
+- 取消退訂不會把案件換回原聯絡人（業務可手動選）
+- 後端另有他人未 commit 的 migration `0019`（國家／統編），已請另一個 session 收尾
+
+**下一步**
+- M5 先拆細；Microsoft／Outlook 相關等負責人拿到帳號
+
 ## 2026-11-29｜桌機版各頁不出現整頁捲軸
 
 **改了哪些檔案**

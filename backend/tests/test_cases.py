@@ -230,6 +230,38 @@ def test_m3_17_case_unsubscribe_whole_company_closes_case(world: World) -> None:
     assert {c["contact_id"]: c["unsubscribed"] for c in body["contacts"]}[other] is False
 
 
+def test_f_case_5_unsubscribe_switches_case_contact_to_remaining_one(world: World) -> None:
+    [company] = _send(world)
+    other = _second_contact(world, company)
+    case_id = _cases(world)["items"][0]["case_id"]
+    world.client.post(f"/api/v1/cases/{case_id}/unsubscribe", json={}, headers=world.sales1)
+    body = world.client.get(f"/api/v1/cases/{case_id}", headers=world.sales1).json()
+    assert body["contact_id"] == other and body["contact_email"] == "other@example.com"  # 自動換成還在的聯絡人
+    log = world.db.scalar(
+        select(ActivityLog).where(ActivityLog.company_id == company, ActivityLog.action == "case_contact_switch")
+    )
+    assert log is not None and log.to_value == str(other)  # 公司往來紀錄留一筆，業務才知道換了人
+    assert [u["result"] for u in body["timeline"]] == ["sent"]  # 案件時間軸不加假紀錄（逾期催辦看 sent）
+
+
+def test_f_case_5_contact_api_unsubscribe_also_switches_case_contact(world: World) -> None:
+    [company] = _send(world)
+    other = _second_contact(world, company)
+    case = _cases(world)["items"][0]
+    world.client.post(f"/api/v1/contacts/{case['contact_id']}/unsubscribe", json={}, headers=world.sales2)
+    after = _cases(world)["items"][0]
+    assert after["status"] == "sent" and after["contact_id"] == other
+
+
+def test_f_case_5_unsubscribing_other_contact_keeps_case_contact(world: World) -> None:
+    [company] = _send(world)
+    other = _second_contact(world, company)
+    case = _cases(world)["items"][0]
+    world.client.post(f"/api/v1/contacts/{other}/unsubscribe", json={}, headers=world.sales1)
+    after = _cases(world)["items"][0]
+    assert after["contact_id"] == case["contact_id"]  # 案件的聯絡人沒退訂，不用換
+
+
 def test_m3_04a_unsubscribe_via_contact_api_also_closes_case(world: World) -> None:
     [company] = _send(world)
     case = _cases(world)["items"][0]

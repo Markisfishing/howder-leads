@@ -221,6 +221,37 @@ def close_for_unsubscribe(db: Session, user: AppUser, case: SalesCase, now: date
     case.next_follow_up = None
 
 
+def switch_contact_after_unsubscribe(
+    db: Session, user: AppUser, case: SalesCase, unsubscribed_id: int, now: datetime
+) -> None:
+    """案件的聯絡人退訂、但公司還有其他聯絡人時，案件改指向還沒退訂的聯絡人（F-CASE-5，不 commit）。
+
+    挑 contact_id 最小的那位（和加入追蹤時的挑法一致）；在公司往來紀錄記一筆（activity_log），業務才知道換了人。
+    不在案件時間軸寫紀錄：case_update.result 是寄出數、逾期催辦的依據，不能塞一筆沒有實際回填的資料。
+    案件的聯絡人不是退訂的那位、或案件已結案，就不動。
+    """
+    if case.closed_at is not None or case.contact_id != unsubscribed_id:
+        return
+    new_id = db.scalar(
+        select(Contact.contact_id)
+        .where(Contact.company_id == case.company_id, Contact.unsubscribed.is_(False))
+        .order_by(Contact.contact_id)
+        .limit(1)
+    )
+    if new_id is None:
+        return
+    case.contact_id = new_id
+    company_svc.log(
+        db,
+        company_svc.get_company(db, case.company_id),
+        user,
+        "case_contact_switch",
+        str(unsubscribed_id),
+        str(new_id),
+        f"案件 {case.case_no}：原聯絡人已退訂，改用其他聯絡人",
+    )
+
+
 # ---------- 列表、詳情、匯出（F-CASE-4）----------
 @dataclass(frozen=True)
 class CaseFilter:
