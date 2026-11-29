@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 
 import { downloadReviewExport } from "../api/endpoints";
 import { useImportActions, useImports } from "../api/hooks";
@@ -52,6 +52,29 @@ export function AdminImportsPage() {
         setPreview(null);
       },
     });
+  };
+
+  // 還在「預覽中」卻沒處理的批次：可以逐筆或一次放棄，不會一直累加
+  const pendingIds = useMemo(
+    () => (history.data ?? []).filter((b) => b.status === "previewed").map((b) => b.batch_id),
+    [history.data],
+  );
+  const [clearing, setClearing] = useState(false);
+  const dropIfOpen = (id: number) => setPreview((p) => (p?.batch_id === id ? null : p));
+  const discardOne = (id: number) => cancel.mutate(id, { onSuccess: () => dropIfOpen(id) });
+  const discardAll = async () => {
+    setClearing(true);
+    try {
+      for (const id of pendingIds) {
+        await cancel.mutateAsync(id);
+        dropIfOpen(id);
+      }
+      setNotice(`已放棄 ${pendingIds.length} 筆未處理的預覽`);
+    } catch {
+      /* 錯誤由下方 InlineError 顯示 */
+    } finally {
+      setClearing(false);
+    }
   };
 
   const doExport = async () => {
@@ -120,7 +143,14 @@ export function AdminImportsPage() {
 
       {/* 區塊：匯入紀錄 */}
       {section === "history" && <section className={styles.card}>
-        <h2 className={styles.cardTitle}>匯入紀錄</h2>
+        <div className={styles.stickyBar}>
+          <h2 className={styles.cardTitle}>匯入紀錄</h2>
+          {pendingIds.length > 0 && (
+            <Button size="sm" busy={clearing} onClick={() => void discardAll()}>
+              放棄全部未處理（{pendingIds.length} 筆）
+            </Button>
+          )}
+        </div>
         {history.isLoading ? (
           <Loading />
         ) : history.error ? (
@@ -158,13 +188,22 @@ export function AdminImportsPage() {
                     <td data-label="匯入批次">{b.run_id ? `#${b.run_id}${b.model_name ? ` ${b.model_name}` : ""}` : "—"}</td>
                     <td data-label="動作">
                       {b.status === "previewed" && (
+                        <div className={styles.actions}>
                         <Button
                           size="sm"
                           busy={open.isPending && open.variables === b.batch_id}
-                          onClick={() => open.mutate(b.batch_id, { onSuccess: setPreview })}
+                          onClick={() => open.mutate(b.batch_id, { onSuccess: (d) => { setPreview(d); setSection("import"); } })}
                         >
                           繼續
                         </Button>
+                        <Button
+                          size="sm"
+                          busy={cancel.isPending && cancel.variables === b.batch_id}
+                          onClick={() => discardOne(b.batch_id)}
+                        >
+                          放棄
+                        </Button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -190,9 +229,21 @@ function PreviewCard({
   const hasErrors = b.errors.length > 0;
   // 有錯誤的列不會寫入（後端 commit 只寫通過檢查的列）；全部都有錯才不能匯入
   const writable = b.rows_created + b.rows_updated;
+  // 名單很長時，可以只看某一種動作（例如只看「更新」）
+  const [filter, setFilter] = useState<"all" | keyof typeof ACTION_LABELS>("all");
+  const shownRows = filter === "all" ? b.rows : b.rows.filter((r) => r.action === filter);
   return (
     <section className={styles.card} aria-label="匯入預覽">
-      <h2 className={styles.cardTitle}>預覽：{b.file_name}</h2>
+      {/* 區塊：操作按鈕固定在最上方，下面清單怎麼捲都不會跑掉 */}
+      <div className={styles.stickyBar}>
+        <h2 className={styles.cardTitle}>預覽：{b.file_name}</h2>
+        <div className={styles.actions}>
+          <Button onClick={onCancel}>取消這次匯入</Button>
+          <Button variant="primary" disabled={writable === 0} onClick={onCommit}>
+            {hasErrors ? `略過錯誤列，匯入 ${writable} 筆` : "確認匯入"}
+          </Button>
+        </div>
+      </div>
       <div className={styles.counts}>
         {[
           ["總列數", b.rows_total],
@@ -226,7 +277,7 @@ function PreviewCard({
           <p className={styles.hint} role="alert">
             有 {b.errors.length} 列有錯誤，確認匯入時會略過這些列；要匯入它們，請修正檔案後重新上傳。
           </p>
-          <div className={styles.tableWrap}>
+          <div className={styles.scrollBox}>
             <table className={`${styles.table} ${styles.mobileTable}`}>
               <thead>
                 <tr>
@@ -250,7 +301,15 @@ function PreviewCard({
       )}
 
       {b.rows.length > 0 && (
-        <div className={styles.tableWrap}>
+        <>
+        <div className={styles.actions} role="group" aria-label="篩選名單">
+          {(["all", ...Object.keys(ACTION_LABELS)] as const).map((k) => (
+            <Button key={k} size="sm" variant={filter === k ? "primary" : undefined} aria-pressed={filter === k} onClick={() => setFilter(k as typeof filter)}>
+              {k === "all" ? `全部（${b.rows.length}）` : `${ACTION_LABELS[k as keyof typeof ACTION_LABELS]}（${b.rows.filter((r) => r.action === k).length}）`}
+            </Button>
+          ))}
+        </div>
+        <div className={styles.scrollBox}>
           <table className={`${styles.table} ${styles.mobileTable}`}>
             <thead>
               <tr>
@@ -265,7 +324,7 @@ function PreviewCard({
               </tr>
             </thead>
             <tbody>
-              {b.rows.map((r) => (
+              {shownRows.map((r) => (
                 <tr key={r.row}>
                   <td data-label="列">{r.row}</td>
                   <td data-label="動作" className={styles.nowrap}>{ACTION_LABELS[r.action]}</td>
@@ -280,14 +339,11 @@ function PreviewCard({
             </tbody>
           </table>
         </div>
+        {b.rows_total > b.rows.length && (
+          <p className={styles.hint}>預覽只列出前 {b.rows.length} 列（共 {b.rows_total} 列），確認匯入會處理全部。</p>
+        )}
+        </>
       )}
-
-      <div className={styles.actions}>
-        <Button onClick={onCancel}>取消這次匯入</Button>
-        <Button variant="primary" disabled={writable === 0} onClick={onCommit}>
-          {hasErrors ? `略過錯誤列，匯入 ${writable} 筆` : "確認匯入"}
-        </Button>
-      </div>
     </section>
   );
 }
