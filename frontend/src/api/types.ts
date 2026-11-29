@@ -148,6 +148,7 @@ export interface Overview {
   kpis: {
     companies: number;
     high_priority: number;
+    pending_review: number;
     sent: number;
     replied: number;
     reply_rate: string | null;

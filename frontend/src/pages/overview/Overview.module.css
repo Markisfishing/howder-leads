@@ -36,7 +36,8 @@
 .kpi:hover { border-color: var(--color-accent); box-shadow: var(--shadow-card); color: inherit; transform: translateY(calc(var(--space-1) * -0.25)); }
 .kpiValue { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-fluid-xl); line-height: var(--line-height-tight); }
 .kpiInsight { min-height: 1.25rem; color: var(--color-warning); font-size: var(--text-sm); }
-.kpiHint { color: var(--color-accent); font-size: var(--text-sm); }
+.filterChip { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-info-bg); font-size: var(--text-sm); cursor: pointer; }
+.filterChip:hover { border-color: var(--color-accent); }
 .featuredKpi { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .compactKpi { box-shadow: none; background: var(--color-surface-muted); }
 .inventory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); }

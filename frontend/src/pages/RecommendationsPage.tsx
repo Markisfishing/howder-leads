@@ -36,7 +36,8 @@ const SAVED_VIEWS: { label: string; filters: Partial<ListFilters> }[] = [
 /** 推薦名單：/recommendations 是單筆審核工作台，完整清單保留批次作業與欄位設定。 */
 export function RecommendationsPage({ initialView = "list" }: Props) {
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<ViewMode>(initialView);
+  // ?view=list 直接打開完整清單（首頁「公司總數」等連結用）
+  const [view, setView] = useState<ViewMode>(params.get("view") === "list" ? "list" : initialView);
   const filters = useMemo(() => parseFilters(params), [params]);
   const effectiveFilters = useMemo(() => {
     const next = view === "review" && filters.status.length === 0 ? { ...filters, status: ["pending_review"] } : filters;

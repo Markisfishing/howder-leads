@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import type { Overview } from "../../api/types";
@@ -12,6 +12,7 @@ const data: Overview = {
   kpis: {
     companies: 120,
     high_priority: 30,
+    pending_review: 7,
     sent: 16,
     replied: 4,
     reply_rate: "0.2500",
@@ -38,7 +39,8 @@ const data: Overview = {
 function setup(path = "/overview", overview: Overview = data) {
   const fn = vi.fn(async (url: string) => {
     if (url.startsWith("/api/v1/metrics/overview")) return Response.json(overview);
-    if (url === "/api/v1/dimensions") return Response.json({ industries: [], users: [] });
+    if (url === "/api/v1/dimensions")
+      return Response.json({ industries: [{ industry_id: 3, name: "配電盤與電機控制", is_prospect: true }], users: [] });
     return Response.json({});
   });
   vi.stubGlobal("fetch", fn);
@@ -83,12 +85,12 @@ describe("M3-12b 總覽頁", () => {
     expect(String(fn.mock.calls[0]?.[0])).toContain("from=2026-11-01");
   });
 
-  it("test_f_dash_1_empty_funnel：漏斗後段都是 0 時顯示「尚無資料」與說明，不顯示 0.0%", async () => {
+  it("test_f_dash_1_empty_funnel：漏斗後段都是 0 時顯示「尚無資料」，不顯示 0.0%", async () => {
     setup("/overview", {
       ...data,
       funnel: data.funnel.map((f, i) => (i === 0 ? f : { ...f, count: 0, rate: "0.0000" })),
     });
-    expect(await screen.findByText(/還沒有審核通過的公司/)).toBeInTheDocument();
+    expect(await screen.findByText("名單")).toBeInTheDocument();
     expect(screen.getAllByText("尚無資料")).toHaveLength(4);
     expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument();
   });
@@ -104,5 +106,34 @@ describe("M3-12b 總覽頁", () => {
     const link = await screen.findByRole("link", { name: /新名單待審核/ });
     expect(link).toHaveAttribute("href", REMINDER_LINKS.pending_review);
     expect(screen.getByRole("link", { name: /逾期未回報/ })).toHaveAttribute("href", REMINDER_LINKS.overdue_report);
+  });
+
+  it("首頁連結帶著篩選：推薦清單帶產業與產品，案件看全部並帶日期", async () => {
+    setup("/overview?from=2026-11-01&to=2026-11-29&industry=3&product=盤");
+    const total = await screen.findByRole("link", { name: /公司總數/ });
+    expect(total).toHaveAttribute("href", "/recommendations?view=list&industry=3&product=%E7%9B%A4");
+    expect(screen.getByRole("link", { name: /高優先名單/ })).toHaveAttribute(
+      "href",
+      "/recommendations?view=list&min_stars=5&industry=3&product=%E7%9B%A4",
+    );
+    // 名單概況的待審核用跟著篩選的數字，不是今日待辦
+    expect(screen.getByRole("link", { name: /待審核\s*7/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /^成交/ })[0]).toHaveAttribute(
+      "href",
+      "/cases?queue=all&status=won&from=2026-11-01&to=2026-11-29",
+    );
+  });
+
+  it("篩選標籤按 × 會移除那個篩選", async () => {
+    setup("/overview?from=2026-11-01&to=2026-11-29&industry=3");
+    fireEvent.click(await screen.findByRole("button", { name: "移除篩選：配電盤與電機控制" }));
+    expect(screen.queryByRole("button", { name: /移除篩選/ })).not.toBeInTheDocument();
+  });
+
+  it("選自訂範圍會打開篩選，看得到日期欄位；副標顯示實際日期", async () => {
+    setup("/overview?from=2026-11-01&to=2026-11-29");
+    fireEvent.change(await screen.findByLabelText("日期區間"), { target: { value: "custom" } });
+    expect(await screen.findByText("寄出日起")).toBeInTheDocument();
+    expect(screen.getByText(/11\/1–11\/29/)).toBeInTheDocument();
   });
 });

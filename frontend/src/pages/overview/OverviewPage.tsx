@@ -51,6 +51,17 @@ export const REMINDER_LINKS: Record<string, string> = {
 
 const DEFAULT_DATE_RANGE: Exclude<DateRangeKey, "custom"> = "30d";
 
+/** 2026-10-31 → 10/31 */
+const shortDate = (value: string | null) => (value ? `${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))}` : "");
+
+/** 首頁的篩選帶到推薦清單、案件，點進去看到的數字才會一致 */
+function linkWith(path: string, params: Record<string, string | number | null | undefined>): string {
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) if (value !== null && value !== undefined && value !== "") sp.set(key, String(value));
+  const qs = sp.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
 function toDateValue(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -120,6 +131,15 @@ export function OverviewPage() {
     setFilterOpen(false);
   };
 
+  const clearFilters = () => {
+    setDraftIndustry("");
+    setDraftProduct("");
+    const next = new URLSearchParams(sp);
+    next.delete("industry");
+    next.delete("product");
+    setSp(next, { replace: true });
+  };
+
   const selectDateRange = (value: DateRangeKey) => {
     if (value === "custom") return;
     const range = getDateRange(value);
@@ -139,9 +159,10 @@ export function OverviewPage() {
   };
 
   const activeFilters = [
-    q.industry ? dims.data?.industries.find((item) => item.industry_id === q.industry)?.name ?? `產業 ${q.industry}` : null,
-    q.product_type ? q.product_type : null,
-  ].filter((value): value is string => Boolean(value));
+    q.industry ? { key: "industry", label: dims.data?.industries.find((item) => item.industry_id === q.industry)?.name ?? `產業 ${q.industry}` } : null,
+    q.product_type ? { key: "product", label: q.product_type } : null,
+  ].filter((value): value is { key: string; label: string } => Boolean(value));
+  const rangeText = selectedDateRange === "custom" ? `${shortDate(q.from)}–${shortDate(q.to)}` : DATE_RANGE_LABELS[selectedDateRange];
 
   return (
     <div className={o.page}>
@@ -149,7 +170,7 @@ export function OverviewPage() {
         <div className={o.titleRow}>
           <div>
             <h1 className={styles.title}>首頁</h1>
-            <p className={styles.meta}>{isManager && !q.owner ? "全團隊" : "我的"} · {DATE_RANGE_LABELS[selectedDateRange]}</p>
+            <p className={styles.meta}>{isManager && !q.owner ? "全團隊" : q.owner ? dims.data?.users.find((u) => u.user_id === q.owner)?.display_name ?? "我的" : "我的"} · {rangeText}</p>
           </div>
           <div className={o.filterControls}>
             <label className={o.rangeField}>
@@ -160,6 +181,7 @@ export function OverviewPage() {
                   const next = new URLSearchParams(sp);
                   next.set("range", "custom");
                   setSp(next, { replace: true });
+                  if (!filterOpen) toggleFilter();
                 } else {
                   selectDateRange(value);
                 }
@@ -181,14 +203,17 @@ export function OverviewPage() {
             </Button>
           </div>
         </div>
-        {activeFilters.length > 0 && <div className={o.activeFilters} aria-label="已套用篩選">{activeFilters.map((filter) => <Tag key={filter} tone="info">{filter} ×</Tag>)}</div>}
+        {activeFilters.length > 0 && <div className={o.activeFilters} aria-label="已套用篩選">{activeFilters.map((filter) => (
+          <button key={filter.key} type="button" className={o.filterChip} aria-label={`移除篩選：${filter.label}`} onClick={() => setParam(filter.key, null)}>
+            {filter.label} <span aria-hidden="true">×</span>
+          </button>
+        ))}</div>}
       </header>
 
       {filterOpen && (
         <section id="overview-filter-drawer" className={`${styles.card} ${o.filterDrawer}`} aria-labelledby="filter-title">
           <div className={o.drawerHeader}>
-            <h2 id="filter-title" className={styles.cardTitle}>進階篩選</h2>
-            <p className={styles.hint}>日期依寄出日計算。</p>
+            <h2 id="filter-title" className={styles.cardTitle}>篩選</h2>
           </div>
           <div className={o.filterGrid}>
             <label className={styles.field}>
@@ -217,37 +242,37 @@ export function OverviewPage() {
           </div>
           <div className={styles.actions}>
             <Button variant="primary" onClick={applyFilters}>套用篩選</Button>
-            <Button variant="ghost" onClick={() => { setDraftIndustry(""); setDraftProduct(""); }}>清除產業與產品</Button>
+            <Button variant="ghost" onClick={clearFilters}>清除</Button>
           </div>
         </section>
       )}
 
-      {isLoading ? <Loading /> : error || !data ? <ErrorState error={error} onRetry={() => void refetch()} /> : <OverviewBody data={data} />}
+      {isLoading ? <Loading /> : error || !data ? <ErrorState error={error} onRetry={() => void refetch()} /> : <OverviewBody data={data} q={q} />}
     </div>
   );
 }
 
-function OverviewBody({ data }: { data: Overview }) {
+function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
   const k = data.kpis;
   const [sourceExpanded, setSourceExpanded] = useState(false);
-  const pendingReview = data.reminders.find((reminder) => reminder.kind === "pending_review")?.count ?? 0;
+  const pool = { industry: q.industry, product: q.product_type };
+  const cases = (status: string) => linkWith("/cases", { queue: "all", status, from: q.from, to: q.to, owner: q.owner });
   const comparison = data.comparison;
   const rateDelta = comparison?.reply_rate_delta !== null && comparison?.reply_rate_delta !== undefined ? Number(comparison.reply_rate_delta) * 100 : null;
   const targetRate = comparison ? Number(comparison.reply_rate_target) * 100 : null;
   const primaryKpis = [
-    { label: "已寄出", value: k.sent.toLocaleString("zh-TW"), hint: "查看邀請信", insight: comparison ? `較前期 ${formatSigned(comparison.sent_delta)}` : undefined, to: "/campaigns" },
-    { label: "回覆率", value: formatRate(k.reply_rate), hint: `回覆 ${k.replied.toLocaleString("zh-TW")} 件`, insight: rateDelta !== null ? `較前期 ${formatSigned(rateDelta, "個百分點")}${targetRate !== null && Number(k.reply_rate ?? 0) < targetRate / 100 ? ` · 低於目標 ${targetRate}%` : ""}` : undefined, to: "/cases?status=replied" },
-    { label: "成交", value: k.won.toLocaleString("zh-TW"), hint: "查看成交案件", insight: comparison ? `較前期 ${formatSigned(comparison.won_delta)}` : undefined, to: "/cases?status=won" },
-    { label: "成交金額", value: formatTwd(k.won_amount_twd), hint: "查看成交案件", insight: comparison ? `較前期 ${formatTwd(comparison.won_amount_delta_twd)}` : undefined, to: "/cases?status=won", featured: true },
+    { label: "已寄出", value: k.sent.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.sent_delta)}` : undefined, to: "/campaigns" },
+    { label: "回覆率", value: formatRate(k.reply_rate), insight: `回覆 ${k.replied.toLocaleString("zh-TW")} 件${rateDelta !== null ? ` · 較前期 ${formatSigned(rateDelta, "個百分點")}` : ""}${targetRate !== null && rateDelta !== null && Number(k.reply_rate ?? 0) < targetRate / 100 ? ` · 低於目標 ${targetRate}%` : ""}`, to: cases("replied") },
+    { label: "成交", value: k.won.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.won_delta)}` : undefined, to: cases("won") },
+    { label: "成交金額", value: formatTwd(k.won_amount_twd), insight: comparison ? `較前期 ${formatTwd(comparison.won_amount_delta_twd)}` : undefined, to: cases("won"), featured: true },
   ];
   const inventoryKpis = [
-    { label: "公司總數", value: k.companies, hint: "查看完整推薦清單", to: "/recommendations" },
-    { label: "高優先名單", value: k.high_priority, hint: `查看 ${k.high_priority.toLocaleString("zh-TW")} 家`, to: "/recommendations?min_stars=5" },
-    { label: "待審核", value: pendingReview, hint: `查看 ${pendingReview.toLocaleString("zh-TW")} 家`, to: REMINDER_LINKS.pending_review ?? "/recommendations?status=pending_review" },
+    { label: "公司總數", value: k.companies, to: linkWith("/recommendations", { view: "list", ...pool }) },
+    { label: "高優先名單", value: k.high_priority, to: linkWith("/recommendations", { view: "list", min_stars: 5, ...pool }) },
+    { label: "待審核", value: k.pending_review, to: linkWith("/recommendations", { status: "pending_review", ...pool }) },
   ];
   const top = data.funnel[0]?.count ?? 0;
   const activeReminders = data.reminders.filter((reminder) => reminder.count > 0);
-  const completedReminderCount = data.reminders.length - activeReminders.length;
   const visibleSources = sourceExpanded ? data.by_source : data.by_source.slice(0, 5);
 
   return (
@@ -270,21 +295,17 @@ function OverviewBody({ data }: { data: Overview }) {
               </li>
             ))}
           </ol>
-          {data.funnel.slice(1).every((stage) => stage.count === 0) && (
-            <p className={styles.hint}>還沒有審核通過的公司，審核並寄信後，這裡才會出現數字。</p>
-          )}
         </section>
 
         <section className={`${styles.card} ${o.card}`} aria-labelledby="reminder-title">
-          <div className={o.sectionHeading}><h2 id="reminder-title" className={styles.cardTitle}>今天需要處理</h2>{activeReminders.length > 0 && <Tag tone="warning">{activeReminders.reduce((total, item) => total + item.count, 0)} 件</Tag>}</div>
+          <div className={o.sectionHeading}><h2 id="reminder-title" className={styles.cardTitle}>今天需要處理</h2>{activeReminders.length > 0 && <Tag tone="warning">{activeReminders.reduce((total, item) => total + item.count, 0).toLocaleString("zh-TW")} 件</Tag>}</div>
           {activeReminders.length > 0 ? (
             <ul className={o.reminders}>
               {[...activeReminders].sort((a, b) => (a.kind === "pending_review" ? -1 : b.kind === "pending_review" ? 1 : b.count - a.count)).map((reminder) => (
-                <li key={reminder.kind}><Link to={REMINDER_LINKS[reminder.kind] ?? "/cases"} className={o.reminder}><span>{reminder.label}</span><Tag tone="warning">{reminder.count}</Tag></Link></li>
+                <li key={reminder.kind}><Link to={REMINDER_LINKS[reminder.kind] ?? "/cases"} className={o.reminder}><span>{reminder.label}</span><Tag tone="warning">{reminder.count.toLocaleString("zh-TW")}</Tag></Link></li>
               ))}
             </ul>
           ) : <p className={o.completed}>今天沒有待處理事項 ✓</p>}
-          {completedReminderCount > 0 && <p className={o.completed}>其餘待辦皆已完成 ✓</p>}
           <Link to={REMINDER_LINKS.pending_review ?? "/recommendations?status=pending_review"} className={o.primaryAction}>開始今日審核 <span aria-hidden="true">→</span></Link>
         </section>
       </div>
@@ -297,10 +318,7 @@ function OverviewBody({ data }: { data: Overview }) {
       {data.by_source.length >= 2 && (
         <section className={`${styles.card} ${o.card}`} aria-labelledby="source-title">
           <div className={o.sectionHeading}>
-            <div>
-              <h2 id="source-title" className={styles.cardTitle}>來源成效</h2>
-              <span className={styles.hint}>依回覆率排序</span>
-            </div>
+            <h2 id="source-title" className={styles.cardTitle}>來源成效</h2>
             {data.by_source.length > 5 && (
               <Button
                 variant="ghost"
@@ -329,11 +347,10 @@ function formatSigned(value: number, suffix = ""): string {
   return `${sign}${value.toLocaleString("zh-TW", { maximumFractionDigits: 1 })}${suffix}`;
 }
 
-function KpiLink({ label, value, hint, insight, to, compact = false, featured = false }: { label: string; value: string | number; hint: string; insight?: string; to: string; compact?: boolean; featured?: boolean }) {
+function KpiLink({ label, value, insight, to, compact = false, featured = false }: { label: string; value: string | number; insight?: string; to: string; compact?: boolean; featured?: boolean }) {
   return <Link to={to} className={`${o.kpi} ${compact ? o.compactKpi : ""} ${featured ? o.featuredKpi : ""}`}>
     <span className={styles.countLabel}>{label}</span>
     <strong className={o.kpiValue}>{typeof value === "number" ? value.toLocaleString("zh-TW") : value}</strong>
     {insight && <span className={o.kpiInsight}>{insight}</span>}
-    <span className={o.kpiHint}>→ {hint}</span>
   </Link>;
 }
