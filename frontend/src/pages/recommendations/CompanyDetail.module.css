@@ -39,3 +39,12 @@
 .timeline { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
 .timeline li { overflow-wrap: anywhere; }
 .when { display: block; color: var(--color-text-muted); }
+
+/* 完整頁面（桌機版）：分兩欄由瀏覽器自動平衡高度；往來紀錄這類會一直變長的清單只讓清單自己捲動，整頁不出現捲軸 */
+@media (min-width: 1024px) {
+  .wide { display: block; column-count: 2; column-gap: var(--space-5); }
+  .wide > * { break-inside: avoid; margin-bottom: var(--space-3); }
+  .wide > .summary, .wide > .actions, .wide > .owner { column-span: all; }
+  .wide .block { padding-top: var(--space-3); }
+  .wide .timeline { max-height: calc(var(--space-6) * 3); overflow-y: auto; align-content: start; }
+}

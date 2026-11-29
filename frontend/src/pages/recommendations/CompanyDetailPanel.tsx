@@ -26,14 +26,15 @@ import { SiteSummarySection } from "./SiteSummarySection";
 import { RejectDialog } from "./RejectDialog";
 
 /** 區塊：公司詳情 · 完整理由、官網、登記產品、往來紀錄；可修正官網與產業（F-REC-4） */
-export function CompanyDetailPanel({ companyId, showPageLink = false }: { companyId: number; showPageLink?: boolean }) {
+/** wide：完整頁面用，桌機版分兩欄；側欄維持單欄 */
+export function CompanyDetailPanel({ companyId, showPageLink = false, wide = false }: { companyId: number; showPageLink?: boolean; wide?: boolean }) {
   const { data, isLoading, error, refetch } = useCompany(companyId);
   if (isLoading) return <Loading />;
   if (error || !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  return <Detail company={data} showPageLink={showPageLink} />;
+  return <Detail company={data} showPageLink={showPageLink} wide={wide} />;
 }
 
-function Detail({ company: c, showPageLink }: { company: CompanyDetail; showPageLink: boolean }) {
+function Detail({ company: c, showPageLink, wide }: { company: CompanyDetail; showPageLink: boolean; wide: boolean }) {
   const { user, isManager } = useAuth();
   const { data: dims } = useDimensions();
   const review = useReview();
@@ -82,7 +83,7 @@ function Detail({ company: c, showPageLink }: { company: CompanyDetail; showPage
   const actionError = review.error ?? claim.error ?? release.error;
 
   return (
-    <div className={styles.detail}>
+    <div className={wide ? `${styles.detail} ${styles.wide}` : styles.detail}>
       <section className={styles.summary}>
         <div className={styles.titleRow}>
           <Stars stars={c.stars} priority={c.priority} />
