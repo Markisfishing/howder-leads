@@ -22,6 +22,8 @@ const batch: ImportBatch = {
 const detail: ImportBatchDetail = {
   ...batch,
   rows_skipped: 0,
+  contacts: { total: 3, matched: 2, companies: 2, invalid: 0, unmatched: 1, duplicate: 0, created: null },
+  countries: { TW: 3 },
   preview_limit: 500,
   action_counts: { create: 1, update: 1 },
   rows: [
@@ -78,6 +80,8 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     expect(screen.getByText("統編格式不正確")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("確認匯入時會略過這些列");
     expect(screen.getByText(/看不懂的欄位會被忽略/)).toBeInTheDocument();
+    expect(screen.getByLabelText("聯絡人統計")).toHaveTextContent("可匯入 2 筆（涵蓋 2 家公司）");
+    expect(screen.getByText(/台灣 3 列/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "略過錯誤列，匯入 2 筆" })).toBeEnabled();
     const upload = fn.mock.calls.find(([u, init]) => u === "/api/v1/imports" && init?.method === "POST");
     expect(upload).toBeDefined();
@@ -104,7 +108,7 @@ describe("名單管理頁（F-IMP-1～4）", () => {
   it("test_f_imp_3_all_rows_invalid_cannot_commit：全部列都有錯時不能確認匯入", async () => {
     setup((url, init) =>
       url === "/api/v1/imports" && init.method === "POST"
-        ? Response.json({ ...detail, rows_created: 0, rows: [] }, { status: 201 })
+        ? Response.json({ ...detail, rows_created: 0, rows: [], contacts: null }, { status: 201 })
         : Response.json([]),
     );
     fireEvent.change(screen.getByLabelText(/檔案/), {

@@ -89,7 +89,8 @@ export function useImportActions() {
   };
   return {
     upload: useMutation({
-      mutationFn: ({ file, modelName }: { file: File; modelName?: string }) => ep.uploadImport(file, modelName),
+      mutationFn: ({ file, modelName, country }: { file: File; modelName?: string; country?: string }) =>
+        ep.uploadImport(file, modelName, country),
       onSuccess: refresh,
     }),
     commit: useMutation({ mutationFn: ep.commitImport, onSuccess: refresh }),

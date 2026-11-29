@@ -6,7 +6,7 @@ import type { ImportBatchDetail } from "../api/types";
 import { Button } from "../components/Button";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
 import { Tag } from "../components/Tag";
-import { formatDateTime } from "../lib/labels";
+import { COUNTRY_LABELS, countryLabel, formatDateTime } from "../lib/labels";
 import styles from "./Page.module.css";
 
 const ACTION_LABELS = { create: "新增", update: "更新", unchanged: "沒變", skip: "略過（網址無效）" } as const;
@@ -21,6 +21,7 @@ export function AdminImportsPage() {
   const { upload, commit, cancel, open } = useImportActions();
   const history = useImports();
   const [file, setFile] = useState<File | null>(null);
+  const [country, setCountry] = useState("TW"); // 先匯入台灣；國外要另外選
   const [preview, setPreview] = useState<ImportBatchDetail | null>(null);
   const [notice, setNotice] = useState("");
   const [exportError, setExportError] = useState<unknown>(null);
@@ -30,14 +31,15 @@ export function AdminImportsPage() {
     e.preventDefault();
     if (!file) return;
     setNotice("");
-    upload.mutate({ file }, { onSuccess: (batch) => { setPreview(batch); setSection("import"); } });
+    upload.mutate({ file, country }, { onSuccess: (batch) => { setPreview(batch); setSection("import"); } });
   };
 
   const doCommit = () => {
     if (!preview) return;
     commit.mutate(preview.batch_id, {
       onSuccess: (b) => {
-        setNotice(`已匯入：新增 ${b.rows_created}、更新 ${b.rows_updated}（匯入批次 #${b.run_id}）`);
+        const contactNote = b.contacts?.created ? `、聯絡人新增 ${b.contacts.created}` : "";
+        setNotice(`已匯入：新增 ${b.rows_created}、更新 ${b.rows_updated}${contactNote}（匯入批次 #${b.run_id}）`);
         setPreview(null);
         setFile(null);
       },
@@ -119,6 +121,15 @@ export function AdminImportsPage() {
               accept=".csv,.xlsx"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>匯入哪個國別（Excel 有多個國家時）</span>
+            <select className={styles.input} value={country} onChange={(e) => setCountry(e.target.value)}>
+              {Object.entries(COUNTRY_LABELS).map(([code, label]) => (
+                <option key={code} value={code}>{label}</option>
+              ))}
+              <option value="ALL">全部國別</option>
+            </select>
           </label>
           <Button variant="primary" type="submit" disabled={!file} busy={upload.isPending}>
             上傳並預覽
@@ -229,6 +240,8 @@ function PreviewCard({
   const hasErrors = b.errors.length > 0;
   // 有錯誤的列不會寫入（後端 commit 只寫通過檢查的列）；全部都有錯才不能匯入
   const writable = b.rows_created + b.rows_updated;
+  // 公司都沒變、只有新的聯絡人時，一樣可以匯入（補聯絡人）
+  const canCommit = writable > 0 || (b.contacts?.matched ?? 0) > 0;
   // 名單很長時，可以只看某一種動作（例如只看「更新」）
   const [filter, setFilter] = useState<"all" | keyof typeof ACTION_LABELS>("all");
   const filtered = useImportRows(b.batch_id, filter);
@@ -240,7 +253,7 @@ function PreviewCard({
         <h2 className={styles.cardTitle}>預覽：{b.file_name}</h2>
         <div className={styles.actions}>
           <Button onClick={onCancel}>取消這次匯入</Button>
-          <Button variant="primary" disabled={writable === 0} onClick={onCommit}>
+          <Button variant="primary" disabled={!canCommit} onClick={onCommit}>
             {hasErrors ? `略過錯誤列，匯入 ${writable} 筆` : "確認匯入"}
           </Button>
         </div>
@@ -260,6 +273,21 @@ function PreviewCard({
           </div>
         ))}
       </div>
+
+      {Object.keys(b.countries).length > 0 && (
+        <p className={styles.hint}>
+          國別：{Object.entries(b.countries).map(([code, n]) => `${countryLabel(code)} ${n.toLocaleString("zh-TW")} 列`).join("、")}
+        </p>
+      )}
+      {b.contacts && (
+        <p className={styles.hint} aria-label="聯絡人統計">
+          聯絡人：可匯入 {b.contacts.matched.toLocaleString("zh-TW")} 筆（涵蓋 {b.contacts.companies.toLocaleString("zh-TW")} 家公司）
+          {b.contacts.duplicate > 0 && `，重複 ${b.contacts.duplicate} 筆`}
+          {b.contacts.invalid > 0 && `，Email 格式錯誤 ${b.contacts.invalid} 筆`}
+          {b.contacts.unmatched > 0 && `，找不到對應公司 ${b.contacts.unmatched} 筆（含其他國別）`}
+          {b.contacts.created !== null && `；已新增 ${b.contacts.created} 筆`}
+        </p>
+      )}
 
       {/* 區塊：不擋匯入的提示（看不懂的欄位、沒有資料來源欄） */}
       {b.warnings.length > 0 && (

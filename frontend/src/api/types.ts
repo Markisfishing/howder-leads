@@ -217,7 +217,19 @@ export interface ImportBatch {
   created_at: string;
 }
 
+export interface ImportContactSummary {
+  total: number;
+  matched: number;
+  companies: number;
+  invalid: number;
+  unmatched: number;
+  duplicate: number;
+  created: number | null;
+}
+
 export interface ImportBatchDetail extends ImportBatch {
+  contacts: ImportContactSummary | null;
+  countries: Record<string, number>;
   rows_skipped: number;
   preview_limit: number;
   action_counts: Record<string, number>;

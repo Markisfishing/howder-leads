@@ -241,3 +241,7 @@ export function formatTwd(amount: string | number | null): string {
 export function taipeiToday(): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date());
 }
+
+/** 國別（ISO 兩碼）→ 中文；沒列到的就顯示代碼本身 */
+export const COUNTRY_LABELS: Record<string, string> = { TW: "台灣", GB: "英國", JP: "日本", FR: "法國" };
+export const countryLabel = (code: string): string => COUNTRY_LABELS[code] ?? code;

@@ -146,10 +146,11 @@ export const getPerformance = (by: PerfBreakdown, range: { from: string | null; 
 export const getOverview = (q: OverviewQuery) => api<Overview>("/metrics/overview", { query: { ...q } });
 export const getDimensions = () => api<Dimensions>("/dimensions");
 
-export const uploadImport = (file: File, modelName?: string) => {
+export const uploadImport = (file: File, modelName?: string, country?: string) => {
   const form = new FormData();
   form.append("file", file);
   if (modelName) form.append("model_name", modelName);
+  if (country) form.append("country", country);
   return api<ImportBatchDetail>("/imports", { method: "POST", form });
 };
 export const listImports = () => api<ImportBatch[]>("/imports");
