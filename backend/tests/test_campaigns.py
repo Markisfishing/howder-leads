@@ -226,6 +226,7 @@ def test_m2_18_draft_stage_uses_recent_send_days_setting(world: World) -> None:
     """bug：建立批次時的「最近寄過」固定用 14 天，沒有讀 RECENT_SEND_DAYS（寄出時才有讀）。"""
     a = world.ids["10000001"]
     cid, _ = _approved(world, 1)
+    assert world.client.get(f"/api/v1/campaigns/{cid}", headers=world.sales1).json()["dm"] is None
     world.client.post(f"/api/v1/campaigns/{cid}/send", json={}, headers=world.sales1)
     world.worker()
     # 寄出後公司是「已寄信」；這裡直接改回已通過，只為了單獨驗證「最近寄過」的天數設定
@@ -668,6 +669,9 @@ def test_dm_sent_with_template_version_used_by_campaign(world: World) -> None:
     cid, _ = _approved(world, 1)
     # 批次建立後才把 DM 拿掉：新版本沒有 DM，但這個批次用的是舊版本
     world.client.put(f"/api/v1/templates/{world.template_id}", json={**base, "dm_attachment_id": None}, headers=admin)
+    # 批次頁顯示的是這個批次會寄出的 DM（業務審稿時看得到）
+    camp = world.client.get(f"/api/v1/campaigns/{cid}", headers=world.sales1).json()
+    assert camp["dm"] == dm
 
     assert world.client.post(f"/api/v1/campaigns/{cid}/send", json={}, headers=world.sales1).status_code == 200
     world.worker()
