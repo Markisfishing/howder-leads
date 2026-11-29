@@ -296,6 +296,29 @@ describe("M2-05 預覽佇列", () => {
     return fn;
   }
 
+  it("DM：批次摘要顯示這批信會附的 DM，按查看會抓檔案", async () => {
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    // jsdom 沒有 createObjectURL：測試裡暫時補上，結束時拿掉
+    URL.createObjectURL = () => "blob:dm";
+    URL.revokeObjectURL = () => {};
+    onTestFinished(() => {
+      Reflect.deleteProperty(URL, "createObjectURL");
+      Reflect.deleteProperty(URL, "revokeObjectURL");
+    });
+    const fn = setupReview({ dm: { attachment_id: 9, file_name: "型錄.pdf", size_bytes: 2048 } });
+    expect(await screen.findByText("📎 型錄.pdf（2 KB）")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "查看" }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith("blob:dm", "_blank", "noopener"));
+    expect(fn.mock.calls.some(([u]) => u === "/api/v1/templates/dm/9")).toBe(true);
+  });
+
+  it("DM：模板沒選 DM 時顯示不附", async () => {
+    setupReview();
+    expect(await screen.findByText("附件 DM")).toBeInTheDocument();
+    expect(screen.getByText("不附")).toBeInTheDocument();
+  });
+
   it("test_m2_14_keyboard_approve_and_next：Ctrl+Enter 核准並跳到下一封", async () => {
     const fn = setupReview();
     fireEvent.click(await screen.findByRole("row", { name: /公司1/ }));

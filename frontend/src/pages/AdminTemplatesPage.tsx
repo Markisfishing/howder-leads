@@ -1,27 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { downloadTemplateDm } from "../api/endpoints";
 import { useTemplateActions, useTemplatePreview, useTemplateVariables, useTemplateVersions, useTemplates } from "../api/hooks";
 import type { EmailTemplate, TemplateDm } from "../api/types";
 import { Button } from "../components/Button";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
 import { Tag } from "../components/Tag";
+import { DM_MAX_BYTES, formatSize, openDm } from "../lib/dm";
 import { displayTemplateName, formatDateTime } from "../lib/labels";
 import { useDebounced } from "../lib/useDebounced";
 import styles from "./Page.module.css";
 import t from "./Templates.module.css";
-
-const DM_MAX_BYTES = 3 * 1024 * 1024; // 和後端一致：Microsoft Graph 單一附件上限
-
-const formatSize = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-
-/** 在新分頁打開 DM（要帶登入 header，所以先抓成 Blob 再開） */
-async function openDm(dm: TemplateDm) {
-  const url = URL.createObjectURL(await downloadTemplateDm(dm.attachment_id));
-  window.open(url, "_blank", "noopener");
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 const NEW_BODY = "{{contact_name}} 您好：\n\n\n\n{{sender_name}}\n厚達電子 業務部\n\n{{unsubscribe}}";
 

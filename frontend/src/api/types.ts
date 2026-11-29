@@ -280,6 +280,8 @@ export interface Campaign {
   template_id: number | null;
   template_name: string | null;
   template_version: number | null;
+  /** 這批信會附上的公司 DM；不附是 null */
+  dm?: TemplateDm | null;
   owner_id: number;
   owner_name: string | null;
   scheduled_at: string | null;

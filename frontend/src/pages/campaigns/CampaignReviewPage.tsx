@@ -31,6 +31,7 @@ import {
   draftErrorText,
   formatDateTime,
 } from "../../lib/labels";
+import { formatSize, openDm } from "../../lib/dm";
 import { useDebounced } from "../../lib/useDebounced";
 import styles from "../Page.module.css";
 import c from "./Campaigns.module.css";
@@ -73,6 +74,7 @@ export function CampaignReviewPage() {
   if (campaign.error) return <ErrorState error={campaign.error} onRetry={() => void campaign.refetch()} />;
   if (!campaign.data) return <Empty title="找不到這個邀請信批次" />;
   const cp = campaign.data;
+  const dm = cp.dm ?? null;
 
   return (
     <>
@@ -91,6 +93,19 @@ export function CampaignReviewPage() {
           <div><span>寄件人</span><strong>{cp.owner_name ?? "未指定"}</strong></div>
           <div><span>開始寄送</span><strong>{cp.scheduled_at ? formatDateTime(cp.scheduled_at) : "尚未排程"}</strong></div>
           <div><span>模板</span><strong>{cp.template_name ? `${displayTemplateName(cp.template_name)} v${cp.template_version ?? ""}` : "未指定"}</strong></div>
+          <div>
+            <span>附件 DM</span>
+            {dm ? (
+              <strong className={c.dmCell}>
+                <span className={c.dmName}>📎 {dm.file_name}（{formatSize(dm.size_bytes)}）</span>
+                <Button size="sm" onClick={() => void openDm(dm).catch(() => setNotice("DM 打不開，請稍後再試"))}>
+                  查看
+                </Button>
+              </strong>
+            ) : (
+              <strong>不附</strong>
+            )}
+          </div>
         </section>
       </header>
       <MailConnectionBanner />
