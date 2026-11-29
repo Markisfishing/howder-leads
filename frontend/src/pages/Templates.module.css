@@ -81,3 +81,8 @@
   .previewCard { align-content: start; }
   .previewToggle { display: none; }
 }
+
+/* 桌機版：模板很多時只讓清單自己捲動，整頁不出現捲軸 */
+@media (min-width: 1024px) {
+  .list { max-height: calc(100dvh - var(--space-6) * 9); overflow-y: auto; align-content: start; }
+}

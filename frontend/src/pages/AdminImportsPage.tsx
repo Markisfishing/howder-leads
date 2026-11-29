@@ -158,7 +158,7 @@ export function AdminImportsPage() {
         ) : !history.data?.length ? (
           <Empty title="還沒有匯入紀錄" />
         ) : (
-          <div className={styles.tableWrap}>
+          <div className={styles.scrollBox}>
             <table className={`${styles.table} ${styles.mobileTable}`}>
               <thead>
                 <tr>

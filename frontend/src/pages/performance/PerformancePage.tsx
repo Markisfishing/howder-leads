@@ -110,7 +110,7 @@ export function PerformancePage() {
 
 function PerfTableView({ first, rows }: { first: string; rows: PerfRow[] }) {
   return (
-    <div className={styles.tableWrap}>
+    <div className={styles.scrollBox}>
       <table className={`${styles.table} ${styles.mobileTable}`}>
         <thead>
           <tr>
