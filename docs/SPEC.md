@@ -93,8 +93,8 @@ imported → pending_review ─┬─► approved → drafted → draft_approved
 |---|---|---|
 | F-IMP-1 | 上傳 CSV / XLSX | 支援 UTF-8 和 Big5 編碼，檔案上限 10 MB |
 | F-IMP-2 | 匯入前先預覽 | 顯示「新增 X、更新 Y、錯誤 Z」和每一筆錯誤的原因；要按「確認匯入」才會寫入。有錯誤的列會略過、其餘照常寫入 |
-| F-IMP-3 | 用統編去重 | 同一份檔案匯入兩次，`company` 的筆數不會增加 |
-| F-IMP-4 | 檢查欄位 | 統編必須是 8 碼數字；產業和優先級必須是維度表裡有的值，否則列入錯誤 |
+| F-IMP-3 | 用「國別＋編號」去重 | 同一份檔案匯入兩次，`company` 的筆數不會增加；不同國家編號相同的公司視為不同公司（0019） |
+| F-IMP-4 | 檢查欄位 | 台灣統編必須是 8 碼數字，其他國家的公司編號是英數字、最多 20 碼；產業和優先級必須是維度表裡有的值，否則列入錯誤 |
 
 ### 4.2 推薦清單（業務的首頁）
 | ID | 需求 | 驗收條件 |
@@ -326,7 +326,7 @@ PostgreSQL 16，完整的 DDL 在 [`backend/db/schema.sql`](../backend/db/schema
 |---|---|---|
 | 使用者 | `app_user` | 業務、主管、管理員 |
 | 維度 | `dim_industry`、`dim_priority` | 18 類產業；A–D 優先級和星級的對照（取代 Excel 裡混在資料欄的圖例） |
-| 名單 | `import_batch`、`company` | 匯入批次（預覽時把解析好的資料暫存在 `payload`，確認後才寫入）；公司主檔（統編唯一）、目前狀態、負責業務、業務修正的產業 `industry_override_id`；0009 起加上國別 `country`、網址狀態 `url_status`、資料來源 `source` （0016 移除了沒在用的 `import_batch.funnel`）|
+| 名單 | `import_batch`、`company` | 匯入批次（預覽時把解析好的資料暫存在 `payload`，確認後才寫入）；公司主檔（`country` + `tax_id` 唯一，0019）、目前狀態、負責業務、業務修正的產業 `industry_override_id`；0009 起加上國別 `country`、網址狀態 `url_status`、資料來源 `source` （0016 移除了沒在用的 `import_batch.funnel`；0019 起 `tax_id` 放寬到 VARCHAR(20)，`import_batch.contacts` 暫存 Excel 聯絡人工作表整理後的資料，確認匯入時才寫進 `contact`）|
 | 模型 | `model_run`、`classification` | 每次模型 run 都保留一份分類結果，`is_current` 標示目前生效的那一份；0009 起加上適合度星等 `fit_stars`（1.0～5.0）、產品類型 `product_type`、命中標籤 `tags` |
 | 回饋 | `review` | 業務審核（排除一定要有原因）；原本盲標用的 `gold_label` 表已在 0016 移除 |
 | 聯絡 | `contact` | 聯絡人、來源（website／business_card／referral／exhibition／manual）和退訂狀態；同一家公司 email 不重複 |
@@ -350,7 +350,8 @@ company 1─* activity_log
 ### 8.3 從現有 Excel 轉換時的清理規則
 | 原始欄位 | 轉換到 | 處理方式 |
 |---|---|---|
-| 統編 | `company.tax_id` | 左邊補 0 補到 8 碼 |
+| 統編 | `company.tax_id` | 台灣：左邊補 0 補到 8 碼；其他國家：原樣保留（去空白、轉大寫） |
+| 聯絡人工作表（公司統編、Email…） | `contact` | 用工作表名稱配對公司名單（含「國外」＝國外，其餘＝台灣），再用統編接到公司；同公司同 Email 去重，Email 格式錯誤略過，`停止聯絡` 以系統為準不被覆蓋（0019） |
 | 官網(工具找到的) | `company.website_url` | 空值保留 NULL，`website_verified = false` |
 | 端子台使用可能性 = 明確但競合 | `likelihood = 高`、`is_competitor = true` | 把一欄拆成兩欄 |
 | 優先級 A–D | `classification.priority` | 星級由 `dim_priority` 對照產生 |
@@ -362,7 +363,7 @@ company 1─* activity_log
 
 | 欄位（表頭用中文） | 程式欄位 | 必填 | 格式與規則 |
 |---|---|---|---|
-| 統編 | `tax_id` | 台灣公司必填 | 8 碼數字，左邊補 0。系統用它去重（國外公司見 11-6） |
+| 統編 | `tax_id` | 是 | 台灣：8 碼數字，左邊補 0；其他國家：當地登記編號（英數字、最多 20 碼）。系統用「國別＋編號」去重 |
 | 公司名稱 | `name` | 是 | |
 | 國別 | `country` | 否 | ISO 兩碼（TW、VN、TH、MY…），空白視為 TW |
 | 官網 | `website_url` | 否 | 完整網址；沒有就留空 |
@@ -415,7 +416,7 @@ company 1─* activity_log
 3. 部署位置：公司內網主機或雲端。改成人工回填後不需要 Graph webhook，內網主機也可以。
 4. Microsoft 365 的租用戶管理員能不能核准這個應用程式的 `Mail.Send` 權限（已不需要 `Mail.Read`）。2026-11-18：公司帳號之後再說，真實寄信先用個人 Microsoft 帳號測試（PROGRESS M2-19～M2-22）。；做法見 [ADR 0007](adr/0007-personal-microsoft-account.md)（提議：`ENTRA_AUTHORITY` 可切換、連結 Outlook 改授權碼流程，待負責人確認）
 5. 郵件模板的初版內容和法律聲明（退訂說明）由誰提供。
-6. 國外公司（越南、泰國、馬來西亞…）沒有台灣統編，要用什麼當唯一鍵？建議 `國別 + 當地登記號碼`，沒有的話由 MLE 給一個固定的公司代號。
+6. 國外公司（越南、泰國、馬來西亞…）沒有台灣統編，要用什麼當唯一鍵？2026-11-29 已決定：`國別 + 當地登記號碼`（0019）；沒有登記號碼的由 MLE 給一個固定的公司代號。
 7. 適合度星等由整理好的 Excel／CSV 提供（會議說法：產業 × 產品標籤 × 開發優先級）；系統沒有模型，只負責顯示（2026-11-18 確認）。
 8. 催辦提醒的管道：第一版只出現在平台的待辦清單；要不要另外每天寄一封摘要信給業務？
 9. 推薦名單的最小單位：大類產業，還是更細的產品層級（會議提出，尚未定案）。
