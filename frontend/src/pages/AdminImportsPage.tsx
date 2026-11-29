@@ -98,7 +98,6 @@ export function AdminImportsPage() {
     <>
       <header className={styles.head}>
         <h1 className={styles.title}>名單管理</h1>
-        <p className={styles.meta}>上傳 CSV 或 Excel，確認資料差異後再正式匯入。</p>
       </header>
 
       <div aria-live="polite">{notice && <p className={styles.hint}>{notice}</p>}</div>
@@ -114,7 +113,7 @@ export function AdminImportsPage() {
         <h2 className={styles.cardTitle}>上傳檔案</h2>
         <form className={styles.form} onSubmit={submit}>
           <label className={styles.field}>
-            <span className={styles.label}>檔案（.csv / .xlsx，10 MB 以內）</span>
+            <span className={styles.label}>檔案（CSV / Excel，10 MB 內）</span>
             <input
               className={styles.input}
               type="file"
@@ -145,7 +144,6 @@ export function AdminImportsPage() {
       {/* 區塊：審核結果匯出（內部備查） */}
       {section === "export" && <section className={styles.card}>
         <h2 className={styles.cardTitle}>審核結果匯出</h2>
-        <p className={styles.hint}>下載所有審核紀錄（含排除原因與產業修正），內部備查用。</p>
         <div className={styles.actions}>
           <Button onClick={() => void doExport()}>下載 CSV</Button>
         </div>
@@ -293,18 +291,18 @@ function PreviewCard({
       {b.warnings.length > 0 && (
         <ul className={styles.hint} aria-label="匯入提示">
           {b.warnings.map((w) => (
-            <li key={w.field}>提示：{w.message}</li>
+            <li key={w.field}>{w.message}</li>
           ))}
         </ul>
       )}
       {b.rows_skipped > 0 && (
-        <p className={styles.hint}>有 {b.rows_skipped} 列網址狀態是 invalid，不會進名單（SPEC 8.4）。</p>
+        <p className={styles.hint}>{b.rows_skipped} 列網址無效，不會匯入。</p>
       )}
 
       {hasErrors && (
         <>
           <p className={styles.hint} role="alert">
-            有 {b.errors.length} 列有錯誤，確認匯入時會略過這些列；要匯入它們，請修正檔案後重新上傳。
+            {b.errors.length} 列有錯誤，匯入時會略過。
           </p>
           <div className={styles.scrollBox}>
             <table className={`${styles.table} ${styles.mobileTable}`}>
@@ -369,7 +367,7 @@ function PreviewCard({
           </table>
         </div>
         {shownRows.length >= b.preview_limit && (
-          <p className={styles.hint}>預覽一次只列出 {shownRows.length} 列，可用上方篩選縮小範圍；確認匯入會處理全部。</p>
+          <p className={styles.hint}>只顯示前 {shownRows.length} 列，匯入會處理全部。</p>
         )}
         </>
       )}

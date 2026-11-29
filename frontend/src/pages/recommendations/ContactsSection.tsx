@@ -41,7 +41,7 @@ export function ContactsSection({ company: c, canAct, isManager }: Props) {
       </div>
 
       {c.contacts.length === 0 ? (
-        <p className={styles.hint}>還沒有聯絡人；要寄邀請信前，先新增至少一位。</p>
+        <p className={styles.hint}>還沒有聯絡人</p>
       ) : (
         <ul className={styles.list}>
           {c.contacts.map((p) => (

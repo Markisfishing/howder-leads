@@ -57,7 +57,6 @@ export function RejectDialog({ open, companyIds, onClose, onDone, returnFocusRef
       open={open}
       onOpenChange={(o) => !o && close()}
       title={`排除 ${companyIds.length} 家公司`}
-      description="請選擇排除原因，原因會列入名單品質報表。"
       returnFocusRef={returnFocusRef}
       footer={
         <>

@@ -36,8 +36,7 @@ describe("M4-08e 官網摘要區塊", () => {
       }),
     );
     expect(screen.getByText("製造包裝機械與控制盤。")).toBeInTheDocument();
-    expect(screen.getByText(/抓取時間/)).toBeInTheDocument();
-    expect(screen.getByText(/不含人名、email、電話/)).toBeInTheDocument();
+    expect(screen.getByText("AI 整理")).toBeInTheDocument();
   });
 
   it("test_m4_08e_failed_state_explains_fallback：抓取失敗顯示中文原因，並說明改用推薦理由", () => {
@@ -53,12 +52,12 @@ describe("M4-08e 官網摘要區塊", () => {
       }),
     );
     expect(screen.getByRole("status")).toHaveTextContent("robots.txt 不允許自動讀取");
-    expect(screen.getByRole("status")).toHaveTextContent("改用推薦理由");
+    expect(screen.getByRole("status")).toHaveTextContent("抓取失敗");
   });
 
   it("test_m4_08e_empty_and_no_website_states：還沒抓過、沒有官網各有說明；沒官網不能重新抓取", () => {
     mount(company({}));
-    expect(screen.getByText(/還沒有摘要/)).toBeInTheDocument();
+    expect(screen.getByText(/摘要產生中/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "重新抓取" })).toBeEnabled();
     vi.unstubAllGlobals();
     document.body.innerHTML = "";

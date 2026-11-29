@@ -146,7 +146,7 @@ function Detail({ company: c, showPageLink, wide }: { company: CompanyDetail; sh
       {/* 區塊：推薦理由 */}
       <section className={styles.block}>
         <h3 className={styles.blockTitle}>推薦理由</h3>
-        <p>{c.reason ?? "匯入資料沒有提供推薦理由"}</p>
+        <p>{c.reason ?? "沒有推薦理由"}</p>
         {c.priority_definition && (
           <p className={styles.hint}>
             {c.priority} {c.priority_label}：{c.priority_definition}（建議：{c.suggested_action}）

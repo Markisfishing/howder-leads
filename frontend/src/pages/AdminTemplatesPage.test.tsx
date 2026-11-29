@@ -43,7 +43,6 @@ describe("M2-02b 郵件模板頁", () => {
   it("test_m2_02b_edit_saves_new_version：編輯後存成新版本，並能插入變數", async () => {
     const fetchMock = setup();
     fireEvent.click(await screen.findByRole("button", { name: "編輯" }));
-    expect(screen.getByText(/存檔會建立第 2 版/)).toBeInTheDocument();
     const previewToggle = screen.getByRole("button", { name: "顯示預覽" });
     expect(previewToggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(previewToggle);
@@ -67,8 +66,8 @@ describe("M2-02b 郵件模板頁", () => {
     const fetchMock = setup();
     expect(await screen.findByText("未附 DM")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "編輯" }));
-    expect(screen.getByText("目前沒有附 DM。")).toBeInTheDocument();
-    const input = screen.getByLabelText("公司 DM（PDF 附件）") as HTMLInputElement;
+    expect(screen.getByText("未附 DM", { selector: "p" })).toBeInTheDocument();
+    const input = screen.getByLabelText("附件 DM") as HTMLInputElement;
 
     fireEvent.change(input, { target: { files: [new File(["x"], "dm.png", { type: "image/png" })] } });
     expect(await screen.findByText("DM 只能上傳 PDF 檔")).toBeInTheDocument();
@@ -107,7 +106,7 @@ describe("M2-02b 郵件模板頁", () => {
     expect(await screen.findByText("附 DM：舊型錄.pdf")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "編輯" }));
     fireEvent.click(screen.getByRole("button", { name: "不附 DM" }));
-    expect(screen.getByText("存檔後這份模板不再附 DM。")).toBeInTheDocument();
+    expect(screen.getByText("存檔後移除 DM")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "存成新版本" }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT");

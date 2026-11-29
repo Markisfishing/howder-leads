@@ -36,19 +36,19 @@ export function SiteSummarySection({ company: c, canAct }: Props) {
       </div>
 
       {!hasSite ? (
-        <p className={styles.hint}>這家公司沒有官網，寫信時會改用推薦理由。</p>
+        <p className={styles.hint}>沒有官網</p>
       ) : s === null || s === undefined ? (
-        <p className={styles.hint}>還沒有摘要：系統會在背景抓取官網（可能需要幾分鐘），也可以按「重新抓取」。</p>
+        <p className={styles.hint}>摘要產生中</p>
       ) : s.status === "ok" ? (
         <>
           <p>{s.summary}</p>
           <p className={styles.hint}>
-            <Tag tone="info">AI 整理</Tag> 抓取時間 {formatDateTime(s.fetched_at)}。只收產品與產業描述，不含人名、email、電話。
+            <Tag tone="info">AI 整理</Tag> {formatDateTime(s.fetched_at)}
           </p>
         </>
       ) : (
         <p className={styles.hint} role="status">
-          <Tag tone="warning">抓取失敗</Tag> {errorMessage(s.error_code ?? "", "原因不明")}。寫信時會改用推薦理由。
+          <Tag tone="warning">抓取失敗</Tag> {errorMessage(s.error_code ?? "", "原因不明")}
         </p>
       )}
       <InlineError error={refresh.error} />

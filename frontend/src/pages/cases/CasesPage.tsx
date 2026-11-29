@@ -93,7 +93,7 @@ function CasesQueuePage() {
     <main className={c.queuePage}>
       <header className={styles.head}>
         <div className={c.headRow}>
-          <div><h1 className={styles.title}>案件</h1><p className={styles.meta}>集中處理今天需要跟進的案件。</p></div>
+          <div><h1 className={styles.title}>案件</h1></div>
           <div className={c.headActions}>
             <Button size="sm" aria-label="案件說明" title="案件說明" onClick={() => setHelpOpen(true)}>?</Button>
             <div className={c.moreMenu}>
@@ -126,7 +126,7 @@ function CasesQueuePage() {
       </section>
 
       {filtersOpen && <section className={c.filterDrawer} aria-label="進階篩選">
-        <div className={c.filterDrawerHead}><div><h2>進階篩選</h2><p className={styles.meta}>縮小案件範圍，條件會保留在網址中。</p></div><Button size="sm" onClick={resetFilters}>清除篩選</Button></div>
+        <div className={c.filterDrawerHead}><div><h2>篩選</h2></div><Button size="sm" onClick={resetFilters}>清除篩選</Button></div>
         <div className={c.filterGrid}>
           <label className={styles.field}><span className={styles.label}>案件狀態</span><select className={styles.input} value={rawQuery.status ?? ""} onChange={(event) => setParam("status", event.target.value || null)}><option value="">全部狀態</option>{STATUSES.map((status) => <option key={status} value={status}>{CASE_STATUS_LABELS[status]}</option>)}</select></label>
           <label className={styles.field}><span className={styles.label}>開案日起</span><input className={styles.input} type="date" value={rawQuery.sent_from ?? ""} onChange={(event) => setParam("from", event.target.value || null)} /></label>
@@ -136,8 +136,8 @@ function CasesQueuePage() {
       </section>}
 
       <section className={`${styles.card} ${c.listCard}`} aria-labelledby="case-list-title">
-        <div className={c.listHeader}><div><h2 id="case-list-title" className={styles.cardTitle}>{queueLabel(effectiveQueue, isManager)}</h2><p className={styles.meta}>共 {total} 件</p></div><span className={c.pageSummary}>{total === 0 ? "顯示 0 件" : `顯示 ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} / ${total}`}</span></div>
-        {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : !data || data.items.length === 0 ? <Empty title="目前沒有需要處理的案件">可以切換其他工作佇列，或調整搜尋與進階篩選。</Empty> : (
+        <div className={c.listHeader}><div><h2 id="case-list-title" className={styles.cardTitle}>{queueLabel(effectiveQueue, isManager)}</h2></div><span className={c.pageSummary}>{total === 0 ? "顯示 0 件" : `顯示 ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} / ${total}`}</span></div>
+        {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : !data || data.items.length === 0 ? <Empty title="目前沒有案件" /> : (
           <div className={c.caseTable} role="table" aria-label="案件列表">
             <div className={c.caseHeader} role="row"><span role="columnheader">案件</span><span role="columnheader">公司</span><span role="columnheader">狀態</span><span role="columnheader">負責人</span><span role="columnheader">下一步</span></div>
             <div role="rowgroup">{data.items.map((item) => <Link key={item.case_id} to={`/cases/${item.case_id}${search}`} className={c.caseRow} role="row">

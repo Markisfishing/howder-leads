@@ -75,9 +75,9 @@ export function CampaignsPage() {
         ) : error ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : !data || data.length === 0 ? (
-          <Empty title="還沒有邀請信批次">按「建立邀請信批次」，從已通過的公司裡挑選要寄的對象。</Empty>
+          <Empty title="還沒有邀請信批次" />
         ) : filtered.length === 0 ? (
-          <Empty title="找不到符合條件的批次">請換一個搜尋字詞或工作檢視。</Empty>
+          <Empty title="找不到符合條件的批次" />
         ) : (
           <ul className={c.list}>
             {filtered.map((cp) => (

@@ -48,10 +48,10 @@ export function ContactConfirmDialog({ kind, contact, onClose }: Props) {
       title={isDelete ? "刪除聯絡人個資" : isResubscribe ? "取消退訂" : "標記退訂"}
       description={
         isResubscribe
-          ? `${who(contact)} 會恢復成可聯絡。若公司因退訂而是「不再聯絡」，會退回「已通過」重新進入候選名單，先前的寄信與回覆進度不會帶回來。只在客戶明確同意恢復聯絡時使用。`
+          ? `${who(contact)} 會恢復成可聯絡。只在客戶同意時使用。`
           : isDelete
-          ? `會永久刪除 ${who(contact)}，以及寄給他的草稿和信件，無法復原。只在對方要求刪除個資時使用。`
-          : `只有 ${who(contact)} 改成已退訂，之後不會再寄信給他。這家公司其他聯絡人都退訂，或勾選下方「整家公司不再聯絡」時，公司才會改成「不再聯絡」。`
+          ? `會永久刪除 ${who(contact)} 與相關草稿、信件，無法復原。`
+          : `${who(contact)} 改成已退訂，之後不會再寄信給他。`
       }
       footer={
         <>

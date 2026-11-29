@@ -42,7 +42,7 @@ export function LoginPage() {
           </Button>
         ) : (
           <>
-            <p className={styles.notice}>開發模式：輸入 email 即可登入，正式環境會改用公司 Microsoft 帳號。</p>
+            <p className={styles.notice}>開發模式：輸入 email 登入</p>
             <form onSubmit={submit} className={styles.form}>
               <label className={styles.field}>
                 <span>Email</span>

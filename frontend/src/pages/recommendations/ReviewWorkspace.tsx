@@ -78,7 +78,6 @@ export function ReviewWorkspace({
       <section className={styles.empty} aria-live="polite">
         <span className={styles.emptyIcon} aria-hidden="true">✓</span>
         <h2>今日待審工作已完成</h2>
-        <p>目前沒有符合條件的待審公司，可以切換到完整清單繼續查詢。</p>
       </section>
     );
   }
@@ -153,7 +152,7 @@ export function ReviewWorkspace({
 
           <section className={styles.reason} aria-labelledby="review-reason-title">
             <h3 id="review-reason-title">推薦理由</h3>
-            <p>{company.reason ?? "匯入資料沒有提供推薦理由，請查看完整資料後判斷。"}</p>
+            <p>{company.reason ?? "沒有推薦理由"}</p>
           </section>
 
           <button

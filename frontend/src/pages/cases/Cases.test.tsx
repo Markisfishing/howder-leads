@@ -99,7 +99,6 @@ describe("M3-11 案件頁", () => {
     setup("/cases");
     expect(await screen.findByText("逾期，請回報")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /我的待辦/ })).toHaveTextContent("1");
-    expect(screen.getByText("集中處理今天需要跟進的案件。")).toBeInTheDocument();
   });
 
   it("test_f_case_2_backfill_form_posts_update：回填送出管道、結果、備註、下次追蹤日", async () => {
@@ -181,7 +180,7 @@ describe("M4-07c 客戶態度", () => {
   it("test_m4_07c_sentiment_tag_has_text_and_source：態度標籤附文字，AI 判斷要標示", async () => {
     setup("/cases/7", withReply("positive", "ai"));
     expect(await screen.findByText("客戶態度：有興趣")).toBeInTheDocument();
-    expect(screen.getByText(/AI 判斷，可自行修正/)).toBeInTheDocument();
+    expect(screen.getByText(/AI 判斷/)).toBeInTheDocument();
     expect(screen.getAllByLabelText("修正客戶態度")).toHaveLength(1); // 系統事件（寄出）沒有態度可修正
   });
 

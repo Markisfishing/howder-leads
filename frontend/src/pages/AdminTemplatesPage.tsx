@@ -26,7 +26,6 @@ export function AdminTemplatesPage() {
     <>
       <header className={styles.head}>
         <h1 className={styles.title}>郵件模板</h1>
-        <p className={styles.meta}>修改後會存成新版本，已產生的草稿不受影響。</p>
       </header>
       <div aria-live="polite">{notice && <p className={styles.hint}>{notice}</p>}</div>
 
@@ -54,7 +53,7 @@ export function AdminTemplatesPage() {
           ) : error ? (
             <ErrorState error={error} onRetry={() => void refetch()} />
           ) : !data || data.length === 0 ? (
-            <Empty title="還沒有模板">按「新增模板」建立第一份，或請管理員執行初版模板種子。</Empty>
+            <Empty title="還沒有模板" />
           ) : (
             <TemplateList templates={data.filter((tpl) => tpl.name.toLowerCase().includes(search.trim().toLowerCase()))} onEdit={(tpl) => setEditing({ kind: "edit", template: tpl })} onNotice={setNotice} />
           )}
@@ -210,17 +209,16 @@ function TemplateEditor({
             {previewOpen ? "隱藏預覽" : "顯示預覽"}
           </Button>
         </div>
-        {template && <p className={styles.hint}>存檔會建立第 {template.version + 1} 版，既有草稿不受影響。</p>}
         <label className={styles.field}>
           <span className={styles.label}>模板名稱</span>
           <input className={styles.input} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className={styles.field}>
-          <span className={styles.label}>主旨（一行）</span>
+          <span className={styles.label}>主旨</span>
           <input className={styles.input} value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} />
         </label>
         <label className={styles.field}>
-          <span className={styles.label}>內文（純文字；空一行就是新段落）</span>
+          <span className={styles.label}>內文（空一行換段）</span>
           <textarea
             ref={bodyRef}
             className={`${styles.input} ${t.body}`}
@@ -232,7 +230,6 @@ function TemplateEditor({
         <div className={t.variablePanel}>
           <div className={t.variableHeader}>
             <span className={styles.label}>插入變數</span>
-            <span className={styles.hint}>插入到目前游標位置</span>
           </div>
           <div className={t.vars} aria-label="可插入的變數">
             {variables?.map((v) => (
@@ -245,8 +242,8 @@ function TemplateEditor({
         {/* 區塊：公司 DM（寄信時當 PDF 附件） */}
         <div className={t.dmPanel}>
           <div className={t.variableHeader}>
-            <span className={styles.label} id="tpl-dm-label">公司 DM（PDF 附件）</span>
-            <span className={styles.hint}>寄出的每封信都會附上；3 MB 以內</span>
+            <span className={styles.label} id="tpl-dm-label">附件 DM</span>
+            <span className={styles.hint}>PDF，3 MB 內</span>
           </div>
           {dm ? (
             <div className={t.dmFile}>
@@ -255,7 +252,7 @@ function TemplateEditor({
               {dmChanged && <Tag tone="warning">存檔後生效</Tag>}
             </div>
           ) : (
-            <p className={styles.hint}>{dmChanged ? "存檔後這份模板不再附 DM。" : "目前沒有附 DM。"}</p>
+            <p className={styles.hint}>{dmChanged ? "存檔後移除 DM" : "未附 DM"}</p>
           )}
           <div className={styles.actions}>
             <input
@@ -316,7 +313,7 @@ function TemplateEditor({
       {/* 區塊：即時預覽（假資料） */}
       <section id="tpl-preview-panel" className={`${styles.card} ${t.previewCard} ${previewOpen ? t.previewOpen : ""}`} aria-labelledby="tpl-preview-title" aria-live="polite">
         <h2 id="tpl-preview-title" className={styles.cardTitle}>
-          預覽（假資料）
+          預覽
         </h2>
         {preview.error ? (
           <InlineError error={preview.error} />
@@ -327,7 +324,7 @@ function TemplateEditor({
             {dm && <p className={t.mailAttachment}>📎 附件：{dm.file_name}</p>}
           </div>
         ) : (
-          <p className={styles.hint}>填寫主旨和內文後會顯示預覽。</p>
+          <p className={styles.hint}>填寫後顯示預覽</p>
         )}
       </section>
     </div>

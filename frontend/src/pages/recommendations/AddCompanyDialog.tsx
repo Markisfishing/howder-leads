@@ -56,7 +56,6 @@ export function AddCompanyDialog({ open, onClose, onCreated }: Props) {
       open={open}
       onOpenChange={(o) => !o && close()}
       title="手動加入公司"
-      description="加入後會進入「待審」，並標記為手動加入。"
       footer={
         <>
           <Button onClick={close}>取消</Button>

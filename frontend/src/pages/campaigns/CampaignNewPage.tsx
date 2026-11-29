@@ -123,7 +123,7 @@ export function CampaignNewPage() {
               ))}
             </select>
           ) : (
-            <span className={styles.hint}>還沒有可用的模板，請管理員先在「郵件模板」建立。</span>
+            <span className={styles.hint}>還沒有模板</span>
           )}
         </label>
         <fieldset className={styles.field}>
@@ -138,12 +138,12 @@ export function CampaignNewPage() {
           </div>
           {genMode !== "template_only" && (
             <span className={styles.hint}>
-              AI 只根據公司資料寫稿，可能有不精確的地方；每封信都要你預覽、核對事實後才能核准，系統不會自動寄出。
+              AI 稿件請核對事實後再核准。
             </span>
           )}
           {templateLacksAiParagraph && (
             <span className={c.error} role="alert">
-              這份模板的內文沒有 {AI_PARAGRAPH}，AI 寫的段落不會出現在信裡。請換一份模板，或請管理員在模板加上 {AI_PARAGRAPH}。
+              這份模板沒有 {AI_PARAGRAPH}，請換一份模板。
             </span>
           )}
         </fieldset>
@@ -220,9 +220,9 @@ export function CampaignNewPage() {
           <ErrorState error={candidates.error} onRetry={() => void candidates.refetch()} />
         ) : eligible.length === 0 && blocked.length === 0 ? (
           isFiltered ? (
-            <Empty title="沒有符合條件的公司">換個關鍵字或清除篩選再試試。已選的公司不受影響。</Empty>
+            <Empty title="沒有符合條件的公司" />
           ) : (
-            <Empty title="目前沒有可以寄的公司">先到推薦清單審核通過，並認領公司、新增聯絡人。</Empty>
+            <Empty title="目前沒有可以寄的公司">先在推薦清單通過審核並新增聯絡人。</Empty>
           )
         ) : (
           <ul className={c.candidates}>

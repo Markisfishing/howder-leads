@@ -60,7 +60,7 @@ function RequireAdmin({ children }: { children: ReactNode }) {
   return isAdmin ? (
     children
   ) : (
-    <Empty title="沒有權限使用這個頁面">這個頁面只有管理員可以使用。</Empty>
+    <Empty title="沒有權限使用這個頁面" />
   );
 }
 

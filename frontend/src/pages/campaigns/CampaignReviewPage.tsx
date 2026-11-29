@@ -131,11 +131,11 @@ export function CampaignReviewPage() {
         ) : drafts.error ? (
           <ErrorState error={drafts.error} onRetry={() => void drafts.refetch()} />
         ) : visible.length === 0 ? (
-          <Empty title="這個批次沒有草稿">草稿都已丟棄。可以回列表建立新的批次。</Empty>
+          <Empty title="這個批次沒有草稿" />
         ) : (
           <section className={`${styles.card} ${c.draftQueue} ${c.draftCard}`} aria-labelledby="draft-list-title">
             <div className={c.listHeader}>
-              <div><h2 id="draft-list-title" className={styles.cardTitle}>草稿 {drafts.data?.total ?? 0}</h2><p className={styles.meta}>一次顯示 25 封，點選列查看完整信件。</p></div>
+              <div><h2 id="draft-list-title" className={styles.cardTitle}>草稿 {drafts.data?.total ?? 0}</h2></div>
               <span className={c.pageSummary}>{drafts.data?.total ? `${(drafts.data.page - 1) * drafts.data.page_size + 1}–${Math.min(drafts.data.page * drafts.data.page_size, drafts.data.total)} / ${drafts.data.total}` : "0 封"}</span>
             </div>
             <div className={c.draftToolbar}>
@@ -144,7 +144,7 @@ export function CampaignReviewPage() {
                 {(["pending_review", "approved", "sent", "failed", "all"] as const).map((value) => <button key={value} type="button" aria-pressed={draftStatus === value} onClick={() => { setDraftStatus(value); setDraftPage(1); }}>{DRAFT_STATUS_FILTER_LABELS[value]} <strong>{value === "all" ? Object.values(drafts.data?.status_counts ?? {}).reduce((sum, count) => sum + (count ?? 0), 0) : drafts.data?.status_counts[value] ?? 0}</strong></button>)}
               </nav>
             </div>
-            {visible.length === 0 ? <Empty title="找不到符合條件的草稿">請換一個公司名稱、收件人或狀態。</Empty> : <div className={c.draftTable} role="table" aria-label="草稿列表">
+            {visible.length === 0 ? <Empty title="找不到符合條件的草稿" /> : <div className={c.draftTable} role="table" aria-label="草稿列表">
               <div className={c.draftTableHeader} role="row"><span role="columnheader">公司</span><span role="columnheader">收件人</span><span role="columnheader">狀態</span><span role="columnheader">更新時間</span></div>
               <div role="rowgroup">{visible.map((draft) => <button key={draft.draft_id} type="button" className={c.draftRow} role="row" onClick={() => { setFocusEditor(false); setCurrentId(draft.draft_id); setEditorOpen(true); }}><span><strong>{draft.company_name}</strong></span><span>{draft.contact_name ?? draft.contact_email}</span><span><Tag tone={DRAFT_STATUS_TONE[draft.status]}>{draftLabel(draft)}</Tag></span><time>{draft.approved_at || draft.scheduled_at ? formatDateTime(draft.approved_at ?? draft.scheduled_at ?? "") : "—"}</time></button>)}</div>
             </div>}
@@ -233,10 +233,10 @@ function BatchActions({ campaign, onNotice }: { campaign: Campaign; onNotice: (m
       </div>
       {confirmAll && (
         <p className={styles.hint} role="alert">
-          全部核准表示您已經看過每一封。請再按一次「確定全部核准」。
+          再按一次確認全部核准。
         </p>
       )}
-      {!isOwner && <p className={styles.hint}>信會從負責業務本人的信箱寄出，只有 {campaign.owner_name} 可以寄。</p>}
+      {!isOwner && <p className={styles.hint}>只有 {campaign.owner_name} 可以寄出。</p>}
       {result && result.blocked.length > 0 && (
         <div className={c.error} role="alert">
           <p>有 {result.blocked.length} 封寄出前檢查沒過，已標成失敗：</p>
@@ -253,7 +253,7 @@ function BatchActions({ campaign, onNotice }: { campaign: Campaign; onNotice: (m
         open={sendOpen}
         onOpenChange={setSendOpen}
         title={`寄出 ${p.approved} 封邀請信`}
-        description="寄出前系統會再檢查一次退訂與鎖定。每天最多寄 50 封，超過的會排到隔天。"
+        description="每天最多 50 封，超過的排到隔天。"
         footer={
           <>
             <Button onClick={() => setSendOpen(false)}>取消</Button>
@@ -368,7 +368,7 @@ function DraftEditor({
       {draft.gen_model && (
         <p className={styles.hint}>
           AI 產生：{draft.gen_model}
-          {draft.prompt_version && `（提示詞 ${draft.prompt_version}）`}。AI 只根據公司資料寫稿，請核對內容是否有不實或誇大之處再核准。
+          {draft.prompt_version && `（提示詞 ${draft.prompt_version}）`} · 請核對事實再核准
         </p>
       )}
       {errText && (
@@ -465,7 +465,7 @@ function DraftEditor({
       </div>
       {editable && (
         <p className={styles.hint}>
-          鍵盤：在主旨或內文按 <kbd className={c.kbd}>Ctrl</kbd>＋<kbd className={c.kbd}>Enter</kbd> 核准並跳到下一封。
+          <kbd className={c.kbd}>Ctrl</kbd>＋<kbd className={c.kbd}>Enter</kbd> 核准並下一封
         </p>
       )}
       <InlineError error={error} />

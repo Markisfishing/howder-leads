@@ -78,7 +78,7 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     expect(await screen.findByRole("region", { name: "匯入預覽" })).toBeInTheDocument();
     expect(screen.getByText("範例自動化")).toBeInTheDocument();
     expect(screen.getByText("統編格式不正確")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("確認匯入時會略過這些列");
+    expect(screen.getByRole("alert")).toHaveTextContent("匯入時會略過");
     expect(screen.getByText(/看不懂的欄位會被忽略/)).toBeInTheDocument();
     expect(screen.getByLabelText("聯絡人統計")).toHaveTextContent("可匯入 2 筆（涵蓋 2 家公司）");
     expect(screen.getByText(/台灣 3 列/)).toBeInTheDocument();

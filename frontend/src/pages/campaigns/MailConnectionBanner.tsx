@@ -1,7 +1,6 @@
 import { useMailConnection, useMailConnectionActions } from "../../api/hooks";
 import { Button } from "../../components/Button";
 import { InlineError } from "../../components/StateView";
-import { formatDateTime } from "../../lib/labels";
 import c from "./Campaigns.module.css";
 
 /** Outlook 寄信連結狀態（M2-07c、ADR 0005）。sandbox 只提示「不會真的寄出」。 */
@@ -15,7 +14,7 @@ export function MailConnectionBanner() {
   if (data.status === "not_required") {
     return (
       <div className={c.banner} role="note">
-        <p>目前用共用測試信箱寄信：信會從同一個測試信箱寄出，客戶回信也會回到那個信箱，不需要連結 Outlook。</p>
+        <p>使用共用測試信箱寄信。</p>
       </div>
     );
   }
@@ -24,11 +23,11 @@ export function MailConnectionBanner() {
   return (
     <div className={`${c.banner} ${warn ? c.bannerWarn : ""}`} role={warn ? "alert" : "note"}>
       {data.status === "connected" && (
-        <p>Outlook 已連結（{data.connected_at ? formatDateTime(data.connected_at) : ""}），信會從您本人的信箱寄出。</p>
+        <p>Outlook 已連結，信從您的信箱寄出。</p>
       )}
-      {data.status === "not_connected" && <p>寄信前要先連結您的 Outlook，信才能從您本人的信箱寄出。</p>}
+      {data.status === "not_connected" && <p>寄信前請先連結 Outlook。</p>}
       {data.status === "needs_reconnect" && (
-        <p>Outlook 連結已失效，排程中的信已暫停。重新連結後會自動恢復寄送。</p>
+        <p>Outlook 連結已失效，排程的信已暫停，重新連結後會繼續寄。</p>
       )}
       {connect.data && connect.data.resumed > 0 && <p>已恢復 {connect.data.resumed} 封暫停的信。</p>}
       <div className={c.tags}>

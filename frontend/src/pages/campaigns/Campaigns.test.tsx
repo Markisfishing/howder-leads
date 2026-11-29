@@ -223,7 +223,7 @@ describe("M4-06k AI 生成方式", () => {
   it("test_m4_06k_full_ai_sends_gen_mode：選整封 AI 撰寫，建立時送 gen_mode=full_ai 並提醒核對事實", async () => {
     const fn = setup("{{unsubscribe}}");
     fireEvent.click(await screen.findByRole("radio", { name: /整封 AI 撰寫/ }));
-    expect(screen.getByText(/可能有不精確的地方/)).toBeInTheDocument();
+    expect(screen.getByText(/請核對事實後再核准/)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("checkbox", { name: /可寄公司/ }));
     fireEvent.click(screen.getByRole("button", { name: "產生 1 封草稿" }));
     await waitFor(() => expect(calls(fn, "POST", "/api/v1/campaigns")).toHaveLength(1));
@@ -233,7 +233,7 @@ describe("M4-06k AI 生成方式", () => {
   it("test_m4_06k_template_ai_needs_ai_paragraph：模板沒有 ai_paragraph 時擋下並說明", async () => {
     setup("{{contact_name}} 您好" + String.fromCharCode(10) + "{{unsubscribe}}");
     fireEvent.click(await screen.findByRole("radio", { name: /模板 \+ AI 段落/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("AI 寫的段落不會出現在信裡");
+    expect(await screen.findByRole("alert")).toHaveTextContent("請換一份模板");
     fireEvent.click(await screen.findByRole("checkbox", { name: /可寄公司/ }));
     expect(screen.getByRole("button", { name: "產生 1 封草稿" })).toBeDisabled();
   });
@@ -263,7 +263,7 @@ describe("M4-06k 預覽佇列顯示 AI 資訊", () => {
     open({ ...draft(1), gen_provider: "local", gen_model: "qwen3:8b", prompt_version: "invite_v1" });
     fireEvent.click(await screen.findByRole("row", { name: /公司1/ }));
     expect(await screen.findByText(/AI 產生：qwen3:8b（提示詞 invite_v1）/)).toBeInTheDocument();
-    expect(screen.getByText(/請核對內容是否有不實或誇大之處/)).toBeInTheDocument();
+    expect(screen.getByText(/請核對事實再核准/)).toBeInTheDocument();
   });
 
   it("test_m4_06k_review_hides_ai_info_for_template_drafts：模板草稿不顯示 AI 資訊", async () => {
@@ -354,7 +354,7 @@ describe("M2-05 預覽佇列", () => {
 
   it("test_m2_07d_only_owner_sees_send：不是負責業務就沒有寄出按鈕", async () => {
     setupReview({ owner_id: 99, owner_name: "業務乙", progress: { ...progress, approved: 2 } });
-    expect(await screen.findByText(/只有 業務乙 可以寄/)).toBeInTheDocument();
+    expect(await screen.findByText(/只有 業務乙 可以寄出/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /寄出已核准/ })).not.toBeInTheDocument();
   });
 });

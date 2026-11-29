@@ -61,7 +61,7 @@ export function PerformancePage() {
       <header className={styles.head}>
         <h1 className={styles.title}>績效</h1>
         <p className={styles.meta}>
-          {isManager ? "全團隊" : "我的"}案件 · 日期依寄出日計算 · 寄出少於 10 件不算比例（標「樣本不足」）
+          {isManager ? "全團隊" : "我的"}案件
         </p>
       </header>
 
@@ -99,7 +99,7 @@ export function PerformancePage() {
         ) : error || !data ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : data.items.length === 0 ? (
-          <Empty title="這個區間還沒有寄出的案件">換個日期區間，或等業務寄出邀請信後再回來看。</Empty>
+          <Empty title="這個區間還沒有寄出的案件" />
         ) : (
           <PerfTableView first={first} rows={data.items} />
         )}
