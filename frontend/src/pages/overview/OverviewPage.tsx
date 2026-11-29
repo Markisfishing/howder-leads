@@ -263,11 +263,16 @@ function OverviewBody({ data }: { data: Overview }) {
           <ol className={o.funnel}>
             {data.funnel.map((stage) => (
               <li key={stage.key} className={o.stage}>
-                <span className={o.stageHead}><strong>{stage.label}</strong><span>{stage.count.toLocaleString("zh-TW")}{stage.rate !== null && <span className={styles.hint}> · {formatRate(stage.rate)}</span>}</span></span>
+                <span className={o.stageHead}><strong>{stage.label}</strong>{stage.count === 0 && stage.key !== data.funnel[0]?.key
+                  ? <span className={styles.hint}>尚無資料</span>
+                  : <span>{stage.count.toLocaleString("zh-TW")}{stage.rate !== null && <span className={styles.hint}> · {formatRate(stage.rate)}</span>}</span>}</span>
                 <span className={o.bar} aria-hidden="true"><span className={o.barFill} style={{ width: `${top ? (stage.count / top) * 100 : 0}%` }} /></span>
               </li>
             ))}
           </ol>
+          {data.funnel.slice(1).every((stage) => stage.count === 0) && (
+            <p className={styles.hint}>還沒有審核通過的公司，審核並寄信後，這裡才會出現數字。</p>
+          )}
         </section>
 
         <section className={`${styles.card} ${o.card}`} aria-labelledby="reminder-title">

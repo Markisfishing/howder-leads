@@ -205,7 +205,6 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
           <nav className={styles.pager} aria-label="分頁"><span className={styles.pagerInfo}>共 {data?.total ?? 0} 家，第 {filters.page} / {totalPages} 頁{isFetching && "（更新中…）"}</span><span className={styles.pagerButtons}><Button size="sm" disabled={filters.page <= 1} onClick={() => onFilterChange({ page: filters.page - 1 })}>上一頁</Button><Button size="sm" disabled={filters.page >= totalPages} onClick={() => onFilterChange({ page: filters.page + 1 })}>下一頁</Button></span></nav>
         </>}
         {selected.size > 0 && <div className={styles.bulkSpacer} aria-hidden="true" />}
-        {selected.size > 0 && <div className={styles.bulkSpacer} aria-hidden="true" />}
         {selected.size > 0 && <div className={styles.bulkbar} role="region" aria-label="批次操作"><span className={styles.bulkCount}>已選 {selected.size} 家</span><InlineError error={review.error ?? tracking.error} /><span className={styles.bulkActions}><Button onClick={() => setSelected(new Set())}>取消選取</Button><Button busy={tracking.isPending} onClick={trackSelected}>加入追蹤</Button><Button variant="danger" onClick={() => { setRejectIds([...selected]); setRejectOpen(true); }}>排除…</Button><Button variant="primary" busy={review.isPending} onClick={approveSelected}>通過</Button></span></div>}
       </>}
 

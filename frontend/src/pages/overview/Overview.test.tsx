@@ -35,9 +35,9 @@ const data: Overview = {
   ],
 };
 
-function setup(path = "/overview") {
+function setup(path = "/overview", overview: Overview = data) {
   const fn = vi.fn(async (url: string) => {
-    if (url.startsWith("/api/v1/metrics/overview")) return Response.json(data);
+    if (url.startsWith("/api/v1/metrics/overview")) return Response.json(overview);
     if (url === "/api/v1/dimensions") return Response.json({ industries: [], users: [] });
     return Response.json({});
   });
@@ -81,6 +81,16 @@ describe("M3-12b 總覽頁", () => {
     expect(screen.getByText("· 50.0%")).toBeInTheDocument();
     expect(screen.queryByText(/資料庫總數 39,000/)).not.toBeInTheDocument();
     expect(String(fn.mock.calls[0]?.[0])).toContain("from=2026-11-01");
+  });
+
+  it("test_f_dash_1_empty_funnel：漏斗後段都是 0 時顯示「尚無資料」與說明，不顯示 0.0%", async () => {
+    setup("/overview", {
+      ...data,
+      funnel: data.funnel.map((f, i) => (i === 0 ? f : { ...f, count: 0, rate: "0.0000" })),
+    });
+    expect(await screen.findByText(/還沒有審核通過的公司/)).toBeInTheDocument();
+    expect(screen.getAllByText("尚無資料")).toHaveLength(4);
+    expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument();
   });
 
   it("test_f_dash_3_insufficient_sample_tag：寄出少於 10 封標「樣本不足」", async () => {
