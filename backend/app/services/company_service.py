@@ -103,6 +103,8 @@ def review_companies(
         change_status(db, c, target, user, note)
         if corrected_industry_id is not None:
             c.industry_override_id = corrected_industry_id
+        if target == "approved":
+            site_service.schedule_if_needed(db, c, user.user_id)  # 通過後寫信會用到官網摘要
         db.add(
             Review(
                 company_id=c.company_id,
