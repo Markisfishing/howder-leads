@@ -101,3 +101,14 @@ def test_m3_06b_sample_csv_has_utf8_bom() -> None:
     raw = SAMPLE.read_bytes()
     assert raw.startswith(codecs.BOM_UTF8)
     assert "統編" in raw.decode("utf-8-sig").splitlines()[0]
+
+
+def test_import_preview_filter_by_action(client: TestClient, admin: dict[str, str]) -> None:
+    """預覽名單可依動作篩選；各動作列數是整批的，不受篩選影響。"""
+    body = _upload(client, admin, SAMPLE.read_bytes())
+    assert body["action_counts"] == {"create": 3, "skip": 1}
+    res = client.get(f"/api/v1/imports/{body['batch_id']}?action=skip", headers=admin)
+    assert res.status_code == 200
+    assert [r["tax_id"] for r in res.json()["rows"]] == ["90000104"]
+    assert res.json()["action_counts"] == body["action_counts"]
+    assert client.get(f"/api/v1/imports/{body['batch_id']}?action=bogus", headers=admin).status_code == 422

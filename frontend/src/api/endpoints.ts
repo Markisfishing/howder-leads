@@ -25,7 +25,6 @@ import type {
   Overview,
   PerfBreakdown,
   PerfTable,
-  RejectReport,
   OverviewQuery,
   MailConnection,
   RejectReason,
@@ -140,8 +139,6 @@ export const getPerformance = (by: PerfBreakdown, range: { from: string | null; 
   if (by === "rep") return api<PerfTable>("/metrics/reps", { query });
   return api<PerfTable>("/metrics/win-rate", { query: { by, ...query } });
 };
-export const getRejectReport = (runId: number | null) =>
-  api<RejectReport>("/metrics/reject-reasons", { query: { run_id: runId } });
 
 export const getOverview = (q: OverviewQuery) => api<Overview>("/metrics/overview", { query: { ...q } });
 export const getDimensions = () => api<Dimensions>("/dimensions");
@@ -153,7 +150,8 @@ export const uploadImport = (file: File, modelName?: string) => {
   return api<ImportBatchDetail>("/imports", { method: "POST", form });
 };
 export const listImports = () => api<ImportBatch[]>("/imports");
-export const getImport = (id: number) => api<ImportBatchDetail>(`/imports/${id}`);
+export const getImport = (id: number, action?: string) =>
+  api<ImportBatchDetail>(`/imports/${id}`, { query: { action } });
 export const commitImport = (id: number) => api<ImportBatchDetail>(`/imports/${id}/commit`, { method: "POST" });
 export const cancelImport = (id: number) => api<ImportBatchDetail>(`/imports/${id}/cancel`, { method: "POST" });
 export const downloadReviewExport = () => apiBlob("/admin/reviews/export");

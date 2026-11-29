@@ -22,6 +22,7 @@ const batch: ImportBatch = {
 const detail: ImportBatchDetail = {
   ...batch,
   rows_skipped: 0,
+  action_counts: { create: 1, update: 1 },
   rows: [
     {
       row: 2,
@@ -125,6 +126,46 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     fireEvent.click(await screen.findByRole("button", { name: "取消這次匯入" }));
     expect(await screen.findByText("已取消這次匯入")).toBeInTheDocument();
     expect(fn.mock.calls.some(([u]) => u === "/api/v1/imports/7/cancel")).toBe(true);
+  });
+
+  it("test_f_imp_5_continue_jumps_to_preview：匯入紀錄按「繼續」會回到預覽，確認按鈕在清單上方", async () => {
+    setup((url) => {
+      if (url === "/api/v1/imports/7") return Response.json(detail);
+      return Response.json([batch]);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "匯入紀錄" }));
+    fireEvent.click(await screen.findByRole("button", { name: "繼續" }));
+
+    const region = await screen.findByRole("region", { name: "匯入預覽" });
+    const commit = screen.getByRole("button", { name: /略過錯誤列/ });
+    const table = region.querySelector("table")!;
+    expect(commit.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("test_f_imp_5_filter_by_action：篩選會向後端查該動作的列", async () => {
+    const fn = setup((url, init) => {
+      if (url === "/api/v1/imports" && init.method === "POST") return Response.json(detail, { status: 201 });
+      if (url.startsWith("/api/v1/imports/7?action=update"))
+        return Response.json({ ...detail, rows: [{ ...detail.rows[0], name: "只看更新公司", action: "update" }] });
+      return Response.json([]);
+    });
+    fireEvent.change(screen.getByLabelText(/檔案/), {
+      target: { files: [new File(["x"], "sample.csv", { type: "text/csv" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "上傳並預覽" }));
+    fireEvent.click(await screen.findByRole("button", { name: "更新（1）" }));
+    expect(await screen.findByText("只看更新公司")).toBeInTheDocument();
+    expect(fn.mock.calls.some(([u]) => String(u).includes("action=update"))).toBe(true);
+  });
+
+  it("test_f_imp_5_discard_pending：可以放棄未處理的預覽批次", async () => {
+    const fn = setup((url, init) => {
+      if (url === "/api/v1/imports/7/cancel" && init.method === "POST") return Response.json({ ...detail, status: "cancelled" });
+      return Response.json([batch]);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "匯入紀錄" }));
+    fireEvent.click(await screen.findByRole("button", { name: "放棄" }));
+    await waitFor(() => expect(fn.mock.calls.some(([u]) => u === "/api/v1/imports/7/cancel")).toBe(true));
   });
 
   it("test_f_imp_6_history_states：匯入紀錄的空資料、錯誤與正常三種狀態", async () => {

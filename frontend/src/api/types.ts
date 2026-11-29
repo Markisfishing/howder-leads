@@ -218,6 +218,7 @@ export interface ImportBatch {
 
 export interface ImportBatchDetail extends ImportBatch {
   rows_skipped: number;
+  action_counts: Record<string, number>;
   rows: ImportRow[];
   errors: ImportError[];
   warnings: ImportError[];
@@ -446,10 +447,3 @@ export interface PerfTable {
 }
 
 export type PerfBreakdown = "stars" | "source" | "tag" | "template" | "rep";
-
-export interface RejectReport {
-  run_id: number | null;
-  runs: { run_id: number; model_name: string; created_at: string }[];
-  total: number;
-  items: { reason: string | null; count: number; share: string | null }[];
-}

@@ -2,8 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-import type { PerfTable, RejectReport } from "../../api/types";
-import { AdminModelPage } from "./AdminModelPage";
+import type { PerfTable } from "../../api/types";
 import { formatRate, PerformancePage, rangeFor } from "./PerformancePage";
 
 vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ isManager: true, isAdmin: false }) }));
@@ -92,40 +91,6 @@ describe("M4-01c 績效頁", () => {
 
   it("test_m4_01c_error_state：失敗顯示錯誤", async () => {
     mount(<PerformancePage />, () => errorResponse(500, "X", "壞了"));
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-  });
-});
-
-describe("M4-02b 名單品質頁", () => {
-  const report: RejectReport = {
-    run_id: 2,
-    runs: [
-      { run_id: 2, model_name: "model-b", created_at: "2026-11-18T02:00:00Z" },
-      { run_id: 1, model_name: "model-a", created_at: "2026-11-01T02:00:00Z" },
-    ],
-    total: 3,
-    items: [
-      { reason: "wrong_industry", count: 2, share: "0.6667" },
-      { reason: "competitor", count: 1, share: "0.3333" },
-    ],
-  };
-
-  it("test_m4_02b_reject_report：顯示中文原因、家數、占比，切換批次會重新查詢", async () => {
-    const fn = mount(<AdminModelPage />, () => report);
-    expect(await screen.findByText("產業判斷錯誤")).toBeInTheDocument();
-    expect(screen.getByText("66.7%")).toBeInTheDocument();
-    expect(screen.getByText(/共 3 家被排除/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("匯入批次"), { target: { value: "1" } });
-    await waitFor(() => expect(fn.mock.calls.some(([u]) => String(u).includes("run_id=1"))).toBe(true));
-  });
-
-  it("test_m4_02b_empty_state：沒有匯入過時顯示空狀態", async () => {
-    mount(<AdminModelPage />, () => ({ run_id: null, runs: [], total: 0, items: [] }));
-    expect(await screen.findByText("還沒有匯入過名單")).toBeInTheDocument();
-  });
-
-  it("test_m4_02b_error_state：沒有權限或失敗時顯示錯誤", async () => {
-    mount(<AdminModelPage />, () => errorResponse(403, "FORBIDDEN", "沒權限"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });

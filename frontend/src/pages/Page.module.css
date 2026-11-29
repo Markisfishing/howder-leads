@@ -56,6 +56,23 @@
 .table th { background: var(--color-surface-muted); color: var(--color-text-muted); font-weight: var(--font-weight-bold); white-space: nowrap; }
 .nowrap { white-space: nowrap; }
 
+/* 區塊：長清單 · 只有清單自己捲動，上方按鈕與表頭固定不動 */
+.scrollBox { max-height: 24rem; overflow: auto; border: var(--border-width) solid var(--color-border); border-radius: var(--radius); }
+.scrollBox .table th { position: sticky; top: 0; z-index: 1; }
+.stickyBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--color-surface);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
 @media (max-width: 767px) {
   .mobileTable, .mobileTable tbody, .mobileTable tr, .mobileTable td { display: block; }
   .mobileTable thead { position: absolute; width: var(--border-width); height: var(--border-width); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -63,6 +80,7 @@
   .mobileTable tbody tr:first-child { border-top: 0; }
   .mobileTable td { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: var(--space-2); padding: var(--space-1) 0; border: 0; }
   .mobileTable td::before { content: attr(data-label); color: var(--color-text-muted); font-size: var(--text-sm); }
+  .scrollBox .table th { position: static; }
 }
 
 @media (min-width: 768px) {

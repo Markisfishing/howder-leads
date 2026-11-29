@@ -43,11 +43,6 @@ const OverviewPage = lazy(() =>
     default: m.OverviewPage,
   })),
 );
-const AdminModelPage = lazy(() =>
-  import("./pages/performance/AdminModelPage").then((m) => ({
-    default: m.AdminModelPage,
-  })),
-);
 const PerformancePage = lazy(() =>
   import("./pages/performance/PerformancePage").then((m) => ({
     default: m.PerformancePage,
@@ -66,18 +61,6 @@ function RequireAdmin({ children }: { children: ReactNode }) {
     children
   ) : (
     <Empty title="沒有權限使用這個頁面">這個頁面只有管理員可以使用。</Empty>
-  );
-}
-
-/** 名單品質只給主管與管理員（後端也會再檢查一次） */
-function RequireManager({ children }: { children: ReactNode }) {
-  const { isManager } = useAuth();
-  return isManager ? (
-    children
-  ) : (
-    <Empty title="沒有權限使用這個頁面">
-      這個頁面只有主管或管理員可以使用。
-    </Empty>
   );
 }
 
@@ -117,14 +100,6 @@ export function App() {
               <RequireAdmin>
                 <AdminTemplatesPage />
               </RequireAdmin>
-            }
-          />
-          <Route
-            path="admin/model"
-            element={
-              <RequireManager>
-                <AdminModelPage />
-              </RequireManager>
             }
           />
           <Route path="home" element={<Navigate to="/overview" replace />} />

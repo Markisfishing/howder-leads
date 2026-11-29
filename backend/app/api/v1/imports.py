@@ -7,6 +7,8 @@
 from datetime import datetime
 from typing import Any
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
@@ -39,19 +41,25 @@ class BatchSummary(BaseModel):
 
 class BatchDetail(BatchSummary):
     rows_skipped: int  # 網址 invalid、不進名單的列（SPEC 8.4）
-    rows: list[dict[str, Any]]
+    action_counts: dict[str, int]  # 整批各動作的列數（不受預覽上限影響）
+    rows: list[dict[str, Any]]  # 最多 PREVIEW_ROW_LIMIT 列；可依 action 篩選
     errors: list[dict[str, Any]]
     warnings: list[dict[str, Any]]  # 不擋匯入的提示：看不懂的欄位、沒有資料來源欄
 
 
-def _detail(batch: ImportBatch) -> BatchDetail:
+def _detail(batch: ImportBatch, action: str | None = None) -> BatchDetail:
     summary = BatchSummary.model_validate(batch).model_dump()
     payload = batch.payload or []
     report = batch.error_report or []
+    counts: dict[str, int] = {}
+    for r in payload:
+        counts[r.get("action", "")] = counts.get(r.get("action", ""), 0) + 1
+    shown = [r for r in payload if r.get("action") == action] if action else payload
     return BatchDetail(
         **summary,
         rows_skipped=sum(r.get("action") == "skip" for r in payload),
-        rows=payload[: importer.PREVIEW_ROW_LIMIT],
+        action_counts=counts,
+        rows=shown[: importer.PREVIEW_ROW_LIMIT],
         errors=[e for e in report if e.get("level") != "warning"],
         warnings=[{k: v for k, v in e.items() if k != "level"} for e in report if e.get("level") == "warning"],
     )
@@ -97,8 +105,14 @@ def list_imports(_: AppUser = Depends(require_admin), db: Session = Depends(get_
 
 
 @router.get("/imports/{batch_id}", response_model=BatchDetail)
-def get_import(batch_id: int, _: AppUser = Depends(require_admin), db: Session = Depends(get_db)) -> BatchDetail:
-    return _detail(_get_batch(db, batch_id))
+def get_import(
+    batch_id: int,
+    action: Literal["create", "update", "unchanged", "skip"] | None = None,
+    _: AppUser = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> BatchDetail:
+    """action 只回傳該動作的列（預覽名單篩選）；不帶就是全部。"""
+    return _detail(_get_batch(db, batch_id), action)
 
 
 @router.post("/imports/{batch_id}/commit", response_model=BatchDetail)
