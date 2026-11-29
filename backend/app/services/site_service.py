@@ -42,12 +42,21 @@ def build_fetcher(settings: Settings) -> SiteFetcher:
 FRONT = datetime(2000, 1, 1, tzinfo=UTC)  # 手動插隊用：比任何批次排的 run_after 都早
 
 
-def _active_jobs(db: Session) -> list[Job]:
-    return list(db.scalars(select(Job).where(Job.kind == KIND, Job.status.in_(("queued", "running")))))
+def _active_jobs(db: Session, company_id: int) -> list[Job]:
+    """這家公司排隊中或抓取中的工作。由資料庫依 payload 篩選，不把整個佇列（匯入後上千筆）載進記憶體。"""
+    return list(
+        db.scalars(
+            select(Job).where(
+                Job.kind == KIND,
+                Job.status.in_(("queued", "running")),
+                Job.payload["company_id"].as_integer() == company_id,
+            )
+        )
+    )
 
 
 def _queued(db: Session, company_id: int) -> bool:
-    return any(j.payload.get("company_id") == company_id for j in _active_jobs(db))
+    return bool(_active_jobs(db, company_id))
 
 
 def enqueue(db: Session, company_id: int, user_id: int | None = None) -> Job | None:
@@ -63,7 +72,7 @@ def enqueue_now(db: Session, company_id: int, user_id: int | None = None) -> Job
     匯入後會一次排上千家，worker 依 run_after 先進先出；手動按的不該等整批做完。
     已經在排隊的那一筆改成最早，沒有才新排；已經在抓（running）就不動。
     """
-    queued = [j for j in _active_jobs(db) if j.payload.get("company_id") == company_id]
+    queued = _active_jobs(db, company_id)
     if any(j.status == "running" for j in queued):
         return None
     if queued:
