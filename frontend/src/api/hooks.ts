@@ -191,8 +191,6 @@ export const useCase = (id: number) => useQuery({ queryKey: keys.case(id), query
 export const useReminders = () => useQuery({ queryKey: keys.reminders, queryFn: ep.getReminders });
 export const usePerformance = (by: PerfBreakdown, range: { from: string | null; to: string | null }) =>
   useQuery({ queryKey: ["performance", by, range], queryFn: () => ep.getPerformance(by, range) });
-export const useRejectReport = (runId: number | null) =>
-  useQuery({ queryKey: ["reject-report", runId], queryFn: () => ep.getRejectReport(runId) });
 export const useOverview = (q: OverviewQuery) =>
   useQuery({ queryKey: keys.overview(q), queryFn: () => ep.getOverview(q) });
 

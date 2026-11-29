@@ -25,7 +25,6 @@ import type {
   Overview,
   PerfBreakdown,
   PerfTable,
-  RejectReport,
   OverviewQuery,
   MailConnection,
   RejectReason,
@@ -140,8 +139,6 @@ export const getPerformance = (by: PerfBreakdown, range: { from: string | null; 
   if (by === "rep") return api<PerfTable>("/metrics/reps", { query });
   return api<PerfTable>("/metrics/win-rate", { query: { by, ...query } });
 };
-export const getRejectReport = (runId: number | null) =>
-  api<RejectReport>("/metrics/reject-reasons", { query: { run_id: runId } });
 
 export const getOverview = (q: OverviewQuery) => api<Overview>("/metrics/overview", { query: { ...q } });
 export const getDimensions = () => api<Dimensions>("/dimensions");
