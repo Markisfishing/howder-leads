@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 
 import { useAuth } from "./auth/AuthProvider";
 import { AppLayout } from "./components/AppLayout";
@@ -66,6 +66,11 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 
 export function App() {
   const { status } = useAuth();
+  const navigate = useNavigate();
+  // 登出後回到首頁：下一位登入的人（可能不是管理員）不會停在上一位的 /admin/* 頁面而看到「沒有權限」
+  useEffect(() => {
+    if (status === "signedOut") navigate("/", { replace: true });
+  }, [status, navigate]);
   if (status === "loading") return <Loading label="登入中…" />;
   if (status === "signedOut") return <LoginPage />;
 
