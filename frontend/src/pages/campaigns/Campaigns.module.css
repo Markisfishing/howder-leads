@@ -158,3 +158,19 @@
   .draftRow > :nth-child(3) { grid-column: 2; justify-self: end; }
   .draftRow > :nth-child(4) { grid-column: 1 / -1; }
 }
+
+/* 桌機版邀請信列表與批次審核：整頁不捲，只有列表／草稿表格自己捲動 */
+@media (min-width: 1024px) {
+  .listPage, .reviewPage { display: flex; flex-direction: column; gap: var(--space-3); height: calc(100dvh - var(--space-5) * 2); min-height: calc(var(--space-6) * 12); }
+  .listPage > *, .reviewPage > * { flex: none; }
+  .listCard, .draftCard { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; }
+  .listPage > .listCard { flex: 1 1 auto; }
+  .listCard > *, .draftCard > * { flex: none; }
+  .listCard > .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
+  .reviewPage > .reviewWorkArea { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .reviewWorkArea > * { flex: none; }
+  .reviewWorkArea > .draftCard { flex: 1 1 auto; }
+  .draftCard > .draftTable { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .draftCard .draftTableHeader { position: sticky; top: 0; z-index: 1; }
+  .reviewPage .blockedList { max-height: calc(var(--space-6) * 3); overflow-y: auto; }
+}

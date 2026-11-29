@@ -48,7 +48,7 @@ export function CampaignsPage() {
   const doneCount = (data ?? []).filter((campaign) => campaign.status === "done").length;
 
   return (
-    <>
+    <div className={c.listPage}>
       <header className={styles.head}>
         <div className={c.headRow}>
           <h1 className={styles.title}>邀請信</h1>
@@ -59,7 +59,7 @@ export function CampaignsPage() {
       </header>
       <MailConnectionBanner />
 
-      <section className={styles.card} aria-labelledby="campaign-list-title">
+      <section className={`${styles.card} ${c.listCard}`} aria-labelledby="campaign-list-title">
         <div className={c.listHeader}><h2 id="campaign-list-title" className={styles.cardTitle}>邀請信批次</h2><span className={styles.hint}>{filtered.length} 筆</span></div>
         <div className={c.draftToolbar}>
           <label className={c.searchField}><span className="visually-hidden">搜尋批次、負責人或模板</span><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜尋批次、負責人或模板" /></label>
@@ -99,7 +99,7 @@ export function CampaignsPage() {
           </ul>
         )}
       </section>
-    </>
+    </div>
   );
 }
 

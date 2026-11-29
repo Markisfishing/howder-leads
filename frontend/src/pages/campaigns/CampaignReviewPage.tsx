@@ -77,7 +77,7 @@ export function CampaignReviewPage() {
   const dm = cp.dm ?? null;
 
   return (
-    <>
+    <div className={c.reviewPage}>
       <header className={styles.head}>
         <Link to="/campaigns" className={styles.back}>
           ← 回邀請信列表
@@ -133,7 +133,7 @@ export function CampaignReviewPage() {
         ) : visible.length === 0 ? (
           <Empty title="這個批次沒有草稿">草稿都已丟棄。可以回列表建立新的批次。</Empty>
         ) : (
-          <section className={`${styles.card} ${c.draftQueue}`} aria-labelledby="draft-list-title">
+          <section className={`${styles.card} ${c.draftQueue} ${c.draftCard}`} aria-labelledby="draft-list-title">
             <div className={c.listHeader}>
               <div><h2 id="draft-list-title" className={styles.cardTitle}>草稿 {drafts.data?.total ?? 0}</h2><p className={styles.meta}>一次顯示 25 封，點選列查看完整信件。</p></div>
               <span className={c.pageSummary}>{drafts.data?.total ? `${(drafts.data.page - 1) * drafts.data.page_size + 1}–${Math.min(drafts.data.page * drafts.data.page_size, drafts.data.total)} / ${drafts.data.total}` : "0 封"}</span>
@@ -167,7 +167,7 @@ export function CampaignReviewPage() {
           onNotice={setNotice}
         />
       </Modal>}
-    </>
+    </div>
   );
 }
 
