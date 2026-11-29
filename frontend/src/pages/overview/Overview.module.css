@@ -17,7 +17,8 @@
 .filterGrid { display: grid; gap: var(--space-3); }
 
 .sectionTitle { margin-bottom: var(--space-3); font-size: var(--text-lg); line-height: var(--line-height-tight); }
-.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+/* 欄數依可用寬度自動決定（窄 2 欄、寬 4 欄），不再卡在固定斷點 */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3); }
 .kpi {
   display: grid;
   align-content: start;
@@ -33,12 +34,12 @@
   transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 .kpi:hover { border-color: var(--color-accent); box-shadow: var(--shadow-card); color: inherit; transform: translateY(calc(var(--space-1) * -0.25)); }
-.kpiValue { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-xl); line-height: var(--line-height-tight); }
+.kpiValue { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-fluid-xl); line-height: var(--line-height-tight); }
 .kpiInsight { min-height: 1.25rem; color: var(--color-warning); font-size: var(--text-sm); }
 .kpiHint { color: var(--color-accent); font-size: var(--text-sm); }
 .featuredKpi { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .compactKpi { box-shadow: none; background: var(--color-surface-muted); }
-.inventory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.inventory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); }
 
 .grid { display: grid; gap: var(--space-4); }
 .sectionHeading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -68,14 +69,13 @@
 @media (min-width: 768px) {
   .filterControls { width: auto; }
   .filterGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .inventory { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 767px) {
   .filterControls { width: 100%; justify-content: flex-start; }
 }
 
-@media (min-width: 1024px) {
+/* 漏斗與待辦並排要看「內容區」寬度（扣掉左側導覽 232px），所以 1024px 剛出現導覽時先不並排 */
+@media (min-width: 1200px) {
   .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
 }

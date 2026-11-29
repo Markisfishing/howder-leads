@@ -3,7 +3,7 @@
 /* 區塊：頁首 */
 .head { display: grid; gap: var(--space-2); }
 .back { font-size: var(--text-sm); }
-.title { font-size: var(--text-xl); line-height: var(--line-height-tight); }
+.title { font-size: var(--text-fluid-xl); line-height: var(--line-height-tight); }
 .meta { font-size: var(--text-sm); color: var(--color-text-muted); }
 
 /* 區塊：卡片 */

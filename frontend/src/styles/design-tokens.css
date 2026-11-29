@@ -51,7 +51,10 @@
   --text-lg: 1.25rem;    /* 20px：區塊標題、側欄公司名 */
   --text-xl: 1.75rem;    /* 28px：KPI 數字、頁面標題 */
 
-  --line-height: 1.6;        /* 中文內文需要比英文更寬的行高 */
+  /* 隨螢幕寬度連續縮放的大字：手機 20px → 桌機 28px，不會在窄欄位撐破版面 */
+  --text-fluid-xl: clamp(1.25rem, 0.95rem + 1.2vw, 1.75rem);
+
+  --line-height: 1.6;       /* 中文內文需要比英文更寬的行高 */
   --line-height-tight: 1.25; /* 標題、數字 */
   --font-weight-bold: 600;
   --letter-spacing-label: 0.08em;
