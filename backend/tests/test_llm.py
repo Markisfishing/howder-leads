@@ -6,7 +6,15 @@ import httpx
 import pytest
 
 from app.config import Settings
-from app.services.llm import ClaudeClient, FakeLlmClient, LlmError, LlmRequest, LocalLlmClient, get_llm_client
+from app.services.llm import (
+    ClaudeClient,
+    FakeLlmClient,
+    GroqClient,
+    LlmError,
+    LlmRequest,
+    LocalLlmClient,
+    get_llm_client,
+)
 
 REQ = LlmRequest(system="你是業務助理", user="公司：測試公司")
 
@@ -184,3 +192,55 @@ def test_m4_06a_real_llm_client_is_refused_in_test_env() -> None:
     with pytest.raises(LlmError) as e:
         get_llm_client(Settings(_env_file=None, env="test"))
     assert e.value.code == "LLM_DISABLED_IN_TEST"
+
+
+# ---------- Groq（OpenAI 相容的雲端 API）----------
+def _groq(handler: httpx.MockTransport) -> GroqClient:
+    return GroqClient("gsk-test-key", "llama-test", 5.0, transport=handler)
+
+
+def test_m4_06g_groq_client_sends_bearer_key_and_no_ollama_only_fields() -> None:
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    result = _groq(httpx.MockTransport(handler)).complete(REQ)
+    assert seen["url"] == "https://api.groq.com/openai/v1/chat/completions"
+    assert seen["auth"] == "Bearer gsk-test-key"
+    body = seen["body"]
+    assert isinstance(body, dict)
+    assert body["model"] == "llama-test" and body["response_format"] == {"type": "json_object"}
+    assert "think" not in body and "reasoning_effort" not in body  # Groq 不認 Ollama 專用欄位
+    assert (result.text, result.provider, result.model) == ("ok", "groq", "llama-test")
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "retryable"),
+    [
+        (401, "LLM_AUTH_FAILED", False),
+        (403, "LLM_AUTH_FAILED", False),
+        (429, "LLM_UNAVAILABLE", True),
+        (503, "LLM_UNAVAILABLE", True),
+        (400, "LLM_BAD_REQUEST", False),
+    ],
+)
+def test_m4_06g_groq_client_maps_failures_to_error_codes(status: int, code: str, retryable: bool) -> None:
+    with pytest.raises(LlmError) as e:
+        _groq(httpx.MockTransport(lambda r: httpx.Response(status, json={}))).complete(REQ)
+    assert (e.value.code, e.value.retryable) == (code, retryable)
+
+
+def test_m4_06g_groq_provider_needs_api_key_and_injects_client() -> None:
+    with pytest.raises(ValueError, match="GROQ_API_KEY"):
+        Settings(_env_file=None, env="development", llm_provider="groq")
+    client = get_llm_client(Settings(_env_file=None, env="development", llm_provider="groq", groq_api_key="k"))
+    assert isinstance(client, GroqClient) and client.model == Settings(_env_file=None).groq_model
+
+
+def test_m4_06g_tests_never_build_a_real_groq_client() -> None:
+    with pytest.raises(LlmError, match="LLM_DISABLED_IN_TEST"):
+        get_llm_client(Settings(_env_file=None, env="test", llm_provider="groq", groq_api_key="k"))

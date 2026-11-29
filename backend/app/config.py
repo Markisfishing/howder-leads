@@ -47,11 +47,14 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 5.0
 
     # AI 寫信（ADR 0006）：預設用本機 Ollama（OpenAI 相容 API）；公司 GPU 主機確認後只改網址與模型名稱
-    llm_provider: Literal["local", "claude"] = "local"
+    llm_provider: Literal["local", "groq", "claude"] = "local"
     local_llm_base_url: str = "http://127.0.0.1:11434/v1"
     local_llm_model: str = "qwen3:8b"
     llm_timeout_seconds: float = 120.0
     llm_concurrency: int = 2
+    # LLM_PROVIDER=groq 時才需要（ADR 0009）；金鑰只放 .env，不 commit。模型名稱以 Groq 主控台列出的為準
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
     # LLM_PROVIDER=claude 時才需要（M4-06d）；金鑰只放 .env，不 commit
     anthropic_api_key: str = ""
     claude_model: str = "claude-sonnet-5-5"
@@ -80,6 +83,8 @@ class Settings(BaseSettings):
                 raise ValueError("MAIL_MODE=live 需要 ENTRA_CLIENT_SECRET 與 MAIL_TOKEN_KEY（ADR 0005）")
             if self.auth_mode != "entra":
                 raise ValueError("MAIL_MODE=live 需要 AUTH_MODE=entra")
+        if self.llm_provider == "groq" and not self.groq_api_key:
+            raise ValueError("LLM_PROVIDER=groq 需要 GROQ_API_KEY")
         if self.llm_provider == "claude" and not self.anthropic_api_key:
             raise ValueError("LLM_PROVIDER=claude 需要 ANTHROPIC_API_KEY")
         if self.llm_concurrency < 1 or self.llm_timeout_seconds <= 0:

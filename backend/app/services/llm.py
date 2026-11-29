@@ -87,9 +87,26 @@ class LocalLlmClient:
         model: str,
         timeout_seconds: float,
         transport: httpx.BaseTransport | None = None,
+        api_key: str = "",
     ) -> None:
         self.model = model
-        self._client = httpx.Client(base_url=base_url.rstrip("/"), timeout=timeout_seconds, transport=transport)
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        self._client = httpx.Client(
+            base_url=base_url.rstrip("/"), timeout=timeout_seconds, transport=transport, headers=headers
+        )
+
+    def _extra_body(self) -> dict[str, object]:
+        # Ollama 的 OpenAI 相容端點：關閉 qwen3 思考模式（其他伺服器會忽略這個欄位）
+        return {"think": False, "reasoning_effort": "none"}
+
+    def _status_error(self, status: int) -> LlmError | None:
+        """HTTP 狀態碼 → 錯誤；子類別可以多認幾種（例如金鑰錯誤）。"""
+        if status >= 500 or status == 429:
+            return LlmError("LLM_UNAVAILABLE", retryable=True)
+        if status >= 400:
+            log.warning("LLM 回 %s model=%s", status, self.model)
+            return LlmError("LLM_BAD_REQUEST")
+        return None
 
     def complete(self, request: LlmRequest) -> LlmResult:
         body: dict[str, object] = {
@@ -100,9 +117,7 @@ class LocalLlmClient:
             ],
             "temperature": request.temperature,
             "stream": False,
-            # Ollama 的 OpenAI 相容端點：關閉 qwen3 思考模式（其他伺服器會忽略這個欄位）
-            "think": False,
-            "reasoning_effort": "none",
+            **self._extra_body(),
         }
         if request.json_mode:
             body["response_format"] = {"type": "json_object"}
@@ -116,11 +131,9 @@ class LocalLlmClient:
             log.warning("LLM 連不上 model=%s error=%s", self.model, type(e).__name__)
             raise LlmError("LLM_UNAVAILABLE", retryable=True) from e
         seconds = time.monotonic() - started
-        if res.status_code >= 500 or res.status_code == 429:
-            raise LlmError("LLM_UNAVAILABLE", retryable=True)
-        if res.status_code >= 400:
-            log.warning("LLM 回 %s model=%s", res.status_code, self.model)
-            raise LlmError("LLM_BAD_REQUEST")
+        error = self._status_error(res.status_code)
+        if error is not None:
+            raise error
         try:
             data = res.json()
             text = data["choices"][0]["message"]["content"]
@@ -138,6 +151,33 @@ class LocalLlmClient:
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
         )
+
+
+class GroqClient(LocalLlmClient):
+    """Groq 雲端 API（OpenAI 相容）。公司資料會送到 Groq，上線前要確認可以接受（ADR 0009）。
+
+    和本機版的差別：要 Bearer 金鑰；不送 Ollama 專用欄位（Groq 會拒絕不認得的欄位）；金鑰錯誤獨立一個錯誤碼。
+    """
+
+    provider = "groq"
+    BASE_URL = "https://api.groq.com/openai/v1"
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        timeout_seconds: float,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        super().__init__(self.BASE_URL, model, timeout_seconds, transport, api_key=api_key)
+
+    def _extra_body(self) -> dict[str, object]:
+        return {}
+
+    def _status_error(self, status: int) -> LlmError | None:
+        if status in (401, 403):
+            return LlmError("LLM_AUTH_FAILED")  # 金鑰錯誤，重試也沒用
+        return super()._status_error(status)
 
 
 class ClaudeClient:
@@ -211,7 +251,7 @@ class ClaudeClient:
 
 
 def get_llm_client(settings: Settings) -> LlmClient:
-    """依設定建立 client（ADR 0006）：local（預設）或 claude，不會默默改用另一個。
+    """依設定建立 client（ADR 0006、0009）：local（預設）、groq 或 claude，不會默默改用另一個。
 
     自動化測試（ENV=test）一律不准建立真實 client：測試要自己注入 FakeLlmClient（CLAUDE.md 第 6 節第 4 點）。
     """
@@ -219,4 +259,6 @@ def get_llm_client(settings: Settings) -> LlmClient:
         raise LlmError("LLM_DISABLED_IN_TEST")
     if settings.llm_provider == "local":
         return LocalLlmClient(settings.local_llm_base_url, settings.local_llm_model, settings.llm_timeout_seconds)
+    if settings.llm_provider == "groq":
+        return GroqClient(settings.groq_api_key, settings.groq_model, settings.llm_timeout_seconds)
     return ClaudeClient(settings.anthropic_api_key, settings.claude_model, settings.llm_timeout_seconds)

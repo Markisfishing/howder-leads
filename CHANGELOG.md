@@ -5,6 +5,28 @@
 
 ---
 
+## 2026-11-29｜LLM 新增 Groq 提供者，Supabase 與上線方式先寫 ADR
+
+**改了哪些檔案**
+- `backend/app/services/llm.py`：新增 `GroqClient`（沿用 OpenAI 相容的 `LocalLlmClient`，加 Bearer 金鑰、不送 Ollama 專用欄位、401／403 對應 `LLM_AUTH_FAILED`）
+- `backend/app/config.py`、`backend/.env.example`：`llm_provider` 多一個 `groq`，新增 `GROQ_API_KEY`、`GROQ_MODEL`
+- `backend/tests/test_llm.py`：Groq 的請求格式、錯誤對應、設定檢查、測試環境不建真實 client
+- `docs/adr/0009-groq-llm-and-hosted-deploy.md`：決定與風險
+
+**解決了什麼問題**
+- 三個用到 LLM 的地方（AI 寫信、官網摘要、回覆態度）都經過 `get_llm_client`，只要設 `LLM_PROVIDER=groq` 與金鑰就一起切換
+
+**做了哪些決定**
+- 預設仍是 `local`，沒填金鑰不會動；沒有真的連 Groq 測過（需要金鑰）
+- Supabase 只是換連線字串，但佇列用 SKIP LOCKED 與 LISTEN/NOTIFY，不能走 Transaction pooler
+- Vercel 只適合放前端；worker 是常駐程式，建議放其他主機（見 ADR 0009）
+
+**還沒處理的問題**
+- 客戶資料送到雲端（推翻 ADR 0006 的理由），需負責人確認；`llm_smoke.py`、`llm_bench.py` 仍只支援本機
+
+**下一步**
+- 取得 Groq 金鑰後實測；決定上線主機
+
 ## 2026-11-29｜案件聯絡人退訂後自動換人（F-CASE-5）
 
 **改了哪些檔案**
