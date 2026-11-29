@@ -9,7 +9,7 @@ import { Tag } from "../components/Tag";
 import { COUNTRY_LABELS, countryLabel, formatDateTime } from "../lib/labels";
 import styles from "./Page.module.css";
 
-const ACTION_LABELS = { create: "新增", update: "更新", unchanged: "沒變", skip: "略過（網址無效）" } as const;
+const ACTION_LABELS = { create: "新增", update: "更新", unchanged: "沒變", skip: "略過" } as const;
 const BATCH_STATUS = {
   previewed: { label: "預覽中", tone: "warning" },
   committed: { label: "已匯入", tone: "success" },
@@ -38,8 +38,8 @@ export function AdminImportsPage() {
     if (!preview) return;
     commit.mutate(preview.batch_id, {
       onSuccess: (b) => {
-        const contactNote = b.contacts?.created ? `、聯絡人新增 ${b.contacts.created}` : "";
-        setNotice(`已匯入：新增 ${b.rows_created}、更新 ${b.rows_updated}${contactNote}（匯入批次 #${b.run_id}）`);
+        const contactNote = b.contacts?.created ? `、聯絡人 ${b.contacts.created} 位` : "";
+        setNotice(`已匯入：新增 ${b.rows_created} 家、更新 ${b.rows_updated} 家${contactNote}`);
         setPreview(null);
         setFile(null);
       },
@@ -50,7 +50,7 @@ export function AdminImportsPage() {
     if (!preview) return;
     cancel.mutate(preview.batch_id, {
       onSuccess: () => {
-        setNotice("已取消這次匯入");
+        setNotice("已取消匯入");
         setPreview(null);
       },
     });
@@ -122,12 +122,12 @@ export function AdminImportsPage() {
             />
           </label>
           <label className={styles.field}>
-            <span className={styles.label}>匯入哪個國別（Excel 有多個國家時）</span>
+            <span className={styles.label}>國別</span>
             <select className={styles.input} value={country} onChange={(e) => setCountry(e.target.value)}>
               {Object.entries(COUNTRY_LABELS).map(([code, label]) => (
                 <option key={code} value={code}>{label}</option>
               ))}
-              <option value="ALL">全部國別</option>
+              <option value="ALL">全部</option>
             </select>
           </label>
           <Button variant="primary" type="submit" disabled={!file} busy={upload.isPending}>
@@ -250,7 +250,7 @@ function PreviewCard({
       <div className={styles.stickyBar}>
         <h2 className={styles.cardTitle}>預覽：{b.file_name}</h2>
         <div className={styles.actions}>
-          <Button onClick={onCancel}>取消這次匯入</Button>
+          <Button onClick={onCancel}>取消</Button>
           <Button variant="primary" disabled={!canCommit} onClick={onCommit}>
             {hasErrors ? `略過錯誤列，匯入 ${writable} 筆` : "確認匯入"}
           </Button>
@@ -279,11 +279,11 @@ function PreviewCard({
       )}
       {b.contacts && (
         <p className={styles.hint} aria-label="聯絡人統計">
-          聯絡人：可匯入 {b.contacts.matched.toLocaleString("zh-TW")} 筆（涵蓋 {b.contacts.companies.toLocaleString("zh-TW")} 家公司）
-          {b.contacts.duplicate > 0 && `，重複 ${b.contacts.duplicate} 筆`}
-          {b.contacts.invalid > 0 && `，Email 格式錯誤 ${b.contacts.invalid} 筆`}
-          {b.contacts.unmatched > 0 && `，找不到對應公司 ${b.contacts.unmatched} 筆（含其他國別）`}
-          {b.contacts.created !== null && `；已新增 ${b.contacts.created} 筆`}
+          聯絡人：可匯入 {b.contacts.matched.toLocaleString("zh-TW")} 位（{b.contacts.companies.toLocaleString("zh-TW")} 家）
+          {b.contacts.duplicate > 0 && `，重複 ${b.contacts.duplicate} 位`}
+          {b.contacts.invalid > 0 && `，Email 錯誤 ${b.contacts.invalid} 位`}
+          {b.contacts.unmatched > 0 && `，找不到公司 ${b.contacts.unmatched} 位`}
+          {b.contacts.created !== null && `；已新增 ${b.contacts.created} 位`}
         </p>
       )}
 
@@ -296,7 +296,7 @@ function PreviewCard({
         </ul>
       )}
       {b.rows_skipped > 0 && (
-        <p className={styles.hint}>{b.rows_skipped} 列網址無效，不會匯入。</p>
+        <p className={styles.hint}>{b.rows_skipped} 列網址無效，已略過。</p>
       )}
 
       {hasErrors && (

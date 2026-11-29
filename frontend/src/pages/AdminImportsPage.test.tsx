@@ -80,7 +80,7 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     expect(screen.getByText("統編格式不正確")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("匯入時會略過");
     expect(screen.getByText(/看不懂的欄位會被忽略/)).toBeInTheDocument();
-    expect(screen.getByLabelText("聯絡人統計")).toHaveTextContent("可匯入 2 筆（涵蓋 2 家公司）");
+    expect(screen.getByLabelText("聯絡人統計")).toHaveTextContent("可匯入 2 位（2 家）");
     expect(screen.getByText(/台灣 3 列/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "略過錯誤列，匯入 2 筆" })).toBeEnabled();
     const upload = fn.mock.calls.find(([u, init]) => u === "/api/v1/imports" && init?.method === "POST");
@@ -100,7 +100,7 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     fireEvent.click(screen.getByRole("button", { name: "上傳並預覽" }));
     fireEvent.click(await screen.findByRole("button", { name: /略過錯誤列/ }));
 
-    await waitFor(() => expect(screen.getByText(/匯入批次 #12/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/已匯入：新增/)).toBeInTheDocument());
     expect(fn.mock.calls.some(([u, init]) => u === "/api/v1/imports/7/commit" && init?.method === "POST")).toBe(true);
     expect(screen.queryByRole("region", { name: "匯入預覽" })).not.toBeInTheDocument();
   });
@@ -118,7 +118,7 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     expect(await screen.findByRole("button", { name: /匯入 0 筆/ })).toBeDisabled();
   });
 
-  it("test_f_imp_4_cancel_posts：取消這次匯入會呼叫 cancel", async () => {
+  it("test_f_imp_4_cancel_posts：取消匯入會呼叫 cancel", async () => {
     const fn = setup((url, init) => {
       if (url === "/api/v1/imports" && init.method === "POST") return Response.json(detail, { status: 201 });
       if (url === "/api/v1/imports/7/cancel") return Response.json({ ...detail, status: "cancelled" });
@@ -128,8 +128,8 @@ describe("名單管理頁（F-IMP-1～4）", () => {
       target: { files: [new File(["x"], "sample.csv", { type: "text/csv" })] },
     });
     fireEvent.click(screen.getByRole("button", { name: "上傳並預覽" }));
-    fireEvent.click(await screen.findByRole("button", { name: "取消這次匯入" }));
-    expect(await screen.findByText("已取消這次匯入")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "取消" }));
+    expect(await screen.findByText("已取消匯入")).toBeInTheDocument();
     expect(fn.mock.calls.some(([u]) => u === "/api/v1/imports/7/cancel")).toBe(true);
   });
 
