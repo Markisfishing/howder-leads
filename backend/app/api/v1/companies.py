@@ -3,7 +3,7 @@
 import csv
 import io
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -19,8 +19,8 @@ from app.db import get_db
 from app.domain.company_rules import STATUS_LABELS, DomainError
 from app.domain.send_limits import TAIPEI
 from app.models import ActivityLog, AppUser, Classification, Contact, DimPriority, Review, v_recommendation
+from app.services import assignment_service, site_service
 from app.services import company_service as svc
-from app.services import site_service
 
 router = APIRouter()
 V = v_recommendation.c
@@ -103,7 +103,7 @@ class AssignBody(BaseModel):
     user_id: int
 
 
-SortKey = Literal["recommended", "name", "updated"]
+SortKey = Literal["recommended", "name", "updated", "review"]
 
 
 @dataclass(frozen=True)
@@ -123,6 +123,9 @@ class ListFilters:
     tag: tuple[str, ...] = ()
     min_stars: float | None = None
     exclude_ids: tuple[int, ...] = ()  # 審核模式「稍後」的公司，先不要出現在佇列裡
+    priority: tuple[str, ...] = ()  # 開發優先級 A–D（審核佇列只放 A、B、C）
+    has_contact: bool | None = None  # 有沒有可寄信的聯絡人（沒退訂）
+    region: Literal["tw", "foreign"] | None = None  # 台灣／國外
 
 
 def has_filters(f: ListFilters) -> bool:
@@ -143,11 +146,19 @@ def has_filters(f: ListFilters) -> bool:
             f.tag,
             f.min_stars is not None,
             f.exclude_ids,
+            f.priority,
+            f.has_contact is not None,
+            f.region,
         )
     )
 
 
 NO_SOURCE = "none"  # source=none 篩選「未標示來源」
+
+
+def _has_contact() -> Any:
+    """這家公司有沒有至少一位沒退訂的聯絡人。"""
+    return select(1).where(Contact.company_id == V.company_id, Contact.unsubscribed.is_(False)).exists()
 
 
 def apply_filters(stmt: Select[Any], user: AppUser, f: ListFilters) -> Select[Any]:
@@ -171,6 +182,14 @@ def apply_filters(stmt: Select[Any], user: AppUser, f: ListFilters) -> Select[An
         stmt = stmt.where(V.fit_stars >= f.min_stars)
     if f.exclude_ids:
         stmt = stmt.where(V.company_id.not_in(f.exclude_ids))
+    if f.priority:
+        stmt = stmt.where(V.priority.in_(f.priority))
+    if f.has_contact is not None:
+        stmt = stmt.where(_has_contact() if f.has_contact else ~_has_contact())
+    if f.region == "tw":
+        stmt = stmt.where(V.country == "TW")
+    elif f.region == "foreign":
+        stmt = stmt.where(V.country != "TW")
     if stars:
         stmt = stmt.where(V.stars.in_(stars))
     if status:
@@ -179,6 +198,8 @@ def apply_filters(stmt: Select[Any], user: AppUser, f: ListFilters) -> Select[An
         stmt = stmt.where(V.industry_id == industry_id)
     if owner == "me":
         stmt = stmt.where(V.owner_id == user.user_id)
+    elif owner == "me_or_none":  # 審核佇列：我負責的，加上還沒人負責的
+        stmt = stmt.where(or_(V.owner_id == user.user_id, V.owner_id.is_(None)))
     elif owner == "none":
         stmt = stmt.where(V.owner_id.is_(None))
     elif owner and owner.isdigit():
@@ -208,6 +229,9 @@ def list_filters(
     tag: list[str] = Query(default=[]),
     min_stars: float | None = Query(default=None, ge=0, le=5),
     exclude_ids: list[int] = Query(default=[], max_length=1000),
+    priority: list[str] = Query(default=[]),
+    has_contact: bool | None = None,
+    region: Literal["tw", "foreign"] | None = None,
 ) -> ListFilters:
     """推薦清單與匯出共用的篩選參數（F-REC-2、F-REC-7、F-REC-8）。"""
     return ListFilters(
@@ -225,12 +249,23 @@ def list_filters(
         tag=tuple(tag),
         min_stars=min_stars,
         exclude_ids=tuple(exclude_ids),
+        priority=tuple(p.upper() for p in priority),
+        has_contact=has_contact,
+        region=region,
     )
 
 
 ORDER = {
     # F-REC-1：先依適合度星等（小數），再依分數
     "recommended": [V.fit_stars.desc().nulls_last(), desc(V.stars), V.score.desc().nulls_last(), asc(V.name)],
+    # 審核佇列：先放有聯絡人的（才寄得出去），再照推薦順序
+    "review": [
+        _has_contact().desc(),
+        V.fit_stars.desc().nulls_last(),
+        desc(V.stars),
+        V.score.desc().nulls_last(),
+        asc(V.name),
+    ],
     "name": [asc(V.name)],
     "updated": [desc(V.updated_at)],
 }
@@ -471,3 +506,65 @@ def assign_company(
 ) -> CompanyDetail:
     svc.assign(db, svc.get_company(db, company_id), body.user_id, user, settings.lock_days)
     return _detail(db, company_id)
+
+
+# ---------- 名單分配（M5-02）----------
+class ClaimResult(BaseModel):
+    claimed: int
+    mine_pending: int  # 領完之後，手上還沒審完的家數
+
+
+class AssignBatchBody(BaseModel):
+    user_ids: list[int] = Field(min_length=1, max_length=50)
+    count: int = Field(ge=1, le=assignment_service.MAX_ASSIGN_PER_CALL)
+
+
+class AssignBatchResult(BaseModel):
+    assigned: int
+    per_user: dict[int, int]
+
+
+def _pool_ids(db: Session, user: AppUser, filters: ListFilters, limit: int) -> list[int]:
+    """名單池：還沒人負責、待審的 A/B/C 級公司（可再加篩選），照審核佇列的順序排。"""
+    pool = replace(
+        filters,
+        owner="none",
+        status=filters.status or ["pending_review"],
+        priority=filters.priority or ("A", "B", "C"),
+    )
+    stmt = apply_filters(select(V.company_id), user, pool).order_by(*ORDER["review"]).limit(limit)
+    return list(db.scalars(stmt))
+
+
+@router.post("/companies/claim-batch", response_model=ClaimResult)
+def claim_batch(
+    count: int = Query(default=20, ge=1, le=assignment_service.MAX_CLAIM_PER_CALL),
+    filters: ListFilters = Depends(list_filters),
+    user: AppUser = Depends(current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> ClaimResult:
+    """業務「再領 N 家」：從名單池依審核順序領，領到的鎖定 lock_days 天。"""
+    assignment_service.release_expired(db)
+    db.commit()
+    claimed = assignment_service.claim_many(db, user, _pool_ids(db, user, filters, count), count, settings.lock_days)
+    return ClaimResult(claimed=len(claimed), mine_pending=assignment_service.active_claims(db, user))
+
+
+@router.post("/companies/assign-batch", response_model=AssignBatchResult)
+def assign_batch(
+    body: AssignBatchBody,
+    filters: ListFilters = Depends(list_filters),
+    user: AppUser = Depends(current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AssignBatchResult:
+    """主管把名單池平均分給勾選的業務（只分沒人負責的）。"""
+    if not svc.is_manager(user):
+        raise DomainError("FORBIDDEN", "只有主管可以分配名單", 403)
+    assignment_service.release_expired(db)
+    db.commit()
+    per_user = assignment_service.assign_evenly(
+        db, user, _pool_ids(db, user, filters, body.count), body.user_ids, settings.lock_days
+    )
+    return AssignBatchResult(assigned=sum(per_user.values()), per_user=per_user)
