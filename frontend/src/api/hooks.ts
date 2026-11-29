@@ -90,7 +90,7 @@ export function useImportActions() {
     commit: useMutation({ mutationFn: ep.commitImport, onSuccess: refresh }),
     cancel: useMutation({ mutationFn: ep.cancelImport, onSuccess: refresh }),
     /** 從匯入紀錄重新打開還在預覽中的批次 */
-    open: useMutation({ mutationFn: ep.getImport }),
+    open: useMutation({ mutationFn: (id: number) => ep.getImport(id) }),
   };
 }
 
@@ -217,3 +217,7 @@ export const useUnsubscribeCase = () =>
       ep.unsubscribeCase(id, contactId, wholeCompany),
   );
 export const useAddTracking = () => useCaseMutation(ep.addTracking);
+
+/** 預覽名單依動作篩選（後端篩，涵蓋整批不只前 500 列） */
+export const useImportRows = (id: number, action: string) =>
+  useQuery({ queryKey: ["import-rows", id, action], queryFn: () => ep.getImport(id, action), enabled: action !== "all" });

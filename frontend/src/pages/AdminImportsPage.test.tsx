@@ -22,6 +22,7 @@ const batch: ImportBatch = {
 const detail: ImportBatchDetail = {
   ...batch,
   rows_skipped: 0,
+  action_counts: { create: 1, update: 1 },
   rows: [
     {
       row: 2,
@@ -139,6 +140,22 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     const commit = screen.getByRole("button", { name: /略過錯誤列/ });
     const table = region.querySelector("table")!;
     expect(commit.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("test_f_imp_5_filter_by_action：篩選會向後端查該動作的列", async () => {
+    const fn = setup((url, init) => {
+      if (url === "/api/v1/imports" && init.method === "POST") return Response.json(detail, { status: 201 });
+      if (url.startsWith("/api/v1/imports/7?action=update"))
+        return Response.json({ ...detail, rows: [{ ...detail.rows[0], name: "只看更新公司", action: "update" }] });
+      return Response.json([]);
+    });
+    fireEvent.change(screen.getByLabelText(/檔案/), {
+      target: { files: [new File(["x"], "sample.csv", { type: "text/csv" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "上傳並預覽" }));
+    fireEvent.click(await screen.findByRole("button", { name: "更新（1）" }));
+    expect(await screen.findByText("只看更新公司")).toBeInTheDocument();
+    expect(fn.mock.calls.some(([u]) => String(u).includes("action=update"))).toBe(true);
   });
 
   it("test_f_imp_5_discard_pending：可以放棄未處理的預覽批次", async () => {

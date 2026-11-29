@@ -150,7 +150,8 @@ export const uploadImport = (file: File, modelName?: string) => {
   return api<ImportBatchDetail>("/imports", { method: "POST", form });
 };
 export const listImports = () => api<ImportBatch[]>("/imports");
-export const getImport = (id: number) => api<ImportBatchDetail>(`/imports/${id}`);
+export const getImport = (id: number, action?: string) =>
+  api<ImportBatchDetail>(`/imports/${id}`, { query: { action } });
 export const commitImport = (id: number) => api<ImportBatchDetail>(`/imports/${id}/commit`, { method: "POST" });
 export const cancelImport = (id: number) => api<ImportBatchDetail>(`/imports/${id}/cancel`, { method: "POST" });
 export const downloadReviewExport = () => apiBlob("/admin/reviews/export");

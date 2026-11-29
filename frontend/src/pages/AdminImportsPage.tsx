@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 
 import { downloadReviewExport } from "../api/endpoints";
-import { useImportActions, useImports } from "../api/hooks";
+import { useImportActions, useImportRows, useImports } from "../api/hooks";
 import type { ImportBatchDetail } from "../api/types";
 import { Button } from "../components/Button";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
@@ -231,7 +231,8 @@ function PreviewCard({
   const writable = b.rows_created + b.rows_updated;
   // 名單很長時，可以只看某一種動作（例如只看「更新」）
   const [filter, setFilter] = useState<"all" | keyof typeof ACTION_LABELS>("all");
-  const shownRows = filter === "all" ? b.rows : b.rows.filter((r) => r.action === filter);
+  const filtered = useImportRows(b.batch_id, filter);
+  const shownRows = filter === "all" ? b.rows : (filtered.data?.rows ?? []);
   return (
     <section className={styles.card} aria-label="匯入預覽">
       {/* 區塊：操作按鈕固定在最上方，下面清單怎麼捲都不會跑掉 */}
@@ -305,7 +306,7 @@ function PreviewCard({
         <div className={styles.actions} role="group" aria-label="篩選名單">
           {(["all", ...Object.keys(ACTION_LABELS)] as const).map((k) => (
             <Button key={k} size="sm" variant={filter === k ? "primary" : undefined} aria-pressed={filter === k} onClick={() => setFilter(k as typeof filter)}>
-              {k === "all" ? `全部（${b.rows.length}）` : `${ACTION_LABELS[k as keyof typeof ACTION_LABELS]}（${b.rows.filter((r) => r.action === k).length}）`}
+              {k === "all" ? `全部（${b.rows_total}）` : `${ACTION_LABELS[k as keyof typeof ACTION_LABELS]}（${b.action_counts[k] ?? 0}）`}
             </Button>
           ))}
         </div>
@@ -339,8 +340,8 @@ function PreviewCard({
             </tbody>
           </table>
         </div>
-        {b.rows_total > b.rows.length && (
-          <p className={styles.hint}>預覽只列出前 {b.rows.length} 列（共 {b.rows_total} 列），確認匯入會處理全部。</p>
+        {shownRows.length >= 500 && (
+          <p className={styles.hint}>預覽一次只列出 {shownRows.length} 列，可用上方篩選縮小範圍；確認匯入會處理全部。</p>
         )}
         </>
       )}
