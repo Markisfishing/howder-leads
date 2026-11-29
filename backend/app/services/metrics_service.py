@@ -86,7 +86,15 @@ def _count_if(cond: Any) -> Any:
 
 
 def kpis(db: Session, f: OverviewFilter) -> dict[str, Any]:
-    pool = db.execute(_pool(select(func.count(), _count_if(C.stars == 5)).select_from(v_company_fact), f, C)).one()
+    pool = db.execute(
+        _pool(
+            select(func.count(), _count_if(C.stars == 5), _count_if(C.status == "pending_review")).select_from(
+                v_company_fact
+            ),
+            f,
+            C,
+        )
+    ).one()
     cases = db.execute(
         _cases(
             select(
@@ -102,6 +110,7 @@ def kpis(db: Session, f: OverviewFilter) -> dict[str, Any]:
     return {
         "companies": int(pool[0]),
         "high_priority": int(pool[1]),
+        "pending_review": int(pool[2]),  # 跟著首頁篩選（今日待辦的 reminders 不跟篩選）
         "sent": sent,
         "replied": replied,
         "reply_rate": rate(replied, sent, min_sample(db)),

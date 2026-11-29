@@ -20,6 +20,7 @@ router = APIRouter()
 class OverviewKpis(BaseModel):
     companies: int
     high_priority: int
+    pending_review: int
     sent: int
     replied: int
     reply_rate: Decimal | None  # 寄出少於 10 件時為 null（樣本不足）

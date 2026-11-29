@@ -167,3 +167,26 @@ def test_f_dash_min_sample_comes_from_db_function(db: Session) -> None:
     assert min_sample(db) == db.scalar(text("SELECT kpi_min_sample()")) == 10
     view_sql = db.scalar(text("SELECT pg_get_viewdef('v_kpi_summary'::regclass)"))
     assert "kpi_min_sample()" in str(view_sql)
+
+
+def test_overview_pending_review_follows_filters(
+    client: TestClient, seeded: dict[str, dict[str, str]], db: Session
+) -> None:
+    """名單概況的「待審核」要跟著篩選，和公司總數用同一個範圍（v_company_fact）。"""
+    from sqlalchemy import text
+
+    def expected(where: str = "") -> int:
+        sql = f"SELECT count(*) FROM v_company_fact WHERE status = 'pending_review' {where}"
+        return int(db.execute(text(sql)).scalar_one())
+
+    db.execute(
+        text(
+            "UPDATE company SET status = 'pending_review' WHERE company_id IN (SELECT company_id FROM company LIMIT 3)"
+        )
+    )
+    db.commit()
+    assert _get(client, seeded["mgr"])["kpis"]["pending_review"] == expected() > 0
+    ind = db.execute(text("SELECT industry_id FROM v_company_fact WHERE industry_id IS NOT NULL LIMIT 1")).scalar()
+    if ind is not None:
+        got = _get(client, seeded["mgr"], f"industry={ind}")["kpis"]["pending_review"]
+        assert got == expected(f"AND industry_id = {int(ind)}")
