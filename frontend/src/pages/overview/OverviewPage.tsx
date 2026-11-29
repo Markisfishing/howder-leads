@@ -268,7 +268,7 @@ function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
   ];
   const inventoryKpis = [
     { label: "公司總數", value: k.companies, to: linkWith("/recommendations", { view: "list", ...pool }) },
-    { label: "高優先名單", value: k.high_priority, to: linkWith("/recommendations", { view: "list", min_stars: 5, ...pool }) },
+    { label: "高優先名單", value: k.high_priority, to: linkWith("/recommendations", { view: "list", stars: 5, ...pool }) },
     { label: "待審核", value: k.pending_review, to: linkWith("/recommendations", { status: "pending_review", ...pool }) },
   ];
   const top = data.funnel[0]?.count ?? 0;

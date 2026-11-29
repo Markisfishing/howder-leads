@@ -15,7 +15,7 @@ import { AssignDialog } from "./recommendations/AssignDialog";
 import { ColumnPicker } from "./recommendations/ColumnPicker";
 import { CompanyDetailPanel } from "./recommendations/CompanyDetailPanel";
 import { CompanyList } from "./recommendations/CompanyList";
-import { FilterBar } from "./recommendations/FilterBar";
+import { FilterBar, STAR_OPTIONS } from "./recommendations/FilterBar";
 import { RejectDialog } from "./recommendations/RejectDialog";
 import { ReviewWorkspace } from "./recommendations/ReviewWorkspace";
 import styles from "./recommendations/Recommendations.module.css";
@@ -155,7 +155,7 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
   const ownerName = filters.owner === "me" ? "我負責" : filters.owner === "none" ? "未指派" : dimensions?.users.find((item) => String(item.user_id) === filters.owner)?.display_name;
   const filterChips = [
     ...(filters.q ? [{ label: `搜尋：${filters.q}`, patch: { q: "" } }] : []),
-    ...(filters.stars.length ? [{ label: `${filters.stars.join("、")} 星`, patch: { stars: [] } }] : []),
+    ...(filters.stars.length ? [{ label: filters.stars.map((s) => STAR_OPTIONS.find((o) => o.value === String(s))?.label.replace(/^★+\s*/, "") ?? `${s} 星`).join("、"), patch: { stars: [] } }] : []),
     ...(filters.minStars !== null ? [{ label: `${filters.minStars} 星以上`, patch: { minStars: null } }] : []),
     ...(industryName ? [{ label: industryName, patch: { industryId: null } }] : []),
     ...(ownerName ? [{ label: ownerName, patch: { owner: null } }] : []),

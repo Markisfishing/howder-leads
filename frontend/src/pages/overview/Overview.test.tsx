@@ -114,7 +114,7 @@ describe("M3-12b 總覽頁", () => {
     expect(total).toHaveAttribute("href", "/recommendations?view=list&industry=3&product=%E7%9B%A4");
     expect(screen.getByRole("link", { name: /高優先名單/ })).toHaveAttribute(
       "href",
-      "/recommendations?view=list&min_stars=5&industry=3&product=%E7%9B%A4",
+      "/recommendations?view=list&stars=5&industry=3&product=%E7%9B%A4",
     );
     // 名單概況的待審核用跟著篩選的數字，不是今日待辦
     expect(screen.getByRole("link", { name: /待審核\s*7/ })).toBeInTheDocument();
