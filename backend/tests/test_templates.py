@@ -159,3 +159,72 @@ def test_m2_02a_variables_list(client: TestClient, admin: dict[str, str]) -> Non
 def test_m2_02c_seed_is_idempotent(db: Session) -> None:
     assert seed(db) is True
     assert seed(db) is False
+
+
+# ---------- 公司 DM（migration 0018）----------
+PDF = b"%PDF-1.4\n%fake dm for tests\n%%EOF\n"
+
+
+def test_dm_validate_rules() -> None:
+    assert tr.validate_dm("C:\fakepath\厚達 型錄 2026.PDF", PDF) == "厚達 型錄 2026.pdf"
+    assert tr.validate_dm('../a<b>:"x"', PDF) == "abx.pdf"
+    assert tr.validate_dm("", PDF) == "厚達電子DM.pdf"
+    for data, code in (
+        (b"", "DM_EMPTY"),
+        (b"PK\x03\x04 zip file", "DM_NOT_PDF"),
+        (b"%PDF-" + b"0" * tr.DM_MAX_BYTES, "DM_TOO_LARGE"),
+    ):
+        with pytest.raises(DomainError) as e:
+            tr.validate_dm("dm.pdf", data)
+        assert e.value.code == code
+
+
+def _upload(client: TestClient, headers: dict[str, str], data: bytes = PDF, name: str = "型錄.pdf") -> dict:  # type: ignore[type-arg]
+    return dict(
+        client.post("/api/v1/templates/dm", files={"file": (name, data, "application/pdf")}, headers=headers).json()
+    )
+
+
+def test_dm_upload_only_admin_and_only_pdf(client: TestClient, admin: dict[str, str], as_user: Headers) -> None:
+    sales = as_user("sales1@example.com")
+    res = client.post("/api/v1/templates/dm", files={"file": ("x.pdf", PDF, "application/pdf")}, headers=sales)
+    assert res.status_code == 403
+    res = client.post("/api/v1/templates/dm", files={"file": ("x.pdf", b"<html>", "application/pdf")}, headers=admin)
+    assert res.status_code == 422 and res.json()["error"]["code"] == "DM_NOT_PDF"
+    dm = _upload(client, admin)
+    assert dm["file_name"] == "型錄.pdf" and dm["size_bytes"] == len(PDF)
+
+    # 業務也能看 DM 內容（審稿時確認會附上哪份）
+    res = client.get(f"/api/v1/templates/dm/{dm['attachment_id']}", headers=sales)
+    assert res.status_code == 200 and res.content == PDF
+    assert res.headers["content-type"] == "application/pdf"
+    assert "filename*=UTF-8''%E5%9E%8B%E9%8C%84.pdf" in res.headers["content-disposition"]
+    assert client.get("/api/v1/templates/dm/999999", headers=sales).json()["error"]["code"] == "DM_NOT_FOUND"
+
+
+def test_dm_attached_to_template_and_kept_across_versions(client: TestClient, admin: dict[str, str]) -> None:
+    dm = _upload(client, admin)
+    v1 = _create(client, admin, dm_attachment_id=dm["attachment_id"])  # type: ignore[arg-type]
+    assert v1["dm"] == dm
+    assert client.get("/api/v1/templates", headers=admin).json()[0]["dm"] == dm
+
+    base = {"name": "邀請信", "subject": "{{company_name}} 合作邀請", "body_text": BODY}
+    # 沒帶 dm_attachment_id → 沿用
+    v2 = client.put(f"/api/v1/templates/{v1['template_id']}", json=base, headers=admin).json()
+    assert v2["version"] == 2 and v2["dm"] == dm
+    # 換一份 DM → 新版本用新的，舊版本不變
+    dm2 = _upload(client, admin, name="新型錄.pdf")
+    v3 = client.put(
+        f"/api/v1/templates/{v2['template_id']}", json={**base, "dm_attachment_id": dm2["attachment_id"]}, headers=admin
+    ).json()
+    assert v3["dm"]["file_name"] == "新型錄.pdf"
+    assert client.get(f"/api/v1/templates/{v2['template_id']}", headers=admin).json()["dm"] == dm
+    # 帶 null → 拿掉
+    v4 = client.put(f"/api/v1/templates/{v3['template_id']}", json={**base, "dm_attachment_id": None}, headers=admin)
+    assert v4.json()["dm"] is None
+
+
+def test_dm_unknown_attachment_rejected(client: TestClient, admin: dict[str, str]) -> None:
+    body = {"name": "x", "subject": "x", "body_text": BODY, "dm_attachment_id": 999999}
+    res = client.post("/api/v1/templates", json=body, headers=admin)
+    assert res.status_code == 404 and res.json()["error"]["code"] == "DM_NOT_FOUND"

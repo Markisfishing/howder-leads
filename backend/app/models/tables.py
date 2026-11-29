@@ -239,6 +239,20 @@ class Job(Base):
 
 
 # ---------- 郵件（M2）----------
+class MailAttachment(Base):
+    """公司 DM（PDF，migration 0018）。上傳後不修改；換 DM 就新增一筆，模板存成新版本指向它。"""
+
+    __tablename__ = "mail_attachment"
+    attachment_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    file_name: Mapped[str] = mapped_column(Text)
+    content_type: Mapped[str] = mapped_column(Text)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(Text)
+    data: Mapped[bytes] = mapped_column(BYTEA, deferred=True)  # 列表時不載入檔案內容
+    uploaded_by: Mapped[int | None] = mapped_column(ForeignKey("app_user.user_id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class EmailTemplate(Base):
     """郵件模板。修改時新增一列（version + 1），同一個 family_id 只有一個啟用中的版本（migration 0005）。"""
 
@@ -254,6 +268,7 @@ class EmailTemplate(Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("app_user.user_id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    dm_attachment_id: Mapped[int | None] = mapped_column(ForeignKey("mail_attachment.attachment_id"))
 
 
 class Campaign(Base):

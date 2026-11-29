@@ -158,6 +158,20 @@ CREATE TABLE contact (
 );
 
 -- ---------- 郵件 ----------
+CREATE TABLE mail_attachment (                      -- 0018：公司 DM（PDF），上傳後不修改；模板版本指向它
+    attachment_id BIGSERIAL PRIMARY KEY,
+    file_name     TEXT NOT NULL,
+    content_type  TEXT NOT NULL
+                  CONSTRAINT ck_mail_attachment_type CHECK (content_type = 'application/pdf'),
+    size_bytes    INT NOT NULL
+                  CONSTRAINT ck_mail_attachment_size CHECK (size_bytes > 0 AND size_bytes <= 3145728),  -- Graph 附件上限 3 MB
+    sha256        TEXT NOT NULL,
+    data          BYTEA NOT NULL,
+    uploaded_by   BIGINT REFERENCES app_user(user_id),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT ck_mail_attachment_data_size CHECK (octet_length(data) = size_bytes)
+);
+
 CREATE TABLE email_template (
     template_id   BIGSERIAL PRIMARY KEY,
     name          TEXT NOT NULL,
@@ -169,7 +183,8 @@ CREATE TABLE email_template (
     created_by    BIGINT REFERENCES app_user(user_id),
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     family_id     BIGINT REFERENCES email_template(template_id),  -- 0005：同一份模板的各版本共用
-    body_text     TEXT NOT NULL                      -- 0005：業務編輯的純文字，body_html 由它轉出
+    body_text     TEXT NOT NULL,                     -- 0005：業務編輯的純文字，body_html 由它轉出
+    dm_attachment_id BIGINT REFERENCES mail_attachment(attachment_id)  -- 0018：寄信時附上的公司 DM（可不附）
 );
 CREATE UNIQUE INDEX uq_template_active_version ON email_template(family_id) WHERE is_active;  -- 0005
 CREATE UNIQUE INDEX uq_template_family_version ON email_template(family_id, version);        -- 0005
