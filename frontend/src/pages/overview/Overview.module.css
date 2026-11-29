@@ -75,7 +75,7 @@
   .filterControls { width: 100%; justify-content: flex-start; }
 }
 
-/* 漏斗與待辦並排要看「內容區」寬度（扣掉左側導覽 232px），所以 1024px 剛出現導覽時先不並排 */
-@media (min-width: 1200px) {
+/* 漏斗與待辦並排：1024px 起就並排，一般筆電才不用上下捲動 */
+@media (min-width: 1024px) {
   .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
 }
