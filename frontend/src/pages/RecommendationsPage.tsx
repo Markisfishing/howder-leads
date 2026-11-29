@@ -194,8 +194,8 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
 
       {view === "review" ? <>
         <div className={styles.reviewProgress}>
-          <span>今日進度</span>
-          <strong>{kpis ? `${Math.max(0, (data?.total ?? kpis.pending_review) - reviewRows.length)} / ${data?.total ?? kpis.pending_review}` : "…"}</strong>
+          <span>尚待審核</span>
+          <strong>{data || kpis ? `${data?.total ?? kpis?.pending_review} 家` : "…"}</strong>
         </div>
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <ReviewWorkspace key={reviewRows[activeReviewIndex]?.company_id ?? "empty"} rows={reviewRows} currentIndex={activeReviewIndex} onIndexChange={setReviewIndex} onApprove={approveCompany} onReject={openReject} onSnooze={snoozeCompany} onOpenDetails={(company) => openCompany(company.company_id)} snoozedCount={snoozedIds.size} busy={review.isPending} />}
       </> : <>
