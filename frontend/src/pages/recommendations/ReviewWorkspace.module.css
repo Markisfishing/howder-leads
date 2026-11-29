@@ -6,8 +6,11 @@
   background: var(--color-surface-muted);
   border-radius: var(--radius);
   padding: var(--space-3);
+  /* 手機：兩個佇列並排成一列，不佔掉公司卡片的位置 */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
 }
-.queueHead { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-2) var(--space-2); }
+.queueHead { display: none; align-items: center; justify-content: space-between; padding: 0 var(--space-2) var(--space-2); }
 .queueTitle { font-weight: var(--font-weight-bold); }
 .queueItem {
   display: flex;
@@ -62,7 +65,8 @@
 
 @media (min-width: 768px) {
   .workspace { grid-template-columns: 12rem minmax(0, 1fr); align-items: start; }
-  .queue { position: sticky; top: var(--space-4); }
+  .queue { position: sticky; top: var(--space-4); grid-auto-flow: row; grid-auto-columns: auto; }
+  .queueHead { display: flex; }
   .card { padding: var(--space-5); }
   .evidenceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
