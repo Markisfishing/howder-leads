@@ -167,6 +167,28 @@ def test_m4_08e_company_detail_shows_summary_and_refresh_requeues(world: World) 
     assert world.db.scalars(select(Job).where(Job.kind == "fetch_site", Job.status == "queued")).all()
 
 
+def test_m4_08e_refresh_jumps_ahead_of_bulk_queue(world: World) -> None:  # noqa: F811
+    """匯入後會一次排上千家；業務按「立刻抓取」的那家要排到最前面，不用等整批做完。"""
+    from datetime import UTC, datetime
+
+    from app.services import jobs, site_service
+
+    a, b = world.ids["10000001"], world.ids["10000002"]
+    # b 先被批次排進去，a 之後才（因為匯入）排進去，a 在 b 後面
+    site_service.enqueue(world.db, b)
+    site_service.enqueue(world.db, a)
+    world.db.commit()
+    _enqueue(world, a)  # 業務按「立刻抓取」：已在排隊，但要插到最前面
+    first = jobs.claim_next(world.db, "w", datetime.now(UTC))
+    assert first is not None and first.payload["company_id"] == a
+    mine = [
+        j
+        for j in world.db.scalars(select(Job).where(Job.kind == "fetch_site"))
+        if j.payload["company_id"] == a and j.status in ("queued", "running")
+    ]
+    assert len(mine) == 1  # 已在排隊的那筆改成最前面，沒有重複排
+
+
 def test_m4_08e_refresh_requires_website_and_respects_lock(world: World) -> None:  # noqa: F811
     a, b = world.ids["10000001"], world.ids["10000002"]
     world.client.post(f"/api/v1/companies/{a}/claim", headers=world.sales2)

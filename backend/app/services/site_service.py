@@ -6,7 +6,7 @@
 """
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from sqlalchemy import select
@@ -39,9 +39,15 @@ def build_fetcher(settings: Settings) -> SiteFetcher:
 
 
 # ---------- 排工作 ----------
+FRONT = datetime(2000, 1, 1, tzinfo=UTC)  # 手動插隊用：比任何批次排的 run_after 都早
+
+
+def _active_jobs(db: Session) -> list[Job]:
+    return list(db.scalars(select(Job).where(Job.kind == KIND, Job.status.in_(("queued", "running")))))
+
+
 def _queued(db: Session, company_id: int) -> bool:
-    jobs_q = db.scalars(select(Job).where(Job.kind == KIND, Job.status.in_(("queued", "running"))))
-    return any(j.payload.get("company_id") == company_id for j in jobs_q)
+    return any(j.payload.get("company_id") == company_id for j in _active_jobs(db))
 
 
 def enqueue(db: Session, company_id: int, user_id: int | None = None) -> Job | None:
@@ -49,6 +55,21 @@ def enqueue(db: Session, company_id: int, user_id: int | None = None) -> Job | N
     if _queued(db, company_id):
         return None
     return jobs.enqueue(db, KIND, {"company_id": company_id}, created_by=user_id, max_attempts=2)
+
+
+def enqueue_now(db: Session, company_id: int, user_id: int | None = None) -> Job | None:
+    """業務手動「立刻抓取」：排在整個佇列最前面（不 commit）。
+
+    匯入後會一次排上千家，worker 依 run_after 先進先出；手動按的不該等整批做完。
+    已經在排隊的那一筆改成最早，沒有才新排；已經在抓（running）就不動。
+    """
+    queued = [j for j in _active_jobs(db) if j.payload.get("company_id") == company_id]
+    if any(j.status == "running" for j in queued):
+        return None
+    if queued:
+        queued[0].run_after = FRONT
+        return queued[0]
+    return jobs.enqueue(db, KIND, {"company_id": company_id}, created_by=user_id, max_attempts=2, run_after=FRONT)
 
 
 def get_summary(db: Session, company_id: int) -> CompanySiteSummary | None:

@@ -447,7 +447,7 @@ def refresh_site_summary(
         raise DomainError("SITE_NO_URL", "這家公司沒有官網，沒辦法抓取", 422)
     site_service.invalidate(db, company_id)
     db.flush()
-    site_service.enqueue(db, company_id, user.user_id)
+    site_service.enqueue_now(db, company_id, user.user_id)  # 手動按的，排到最前面
     db.commit()
     return _detail(db, company_id)
 
