@@ -594,9 +594,9 @@ def commit_batch(db: Session, batch: ImportBatch, user: AppUser | None) -> Impor
             )
         )
         db.flush()
-        # M4-08c：只替 A/B/C 級排官網摘要（D 級幾乎都不是潛在客戶，排了只會擠掉要審核的公司）；
-        # D 級之後被通過或業務手動抓取時才會排
-        if r["priority"] in ("A", "B", "C"):
+        # E：只替已通過，或正在審核佇列（pending_review 的 A/B/C）排官網摘要；
+        # D 級之後被通過或業務手動抓取時才會排，已排除的公司不因重新匯入再次佔用佇列。
+        if company.status == "approved" or (company.status == "pending_review" and r["priority"] in ("A", "B", "C")):
             site_service.schedule_if_needed(db, company, user.user_id if user else None)
 
     contacts_created = _write_contacts(db, batch)
