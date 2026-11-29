@@ -99,13 +99,12 @@ class Variable(BaseModel):
 @router.get("/templates", response_model=list[TemplateOut])
 def list_templates(_: AppUser = Depends(current_user), db: Session = Depends(get_db)) -> list[TemplateOut]:
     templates = svc.list_active(db)
-    usage = dict(
-        db.execute(
-            select(Campaign.template_id, func.count())
-            .where(Campaign.template_id.is_not(None))
-            .group_by(Campaign.template_id)
-        ).all()
-    )
+    rows = db.execute(
+        select(Campaign.template_id, func.count())
+        .where(Campaign.template_id.is_not(None))
+        .group_by(Campaign.template_id)
+    ).all()
+    usage = {tid: int(n) for tid, n in rows if tid is not None}
     return TemplateOut.many(db, templates, usage)
 
 
