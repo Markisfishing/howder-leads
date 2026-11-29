@@ -46,7 +46,6 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
   const filterKey = toSearchParams(effectiveFilters).toString();
   const openId = Number(params.get("company")) || null;
 
-  const { data, isLoading, isFetching, error, refetch } = useCompanies(effectiveFilters);
   const { data: dimensions } = useDimensions();
   const { data: kpis } = useKpis();
   const review = useReview();
@@ -57,6 +56,8 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
   const setSelected = (ids: Set<number>) => setSelection({ key: filterKey, ids });
   const [reviewIndex, setReviewIndex] = useState(0);
   const [snoozedIds, setSnoozedIds] = useState<Set<number>>(new Set());
+  const snoozedList = useMemo(() => (view === "review" ? [...snoozedIds].sort((x, y) => x - y) : []), [view, snoozedIds]);
+  const { data, isLoading, isFetching, error, refetch } = useCompanies(effectiveFilters, snoozedList);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectIds, setRejectIds] = useState<number[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -203,6 +204,7 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
           <CompanyList rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={openCompany} columns={columns} />
           <nav className={styles.pager} aria-label="分頁"><span className={styles.pagerInfo}>共 {data?.total ?? 0} 家，第 {filters.page} / {totalPages} 頁{isFetching && "（更新中…）"}</span><span className={styles.pagerButtons}><Button size="sm" disabled={filters.page <= 1} onClick={() => onFilterChange({ page: filters.page - 1 })}>上一頁</Button><Button size="sm" disabled={filters.page >= totalPages} onClick={() => onFilterChange({ page: filters.page + 1 })}>下一頁</Button></span></nav>
         </>}
+        {selected.size > 0 && <div className={styles.bulkSpacer} aria-hidden="true" />}
         {selected.size > 0 && <div className={styles.bulkbar} role="region" aria-label="批次操作"><span className={styles.bulkCount}>已選 {selected.size} 家</span><InlineError error={review.error ?? tracking.error} /><span className={styles.bulkActions}><Button onClick={() => setSelected(new Set())}>取消選取</Button><Button busy={tracking.isPending} onClick={trackSelected}>加入追蹤</Button><Button variant="danger" onClick={() => { setRejectIds([...selected]); setRejectOpen(true); }}>排除…</Button><Button variant="primary" busy={review.isPending} onClick={approveSelected}>通過</Button></span></div>}
       </>}
 

@@ -122,6 +122,7 @@ class ListFilters:
     product_type: str | None = None
     tag: tuple[str, ...] = ()
     min_stars: float | None = None
+    exclude_ids: tuple[int, ...] = ()  # 審核模式「稍後」的公司，先不要出現在佇列裡
 
 
 def has_filters(f: ListFilters) -> bool:
@@ -141,6 +142,7 @@ def has_filters(f: ListFilters) -> bool:
             f.product_type,
             f.tag,
             f.min_stars is not None,
+            f.exclude_ids,
         )
     )
 
@@ -167,6 +169,8 @@ def apply_filters(stmt: Select[Any], user: AppUser, f: ListFilters) -> Select[An
         stmt = stmt.where(V.tags.overlap(list(f.tag)))  # 命中任一個標籤
     if f.min_stars is not None:
         stmt = stmt.where(V.fit_stars >= f.min_stars)
+    if f.exclude_ids:
+        stmt = stmt.where(V.company_id.not_in(f.exclude_ids))
     if stars:
         stmt = stmt.where(V.stars.in_(stars))
     if status:
@@ -203,6 +207,7 @@ def list_filters(
     product_type: str | None = Query(default=None, max_length=100),
     tag: list[str] = Query(default=[]),
     min_stars: float | None = Query(default=None, ge=0, le=5),
+    exclude_ids: list[int] = Query(default=[], max_length=1000),
 ) -> ListFilters:
     """推薦清單與匯出共用的篩選參數（F-REC-2、F-REC-7、F-REC-8）。"""
     return ListFilters(
@@ -219,6 +224,7 @@ def list_filters(
         product_type=product_type,
         tag=tuple(tag),
         min_stars=min_stars,
+        exclude_ids=tuple(exclude_ids),
     )
 
 

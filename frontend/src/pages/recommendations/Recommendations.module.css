@@ -124,6 +124,7 @@
   border-top: var(--border-width) solid var(--color-border);
   box-shadow: var(--shadow-card);
 }
+.bulkSpacer { height: calc(var(--space-6) * 3); } /* 批次列固定在底部，墊出空間避免擋住最後幾列 */
 .bulkCount { font-size: var(--text-sm); }
 .bulkActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 

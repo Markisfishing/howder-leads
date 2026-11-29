@@ -86,8 +86,6 @@
 
 @media (min-width: 1024px) {
   .page, .body { gap: var(--space-3); }
-  /* 外層 main 為批次列預留了底部空白，首頁沒有批次列，把它抵銷掉 */
-  .page { margin-bottom: calc(var(--space-6) * -3); }
   .sectionTitle { margin-bottom: var(--space-2); font-size: var(--text-base); }
   .kpis, .inventory { gap: var(--space-2); }
   .kpi { padding: var(--space-3); }

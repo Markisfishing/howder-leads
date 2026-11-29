@@ -7,7 +7,7 @@ import type { ListFilters } from "../lib/filters";
 
 export const keys = {
   me: ["me"] as const,
-  companies: (f: ListFilters) => ["companies", f] as const,
+  companies: (f: ListFilters, excludeIds: number[] = []) => ["companies", f, excludeIds] as const,
   company: (id: number) => ["company", id] as const,
   kpis: ["kpis"] as const,
   dimensions: ["dimensions"] as const,
@@ -28,8 +28,13 @@ export const keys = {
   overview: (q: object) => ["overview", q] as const,
 };
 
-export const useCompanies = (f: ListFilters) =>
-  useQuery({ queryKey: keys.companies(f), queryFn: () => ep.listCompanies(f), placeholderData: keepPreviousData });
+/** excludeIds：審核模式「稍後」的公司，由後端排除，佇列才會補上後面的待審公司 */
+export const useCompanies = (f: ListFilters, excludeIds: number[] = []) =>
+  useQuery({
+    queryKey: keys.companies(f, excludeIds),
+    queryFn: () => ep.listCompanies(f, excludeIds),
+    placeholderData: keepPreviousData,
+  });
 
 export const useCompany = (id: number | null) =>
   useQuery({ queryKey: keys.company(id ?? 0), queryFn: () => ep.getCompany(id!), enabled: id !== null });

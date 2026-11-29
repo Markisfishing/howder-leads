@@ -233,3 +233,11 @@ def test_m1_38_export_reviews_csv(
     text = res.content.decode("utf-8-sig")
     assert "排除原因" in text.splitlines()[0]
     assert "no_demand" in text and "10000004" in text
+
+
+def test_f_rec_1_exclude_ids_for_snoozed(client: TestClient, ids: dict[str, int], sales1: dict[str, str]) -> None:
+    """審核模式「稍後」的公司由後端排除，total 與清單都不含它們。"""
+    first = client.get("/api/v1/companies", headers=sales1).json()["items"][0]["company_id"]
+    body = client.get("/api/v1/companies", params={"exclude_ids": [first]}, headers=sales1).json()
+    assert body["total"] == 3
+    assert first not in [c["company_id"] for c in body["items"]]

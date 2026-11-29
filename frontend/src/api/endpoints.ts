@@ -61,8 +61,10 @@ export const exportColumns = (columns: string[]) =>
 export const downloadCompanies = (f: ListFilters, columns: string[]) =>
   apiBlob("/companies/export", { ...companyQuery(f), columns: exportColumns(columns) });
 
-export const listCompanies = (f: ListFilters) =>
-  api<CompanyPage>("/companies", { query: { ...companyQuery(f), page: f.page, page_size: f.pageSize } });
+export const listCompanies = (f: ListFilters, excludeIds: number[] = []) =>
+  api<CompanyPage>("/companies", {
+    query: { ...companyQuery(f), exclude_ids: excludeIds, page: f.page, page_size: f.pageSize },
+  });
 
 export const getCompany = (id: number) => api<CompanyDetail>(`/companies/${id}`);
 
