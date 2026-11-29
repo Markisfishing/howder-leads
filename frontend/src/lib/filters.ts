@@ -1,6 +1,9 @@
 // 推薦清單的篩選條件 ⇄ 網址參數（F-REC-2：篩選條件反映在網址上，方便分享）
 
-export type SortKey = "recommended" | "name" | "updated";
+export type SortKey = "recommended" | "name" | "updated" | "review";
+/** 國別分頁：台灣、國外、全部（all 不送給後端） */
+export type Region = "tw" | "foreign" | "all";
+const REGIONS: Region[] = ["tw", "foreign", "all"];
 
 export interface ListFilters {
   stars: number[];
@@ -17,6 +20,9 @@ export interface ListFilters {
   productType: string;
   tag: string | null;
   minStars: number | null;
+  region: Region | null;
+  priority: string[]; // 開發優先級 A–D
+  hasContact: boolean | null;
   sort: SortKey;
   page: number;
   pageSize: number;
@@ -39,12 +45,15 @@ export const DEFAULT_FILTERS: ListFilters = {
   productType: "",
   tag: null,
   minStars: null,
+  region: null,
+  priority: [],
+  hasContact: null,
   sort: "recommended",
   page: 1,
   pageSize: 25,
 };
 
-const SORTS: SortKey[] = ["recommended", "name", "updated"];
+const SORTS: SortKey[] = ["recommended", "name", "updated", "review"];
 
 function toBool(v: string | null): boolean | null {
   if (v === "true") return true;
@@ -81,6 +90,9 @@ export function parseFilters(params: URLSearchParams): ListFilters {
     productType: params.get("product") ?? "",
     tag: params.get("tag") || null,
     minStars: Number.isFinite(minStars) && minStars >= 0 && minStars <= 5 ? minStars : null,
+    region: REGIONS.includes(params.get("region") as Region) ? (params.get("region") as Region) : null,
+    priority: params.getAll("priority").map((p) => p.toUpperCase()).filter((p) => /^[A-D]$/.test(p)),
+    hasContact: toBool(params.get("contact")),
     sort: sort && SORTS.includes(sort) ? sort : "recommended",
     page: toPositiveInt(params.get("page"), 1),
     pageSize: Math.min(toPositiveInt(params.get("size"), DEFAULT_FILTERS.pageSize), 200),
@@ -102,6 +114,9 @@ export function toSearchParams(f: ListFilters): URLSearchParams {
   if (f.productType) p.set("product", f.productType);
   if (f.tag) p.set("tag", f.tag);
   if (f.minStars !== null) p.set("min_stars", String(f.minStars));
+  if (f.region) p.set("region", f.region);
+  f.priority.forEach((x) => p.append("priority", x));
+  if (f.hasContact !== null) p.set("contact", String(f.hasContact));
   if (f.sort !== "recommended") p.set("sort", f.sort);
   if (f.page !== 1) p.set("page", String(f.page));
   if (f.pageSize !== DEFAULT_FILTERS.pageSize) p.set("size", String(f.pageSize));

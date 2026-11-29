@@ -53,6 +53,9 @@ export const companyQuery = (f: ListFilters) => ({
   product_type: f.productType,
   tag: f.tag,
   min_stars: f.minStars,
+  priority: f.priority,
+  has_contact: f.hasContact,
+  region: f.region === "all" ? undefined : (f.region ?? undefined),
   sort: f.sort,
 });
 
@@ -65,6 +68,20 @@ export const downloadCompanies = (f: ListFilters, columns: string[]) =>
 export const listCompanies = (f: ListFilters, excludeIds: number[] = []) =>
   api<CompanyPage>("/companies", {
     query: { ...companyQuery(f), exclude_ids: excludeIds, page: f.page, page_size: f.pageSize },
+  });
+
+/** 業務「再領 N 家」：從名單池依審核順序領（只會領沒人負責的） */
+export const claimBatch = (f: ListFilters, count: number) =>
+  api<{ claimed: number; mine_pending: number }>("/companies/claim-batch", {
+    method: "POST",
+    query: { ...companyQuery(f), count },
+  });
+/** 主管把名單池平均分給勾選的業務 */
+export const assignBatch = (f: ListFilters, userIds: number[], count: number) =>
+  api<{ assigned: number; per_user: Record<string, number> }>("/companies/assign-batch", {
+    method: "POST",
+    query: companyQuery(f),
+    json: { user_ids: userIds, count },
   });
 
 export const getCompany = (id: number) => api<CompanyDetail>(`/companies/${id}`);

@@ -212,3 +212,12 @@
   .page[data-view="list"] > .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
   .page[data-view="list"] .listHead { position: sticky; top: 0; z-index: 1; }
 }
+
+/* 區塊：審核佇列的國別分頁與領取／分配 */
+.reviewTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.regionTabs { display: inline-flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius); background: var(--color-surface-muted); }
+.regionTab { padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius); background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; }
+.regionTab[aria-pressed="true"] { background: var(--color-surface); color: var(--color-accent-hover); font-weight: var(--font-weight-bold); }
+.assignUsers { display: grid; gap: var(--space-2); border: 0; padding: 0; margin: 0 0 var(--space-3); }
+.assignUser { display: flex; align-items: center; gap: var(--space-2); }
+.assignCount { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }

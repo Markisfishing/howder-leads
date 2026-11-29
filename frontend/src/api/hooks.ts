@@ -64,6 +64,12 @@ export const usePatchCompany = () =>
   useCompanyMutation(({ id, body }: { id: number; body: ep.CompanyPatch }) => ep.patchCompany(id, body));
 export const useCreateCompany = () => useCompanyMutation(ep.createCompany);
 export const useRefreshSiteSummary = () => useCompanyMutation(ep.refreshSiteSummary);
+export const useClaimBatch = () =>
+  useCompanyMutation(({ filters, count }: { filters: ListFilters; count: number }) => ep.claimBatch(filters, count));
+export const useAssignBatch = () =>
+  useCompanyMutation(({ filters, userIds, count }: { filters: ListFilters; userIds: number[]; count: number }) =>
+    ep.assignBatch(filters, userIds, count),
+  );
 export const useClaim = () => useCompanyMutation(ep.claimCompany);
 export const useRelease = () => useCompanyMutation(ep.releaseCompany);
 

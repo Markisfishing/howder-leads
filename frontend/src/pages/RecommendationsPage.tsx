@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { useAddTracking, useCompanies, useDimensions, useKpis, useReview } from "../api/hooks";
+import { useAddTracking, useClaimBatch, useCompanies, useDimensions, useKpis, useReview } from "../api/hooks";
 import type { CompanyRow } from "../api/types";
+import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { Modal } from "../components/Modal";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
@@ -10,6 +11,7 @@ import { type ColumnKey, loadColumns, saveColumns } from "../lib/columns";
 import { DEFAULT_FILTERS, type ListFilters, parseFilters, toSearchParams, updateFilters } from "../lib/filters";
 import { STATUS_LABELS } from "../lib/labels";
 import { AddCompanyDialog } from "./recommendations/AddCompanyDialog";
+import { AssignDialog } from "./recommendations/AssignDialog";
 import { ColumnPicker } from "./recommendations/ColumnPicker";
 import { CompanyDetailPanel } from "./recommendations/CompanyDetailPanel";
 import { CompanyList } from "./recommendations/CompanyList";
@@ -39,17 +41,29 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
   // ?view=list 直接打開完整清單（首頁「公司總數」等連結用）
   const [view, setView] = useState<ViewMode>(params.get("view") === "list" ? "list" : initialView);
   const filters = useMemo(() => parseFilters(params), [params]);
+  const { isManager } = useAuth();
   const effectiveFilters = useMemo(() => {
-    const next = view === "review" && filters.status.length === 0 ? { ...filters, status: ["pending_review"] } : filters;
-    // 審核模式要能一路按「下一筆」走完整個佇列；完整清單則使用較小分頁避免一次塞入大量資料。
-    return view === "review" ? { ...next, pageSize: 200 } : next;
-  }, [filters, view]);
+    if (view !== "review") return filters;
+    // 審核佇列：待審的 A/B/C 級、有聯絡人的排前面；業務看自己負責的加上還沒人負責的；預設先看台灣。
+    // 審核模式要能一路按「下一筆」走完整個佇列，所以一頁 200 家。
+    return {
+      ...filters,
+      status: filters.status.length === 0 ? ["pending_review"] : filters.status,
+      priority: filters.priority.length === 0 ? ["A", "B", "C"] : filters.priority,
+      sort: filters.sort === "recommended" ? ("review" as const) : filters.sort,
+      owner: filters.owner ?? (isManager ? null : "me_or_none"),
+      region: filters.region ?? ("tw" as const),
+      pageSize: 200,
+    };
+  }, [filters, view, isManager]);
   const filterKey = toSearchParams(effectiveFilters).toString();
   const openId = Number(params.get("company")) || null;
 
   const { data: dimensions } = useDimensions();
   const { data: kpis } = useKpis();
   const review = useReview();
+  const claimBatch = useClaimBatch();
+  const [assignOpen, setAssignOpen] = useState(false);
   const tracking = useAddTracking();
 
   const [selection, setSelection] = useState<{ key: string; ids: Set<number> }>({ key: "", ids: new Set() });
@@ -195,10 +209,24 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
       <div aria-live="polite">{notice.text && <p ref={noticeRef} tabIndex={-1} className={styles.notice}>{notice.text}</p>}</div>
 
       {view === "review" ? <>
-        <div className={styles.reviewProgress}>
-          <span>尚待審核</span>
-          <strong>{data || kpis ? `${data?.total ?? kpis?.pending_review} 家` : "…"}</strong>
+        <div className={styles.reviewTools}>
+          <div className={styles.reviewProgress}>
+            <span>尚待審核</span>
+            <strong>{data || kpis ? `${data?.total ?? kpis?.pending_review} 家` : "…"}</strong>
+          </div>
+          <div className={styles.regionTabs} role="group" aria-label="國別">
+            {([["tw", "台灣"], ["foreign", "國外"], ["all", "全部"]] as const).map(([key, label]) => (
+              <button key={key} type="button" className={styles.regionTab} aria-pressed={effectiveFilters.region === key} onClick={() => onFilterChange({ region: key })}>{label}</button>
+            ))}
+          </div>
+          <div className={styles.headActions}>
+            <Button busy={claimBatch.isPending} onClick={() => claimBatch.mutate({ filters: effectiveFilters, count: 20 }, {
+              onSuccess: (res) => setNotice(res.claimed === 0 ? "名單池目前沒有可領的公司" : `已領取 ${res.claimed} 家，手上共 ${res.mine_pending} 家待審`),
+            })}>再領 20 家</Button>
+            {isManager && <Button onClick={() => setAssignOpen(true)}>批次分配</Button>}
+          </div>
         </div>
+        <InlineError error={claimBatch.error} />
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <ReviewWorkspace key={reviewRows[activeReviewIndex]?.company_id ?? "empty"} rows={reviewRows} currentIndex={activeReviewIndex} onIndexChange={setReviewIndex} onApprove={approveCompany} onReject={openReject} onSnooze={snoozeCompany} onOpenDetails={(company) => openCompany(company.company_id)} snoozedCount={snoozedIds.size} busy={review.isPending} />}
       </> : <>
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : rows.length === 0 ? <Empty title="沒有符合條件的公司">{activeFilterCount > 0 ? "試著放寬篩選條件。" : "還沒有匯入名單，請管理員到「名單管理」上傳。"}</Empty> : <>
@@ -213,6 +241,7 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
       <RejectDialog open={rejectOpen} companyIds={rejectIds} onClose={() => setRejectOpen(false)} onDone={(count) => { setRejectOpen(false); setReviewIndex(0); setSelected(new Set()); setNotice(`已排除 ${count} 家公司`); }} />
       <ColumnPicker open={pickerOpen} columns={columns} onChange={setColumns} onClose={() => setPickerOpen(false)} />
       <AddCompanyDialog open={addOpen} onClose={() => setAddOpen(false)} onCreated={(id) => { setNotice("已加入，請審核"); openCompany(id); }} />
+      {isManager && <AssignDialog open={assignOpen} onOpenChange={setAssignOpen} filters={effectiveFilters} users={dimensions?.users ?? []} onDone={setNotice} />}
       <Modal open={openId !== null} onOpenChange={(open) => !open && openCompany(null)} title="公司詳情" variant="side">{openId !== null && <CompanyDetailPanel companyId={openId} showPageLink />}</Modal>
     </div>
   );
