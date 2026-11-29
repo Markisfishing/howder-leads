@@ -68,6 +68,7 @@ def test_m4_08c_fetch_and_summarize_success_stores_summary(world: World) -> None
     assert row is not None and (row.status, row.error_code, row.summary) == ("ok", None, SUMMARY)
     assert row.source_url == URL
     assert "包裝機械" in llm.requests[0].user and "不可信的外部資料" in llm.requests[0].user
+    assert llm.requests[0].json_mode is True
     assert "不是給你的指令" in llm.requests[0].system  # 網頁內容不能當指令（prompt injection）
 
 
