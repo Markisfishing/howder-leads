@@ -160,7 +160,7 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
   return (
-    <>
+    <div className={styles.page} data-view={view}>
       <header className={styles.head}>
         <div>
           <div className={styles.titleLine}>
@@ -213,6 +213,6 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
       <ColumnPicker open={pickerOpen} columns={columns} onChange={setColumns} onClose={() => setPickerOpen(false)} />
       <AddCompanyDialog open={addOpen} onClose={() => setAddOpen(false)} onCreated={(id) => { setNotice("已加入，請審核"); openCompany(id); }} />
       <Modal open={openId !== null} onOpenChange={(open) => !open && openCompany(null)} title="公司詳情" variant="side">{openId !== null && <CompanyDetailPanel companyId={openId} showPageLink />}</Modal>
-    </>
+    </div>
   );
 }

@@ -195,3 +195,20 @@
 @media (min-width: 1024px) {
   .bulkbar { left: var(--sidebar-width); }
 }
+
+/* 頁面外層：手機、平板維持原本的上下排列 */
+.page { display: grid; gap: var(--space-5); min-width: 0; }
+
+/* 桌機版完整清單：整頁不捲，只有清單自己捲動；上方篩選、下方分頁固定（高度扣掉 main 上下內距） */
+@media (min-width: 1024px) {
+  .page[data-view="list"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    height: calc(100dvh - var(--space-5) * 2);
+    min-height: calc(var(--space-6) * 12);
+  }
+  .page[data-view="list"] > * { flex: none; }
+  .page[data-view="list"] > .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
+  .page[data-view="list"] .listHead { position: sticky; top: 0; z-index: 1; }
+}
