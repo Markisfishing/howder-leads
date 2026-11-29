@@ -1,4 +1,4 @@
-/* 案件工作佇列與獨立詳情頁：所有內容跟著瀏覽器頁面捲動，不建立清單內部捲軸。 */
+/* 案件工作佇列與獨立詳情頁：手機、平板跟著瀏覽器頁面捲動；桌機版（≥1024px）整頁不捲，清單與時間軸自己捲動（檔尾）。 */
 .queuePage, .detailPage { display: grid; gap: var(--space-5); min-width: 0; }
 .headRow, .detailTitleRow, .listHeader, .filterDrawerHead, .sectionHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .headActions, .actions, .tags, .queueTabs, .toolbar, .pagination, .modalActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -96,4 +96,26 @@
   .caseRow > :nth-child(3) { grid-column: 2; grid-row: 2; justify-self: end; }
   .caseRow > :nth-child(4) { grid-column: 1; grid-row: 3; }
   .caseRow > :nth-child(5) { grid-column: 2; grid-row: 3; justify-self: end; }
+}
+
+/* 桌機版案件清單：整頁不捲，只有案件表格自己捲動；表頭固定、分頁固定在卡片底部 */
+@media (min-width: 1024px) {
+  .queuePage { display: flex; flex-direction: column; gap: var(--space-3); height: calc(100dvh - var(--space-5) * 2); min-height: calc(var(--space-6) * 12); }
+  .queuePage > * { flex: none; }
+  .queuePage > .listCard { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--space-2); }
+  .listCard > * { flex: none; }
+  .listCard > .caseTable { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .listCard .caseHeader { position: sticky; top: 0; z-index: 1; }
+  .listCard .pagination { margin-top: 0; }
+}
+
+/* 桌機版案件詳情：整頁不捲，往來紀錄（時間軸）自己捲動；右側案件資訊固定 */
+@media (min-width: 1024px) {
+  .detailPage { display: flex; flex-direction: column; gap: var(--space-3); height: calc(100dvh - var(--space-5) * 2); min-height: calc(var(--space-6) * 12); }
+  .detailPage > * { flex: none; }
+  .detailPage > .detailLayout { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  .detailLayout > section { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; }
+  .detailLayout > section > * { flex: none; }
+  .detailLayout > section > .timeline { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
+  .detailLayout > .infoCard { position: static; align-self: start; max-height: 100%; overflow-y: auto; }
 }

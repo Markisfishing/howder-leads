@@ -135,7 +135,7 @@ function CasesQueuePage() {
         </div>
       </section>}
 
-      <section className={styles.card} aria-labelledby="case-list-title">
+      <section className={`${styles.card} ${c.listCard}`} aria-labelledby="case-list-title">
         <div className={c.listHeader}><div><h2 id="case-list-title" className={styles.cardTitle}>{queueLabel(effectiveQueue, isManager)}</h2><p className={styles.meta}>共 {total} 件</p></div><span className={c.pageSummary}>{total === 0 ? "顯示 0 件" : `顯示 ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} / ${total}`}</span></div>
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : !data || data.items.length === 0 ? <Empty title="目前沒有需要處理的案件">可以切換其他工作佇列，或調整搜尋與進階篩選。</Empty> : (
           <div className={c.caseTable} role="table" aria-label="案件列表">
