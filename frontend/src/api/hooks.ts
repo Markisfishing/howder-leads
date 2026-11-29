@@ -39,6 +39,15 @@ export const useCompanies = (f: ListFilters, excludeIds: number[] = []) =>
 export const useCompany = (id: number | null) =>
   useQuery({ queryKey: keys.company(id ?? 0), queryFn: () => ep.getCompany(id!), enabled: id !== null });
 
+/** 官網摘要排進佇列後，每 5 秒重新讀公司，最多 3 分鐘；和詳情共用同一份快取，摘要出來畫面會自動更新。 */
+export const useCompanyWatch = (id: number, startedAt: number | null) =>
+  useQuery({
+    queryKey: keys.company(id),
+    queryFn: () => ep.getCompany(id),
+    enabled: startedAt !== null,
+    refetchInterval: () => (startedAt !== null && Date.now() - startedAt < 3 * 60 * 1000 ? 5000 : false),
+  });
+
 export const useKpis = () => useQuery({ queryKey: keys.kpis, queryFn: ep.getKpis });
 
 export const useDimensions = () =>

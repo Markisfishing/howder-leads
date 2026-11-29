@@ -1,4 +1,6 @@
-import { useRefreshSiteSummary } from "../../api/hooks";
+import { useState } from "react";
+
+import { useCompanyWatch, useRefreshSiteSummary } from "../../api/hooks";
 import type { CompanyDetail } from "../../api/types";
 import { Button } from "../../components/Button";
 import { InlineError } from "../../components/StateView";
@@ -18,6 +20,10 @@ export function SiteSummarySection({ company: c, canAct }: Props) {
   const refresh = useRefreshSiteSummary();
   const s = c.site_summary;
   const hasSite = !!c.website_url;
+  // 按下「抓取」成功後開始等；摘要出現（或失敗結果出現）就停。等的時候定時重新讀，不用業務自己刷新頁面
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const waiting = startedAt !== null && !s;
+  useCompanyWatch(c.company_id, waiting ? startedAt : null);
 
   return (
     <section className={styles.rowSection} aria-labelledby="site-summary-title">
@@ -27,16 +33,20 @@ export function SiteSummarySection({ company: c, canAct }: Props) {
         </h3>
         <Button
           size="sm"
-          disabled={!canAct || !hasSite}
+          disabled={!canAct || !hasSite || waiting}
           busy={refresh.isPending}
-          onClick={() => refresh.mutate(c.company_id)}
+          onClick={() => refresh.mutate(c.company_id, { onSuccess: () => setStartedAt(Date.now()) })}
         >
-          {s ? "重新抓取" : "立刻抓取"}
+          {waiting ? "處理中…" : s ? "重新抓取" : "立刻抓取"}
         </Button>
       </div>
 
       {!hasSite ? (
         <p className={styles.hint}>沒有官網，無法產生摘要</p>
+      ) : waiting ? (
+        <p className={styles.hint} role="status">
+          已排到最前面，通常 1～2 分鐘內完成；完成後這裡會自動更新。
+        </p>
       ) : s === null || s === undefined ? (
         <p className={styles.hint}>還在排隊抓取，也可以按「立刻抓取」</p>
       ) : s.status === "ok" ? (

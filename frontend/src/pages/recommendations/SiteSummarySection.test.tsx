@@ -78,4 +78,48 @@ describe("M4-08e 官網摘要區塊", () => {
     mount(company({}), false);
     expect(screen.getByRole("button", { name: "立刻抓取" })).toBeDisabled();
   });
+
+  it("test_m4_08e_refresh_shows_queued_hint：按下去後顯示「已排到最前面」，按鈕變成處理中", async () => {
+    mount(company({}));
+    fireEvent.click(screen.getByRole("button", { name: "立刻抓取" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("已排到最前面");
+    expect(screen.getByRole("button", { name: "處理中…" })).toBeDisabled();
+  });
+
+  it("test_m4_08e_refresh_polls_until_summary_arrives：排進去後每幾秒重新讀公司，摘要出來就顯示", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const done = company({
+      site_summary: { status: "ok", summary: "做好的摘要。", error_code: null, source_url: null, fetched_at: "2026-11-18T02:00:00Z" },
+    });
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") return Response.json(company({}), { status: 202 });
+        calls += 1;
+        return Response.json(done);
+      }),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function Host() {
+      const data = qc.getQueryData<CompanyDetail>(["company", 3]) ?? company({});
+      return <SiteSummarySection company={data} canAct />;
+    }
+    const { rerender } = render(
+      <QueryClientProvider client={qc}>
+        <Host />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "立刻抓取" }));
+    await screen.findByText(/已排到最前面/);
+    await vi.advanceTimersByTimeAsync(6000);
+    await waitFor(() => expect(calls).toBeGreaterThan(0));
+    rerender(
+      <QueryClientProvider client={qc}>
+        <Host />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("做好的摘要。")).toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });
