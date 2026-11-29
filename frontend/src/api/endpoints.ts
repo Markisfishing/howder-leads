@@ -19,6 +19,7 @@ import type {
   DraftPage,
   GenMode,
   EmailTemplate,
+  TemplateDm,
   ImportBatch,
   ImportBatchDetail,
   Kpis,
@@ -163,6 +164,8 @@ export interface TemplateBody {
   name: string;
   subject: string;
   body_text: string;
+  /** null = 不附 DM */
+  dm_attachment_id?: number | null;
 }
 export const listTemplates = () => api<EmailTemplate[]>("/templates");
 export const listTemplateVariables = () => api<TemplateVariable[]>("/templates/variables");
@@ -173,7 +176,14 @@ export const createTemplate = (body: TemplateBody) =>
 export const updateTemplate = (id: number, body: TemplateBody) =>
   api<EmailTemplate>(`/templates/${id}`, { method: "PUT", json: body });
 export const archiveTemplate = (id: number) => api<EmailTemplate>(`/templates/${id}/archive`, { method: "POST" });
-export const previewTemplate = (body: Omit<TemplateBody, "name">) =>
+/** 上傳公司 DM（PDF），拿到 attachment_id 後存進模板 */
+export const uploadTemplateDm = (file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return api<TemplateDm>("/templates/dm", { method: "POST", form });
+};
+export const downloadTemplateDm = (id: number) => apiBlob(`/templates/dm/${id}`);
+export const previewTemplate = (body: Omit<TemplateBody, "name" | "dm_attachment_id">) =>
   api<RenderedMail>("/templates/preview", { method: "POST", json: body });
 
 // ---------- 邀請信批次、草稿、寄出（M2-03～M2-07）----------

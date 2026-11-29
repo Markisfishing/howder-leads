@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.models import AppUser
 from app.services import send_service
-from app.services.mailer import MailSendError, OutgoingMail, SandboxMailer, SmtpMailer
+from app.services.mailer import MailFile, MailSendError, OutgoingMail, SandboxMailer, SmtpMailer
 from app.workers.runner import build_mailer
 
 Headers = Callable[[str], dict[str, str]]
@@ -183,3 +183,17 @@ def test_m2_24_shared_mailbox_needs_no_outlook_connection(
     assert res.status_code == 409 and res.json()["error"]["code"] == "MAIL_SHARED_MAILBOX"
     user = db.query(AppUser).filter_by(email="sales1@example.com").one()
     send_service.ensure_mail_ready(db, user, smtp_live)  # 沒有連結 Outlook 也可以寄
+
+
+def test_dm_smtp_attaches_pdf() -> None:
+    fake = FakeSmtp()
+    dm = MailFile(name="厚達 型錄.pdf", content_type="application/pdf", data=b"%PDF-1.4 dm")
+    _mailer(fake).send(OutgoingMail(**{**MAIL.__dict__, "attachments": (dm,)}))
+    msg = fake.sent[0]
+    html = msg.get_body(preferencelist=("html",))
+    assert html is not None and "<p>您好</p>" in html.get_content()  # 內文還在
+    parts = list(msg.iter_attachments())
+    assert len(parts) == 1
+    assert parts[0].get_content_type() == "application/pdf"
+    assert parts[0].get_filename() == "厚達 型錄.pdf"
+    assert parts[0].get_content() == b"%PDF-1.4 dm"

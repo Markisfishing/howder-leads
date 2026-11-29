@@ -31,10 +31,12 @@
 .item:hover { border-color: var(--color-accent); }
 .itemName { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: var(--font-weight-bold); }
 .progressText { font-size: var(--text-sm); color: var(--color-text-muted); }
-.campaignSummary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.campaignSummary { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-2); }
 .campaignSummary > div { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--color-surface-muted); }
 .campaignSummary span { color: var(--color-text-muted); font-size: var(--text-sm); }
 .campaignSummary strong { overflow-wrap: anywhere; }
+.campaignSummary .dmCell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.campaignSummary .dmName { color: inherit; font-size: inherit; }
 
 /* 區塊：建立批次的候選公司 */
 .filterRow { display: grid; grid-template-columns: 1fr; gap: var(--space-3); align-items: end; }

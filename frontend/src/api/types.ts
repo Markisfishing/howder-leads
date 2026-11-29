@@ -236,6 +236,14 @@ export interface EmailTemplate {
   body_text: string;
   created_at: string;
   usage_count?: number;
+  /** 寄信時附上的公司 DM（PDF）；沒選就是 null */
+  dm?: TemplateDm | null;
+}
+
+export interface TemplateDm {
+  attachment_id: number;
+  file_name: string;
+  size_bytes: number;
 }
 
 export interface TemplateVariable {
@@ -274,6 +282,8 @@ export interface Campaign {
   template_id: number | null;
   template_name: string | null;
   template_version: number | null;
+  /** 這批信會附上的公司 DM；不附是 null */
+  dm?: TemplateDm | null;
   owner_id: number;
   owner_name: string | null;
   scheduled_at: string | null;

@@ -31,6 +31,12 @@ _VAR_RE = re.compile(r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}")
 SUBJECT_MAX = 200
 BODY_MAX = 20000
 
+# 公司 DM（migration 0018）：只收 PDF；3 MB 是 Microsoft Graph 單次上傳附件的上限
+DM_CONTENT_TYPE = "application/pdf"
+DM_MAX_BYTES = 3 * 1024 * 1024
+DM_NAME_MAX = 120
+_UNSAFE_NAME_RE = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*]')
+
 
 def variables_in(text: str) -> list[str]:
     return [m.group(1) for m in _VAR_RE.finditer(text)]
@@ -100,6 +106,25 @@ def render(subject: str, body_text: str, values: Mapping[str, str | None]) -> tu
     out_subject = " ".join(_substitute(subject, values, drop_empty_lines=False).split())
     out_body = ensure_unsubscribe(_substitute(body_text, values, drop_empty_lines=True))
     return out_subject, out_body
+
+
+def validate_dm(file_name: str, data: bytes) -> str:
+    """檢查上傳的 DM：要是 PDF、不能空、不能超過 3 MB。回傳整理過的檔名（客戶收到的附件名稱）。
+
+    用檔案開頭的 %PDF- 判斷，不相信瀏覽器給的副檔名或 Content-Type。
+    """
+    if not data:
+        raise DomainError("DM_EMPTY", "DM 檔案是空的", 422)
+    if len(data) > DM_MAX_BYTES:
+        raise DomainError("DM_TOO_LARGE", f"DM 不能超過 {DM_MAX_BYTES // (1024 * 1024)} MB", 422)
+    if not data.startswith(b"%PDF-"):
+        raise DomainError("DM_NOT_PDF", "DM 只能上傳 PDF 檔", 422)
+    # 只留檔名本身（去掉路徑），拿掉郵件程式或檔案系統不接受的字元
+    name = re.split(r"[\\/]", file_name or "")[-1]
+    name = " ".join(_UNSAFE_NAME_RE.sub("", name).split())
+    stem = name[:-4] if name.lower().endswith(".pdf") else name
+    stem = stem.strip(" .")[: DM_NAME_MAX - 4] or "厚達電子DM"
+    return stem + ".pdf"
 
 
 def text_to_html(body_text: str) -> str:

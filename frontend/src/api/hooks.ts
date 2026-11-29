@@ -126,6 +126,7 @@ export function useTemplateActions() {
       onSuccess: refresh,
     }),
     archive: useMutation({ mutationFn: ep.archiveTemplate, onSuccess: refresh }),
+    uploadDm: useMutation({ mutationFn: ep.uploadTemplateDm }),
   };
 }
 

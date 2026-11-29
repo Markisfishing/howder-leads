@@ -36,6 +36,7 @@ _DATA_TABLES = [
     "email_draft",
     "campaign",
     "email_template",
+    "mail_attachment",
     "contact",
     "review",
     "classification",

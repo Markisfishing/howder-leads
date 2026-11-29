@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import current_user
 from app.api.v1.companies import ListFilters, apply_filters, has_filters, list_filters
+from app.api.v1.templates import DmOut
 from app.config import Settings, get_settings
 from app.db import get_db
 from app.domain.send_guard import reason_labels
 from app.models import AppUser, Campaign, Company, Contact, EmailDraft, EmailTemplate, v_recommendation
-from app.services import campaign_service, draft_service, send_service
+from app.services import campaign_service, draft_service, send_service, template_service
 
 router = APIRouter()
 
@@ -44,6 +45,8 @@ class CampaignOut(BaseModel):
     template_id: int | None
     template_name: str | None
     template_version: int | None
+    # 這個批次寄信時會附上的公司 DM（跟著批次所用的模板版本）；不附是 null
+    dm: DmOut | None = None
     owner_id: int
     owner_name: str | None
     scheduled_at: datetime | None
@@ -162,12 +165,14 @@ def _campaign_out(db: Session, campaigns: list[Campaign]) -> list[CampaignOut]:
             )
         )
     }
+    dms = template_service.dms_for(db, templates.values())
     names = dict(db.execute(select(AppUser.user_id, AppUser.display_name)).all())
     out = []
     for c in campaigns:
         k = counts.get(c.campaign_id, {})
         n_sched = sched_count.get(c.campaign_id, 0)
         t = templates.get(c.template_id) if c.template_id else None
+        dm = dms.get(t.dm_attachment_id) if t and t.dm_attachment_id else None
         out.append(
             CampaignOut(
                 campaign_id=c.campaign_id,
@@ -177,6 +182,7 @@ def _campaign_out(db: Session, campaigns: list[Campaign]) -> list[CampaignOut]:
                 template_id=c.template_id,
                 template_name=t.name if t else None,
                 template_version=t.version if t else None,
+                dm=DmOut.of(dm) if dm else None,
                 owner_id=c.owner_id,
                 owner_name=names.get(c.owner_id),
                 scheduled_at=c.scheduled_at,

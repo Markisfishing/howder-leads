@@ -119,6 +119,7 @@ imported → pending_review ─┬─► approved → drafted → draft_approved
 | F-MAIL-5 | 只有核准的才寄 | API 拒絕寄送任何不是 `approved` 狀態的草稿 |
 | F-MAIL-6 | 寄送 | 透過 Microsoft Graph `sendMail` 從業務本人的信箱寄出；支援排程；每人每天上限 N 封（預設 50 封，可以設定）。只在台灣時間 `SEND_DAY_START_HOUR`（預設 9 點）到 `SEND_DAY_END_HOUR`（預設 18 點）之間寄；超過下班時間的排到隔天開始時間 |
 | F-MAIL-7 | 防呆 | 已退訂、`do_not_contact`、被其他業務鎖定、或 14 天內已經寄過的對象，產生草稿時就自動排除，並告訴業務原因 |
+| F-MAIL-9 | 公司 DM 附件 | 管理員可替每份模板上傳一份 PDF DM（3 MB 以內，用檔頭確認是 PDF），也可以不附；換 DM 會存成模板新版本。寄出時附上批次所用模板版本的 DM，Graph 與 SMTP 都支援 |
 | F-MAIL-8 | 記錄改稿幅度 | 核准時計算 `edit_ratio`，也就是業務改了 AI 原稿的比例 |
 
 ### 4.4 案件追蹤與催辦（第一版人工回填，ADR 0004）
@@ -265,6 +266,8 @@ backend/app/
 | POST/PUT | `/templates`、`/templates/{id}` | 新增模板；修改會新增一個版本（admin） |
 | POST | `/templates/{id}/archive`、`/templates/preview` | 停用模板、用假資料預覽（admin） |
 | GET | `/templates/{id}/versions` | 同一份模板的所有版本（admin） |
+| POST | `/templates/dm` | 上傳公司 DM（PDF，multipart；admin），回傳 `attachment_id`，存模板時帶 `dm_attachment_id`（`null` = 不附；修改時不帶 = 沿用） |
+| GET | `/templates/dm/{id}` | 看 DM 內容（全部角色可讀） |
 | GET | `/campaigns`、`/campaigns/{id}` | 我的批次（主管看全部），含各狀態草稿數 |
 | GET | `/campaigns/candidates` | 可以選進批次的「已通過」公司、聯絡人、不能寄的原因；沿用推薦清單的篩選參數（`q` 公司名稱／統編、`industry_id`、`stars`、`min_stars`…），只縮小範圍（M3-16） |
 | POST | `/campaigns` | 建立 campaign，並開始產生草稿（回傳 `job_id` 與被防呆排除的公司） |
@@ -328,7 +331,7 @@ PostgreSQL 16，完整的 DDL 在 [`backend/db/schema.sql`](../backend/db/schema
 | 回饋 | `review` | 業務審核（排除一定要有原因）；原本盲標用的 `gold_label` 表已在 0016 移除 |
 | 聯絡 | `contact` | 聯絡人、來源（website／business_card／referral／exhibition／manual）和退訂狀態；同一家公司 email 不重複 |
 | 官網摘要 | `company_site_summary` | 每家公司一筆：官網網址、摘要、狀態（ok／failed）、錯誤代碼、抓取時間（M4-08、0015）；只存產品與產業描述，不存人名、email、電話 |
-| 郵件 | `email_template`、`campaign`、`email_draft`、`email_message`、`email_event` | 模板（`family_id` 串起各版本，修改就新增版本）→ 批次 → 草稿（業務編輯純文字 `body_text`，系統轉成 `body_html`；含原稿、排程時間、寄送嘗試次數、最後錯誤、產生方式／模型／prompt 版本）→ 實際寄出 → 事件 |
+| 郵件 | `mail_attachment`、`email_template`、`campaign`、`email_draft`、`email_message`、`email_event` | 模板（`family_id` 串起各版本，修改就新增版本；`dm_attachment_id` 指向公司 DM，0018）→ 批次 → 草稿（業務編輯純文字 `body_text`，系統轉成 `body_html`；含原稿、排程時間、寄送嘗試次數、最後錯誤、產生方式／模型／prompt 版本）→ 實際寄出 → 事件 |
 | 成果 | `sales_case`、`case_update`、`activity_log` | 案件（編號 `case_no` C-0001；來源 `email`／`tracking`；狀態 sent／tracking／replied／negotiating／no_response／won／lost；下次追蹤日、成交金額；同一家公司同時只有一件未結案）→ 回填紀錄（管道、結果、備註、下次追蹤日、金額、客戶態度 `sentiment`／來源 `sentiment_source`〔ai 判斷或業務手動修正，0014〕；系統事件管道為 `system`）；所有變更的稽核紀錄。原 `opportunity` 在 0006 移除 |
 | 背景工作 | `job` | PostgreSQL 佇列（ADR 0003）：`kind`、`status`、`run_after`（排程與重試）、`attempts`；新增時 `NOTIFY job_queued` |
 | 寄信權杖 | `user_mail_credential` | 每位業務一筆 Fernet 加密的 MSAL 權杖快取與連結狀態（ADR 0005） |

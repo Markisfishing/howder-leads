@@ -15,10 +15,21 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.domain import company_rules, draft_rules, send_limits
 from app.domain.company_rules import DomainError, Ownership, can_transition
-from app.models import ActivityLog, AppUser, Campaign, Company, Contact, EmailDraft, EmailMessage, UserMailCredential
+from app.models import (
+    ActivityLog,
+    AppUser,
+    Campaign,
+    Company,
+    Contact,
+    EmailDraft,
+    EmailMessage,
+    EmailTemplate,
+    MailAttachment,
+    UserMailCredential,
+)
 from app.services import campaign_service, case_service, jobs
 from app.services import company_service as company_svc
-from app.services.mailer import MailAuthError, Mailer, MailSendError, OutgoingMail
+from app.services.mailer import MailAuthError, Mailer, MailFile, MailSendError, OutgoingMail
 
 log = logging.getLogger("howder.send")
 
@@ -53,6 +64,17 @@ def _count_for_day(db: Session, sender_id: int, day_start: datetime, day_end: da
         )
     )
     return int(sent or 0) + int(scheduled or 0)
+
+
+def attachments_for(db: Session, campaign: Campaign) -> tuple[MailFile, ...]:
+    """批次所用模板版本的公司 DM（migration 0018）。模板沒有選 DM 就不附。"""
+    template = db.get(EmailTemplate, campaign.template_id) if campaign.template_id else None
+    if template is None or template.dm_attachment_id is None:
+        return ()
+    dm = db.get(MailAttachment, template.dm_attachment_id)
+    if dm is None:
+        return ()
+    return (MailFile(name=dm.file_name, content_type=dm.content_type, data=dm.data),)
 
 
 def _mark_failed(db: Session, draft: EmailDraft, code: str, user: AppUser | None) -> None:
@@ -202,6 +224,7 @@ def send_one(db: Session, draft_id: int, mailer: Mailer, settings: Settings, now
         to_email=contact.email,
         subject=draft.subject,
         body_html=draft.body_html,
+        attachments=attachments_for(db, campaign),
     )
     draft.send_attempts += 1
     try:
