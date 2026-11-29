@@ -218,6 +218,7 @@ export interface ImportBatch {
 
 export interface ImportBatchDetail extends ImportBatch {
   rows_skipped: number;
+  preview_limit: number;
   action_counts: Record<string, number>;
   rows: ImportRow[];
   errors: ImportError[];

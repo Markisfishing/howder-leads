@@ -41,6 +41,7 @@ class BatchSummary(BaseModel):
 
 class BatchDetail(BatchSummary):
     rows_skipped: int  # 網址 invalid、不進名單的列（SPEC 8.4）
+    preview_limit: int  # 預覽一次最多回傳幾列
     action_counts: dict[str, int]  # 整批各動作的列數（不受預覽上限影響）
     rows: list[dict[str, Any]]  # 最多 PREVIEW_ROW_LIMIT 列；可依 action 篩選
     errors: list[dict[str, Any]]
@@ -58,6 +59,7 @@ def _detail(batch: ImportBatch, action: str | None = None) -> BatchDetail:
     return BatchDetail(
         **summary,
         rows_skipped=sum(r.get("action") == "skip" for r in payload),
+        preview_limit=importer.PREVIEW_ROW_LIMIT,
         action_counts=counts,
         rows=shown[: importer.PREVIEW_ROW_LIMIT],
         errors=[e for e in report if e.get("level") != "warning"],

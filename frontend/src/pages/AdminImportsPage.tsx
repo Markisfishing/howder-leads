@@ -340,7 +340,7 @@ function PreviewCard({
             </tbody>
           </table>
         </div>
-        {shownRows.length >= 500 && (
+        {shownRows.length >= b.preview_limit && (
           <p className={styles.hint}>預覽一次只列出 {shownRows.length} 列，可用上方篩選縮小範圍；確認匯入會處理全部。</p>
         )}
         </>

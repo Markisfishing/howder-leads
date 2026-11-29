@@ -22,6 +22,7 @@ const batch: ImportBatch = {
 const detail: ImportBatchDetail = {
   ...batch,
   rows_skipped: 0,
+  preview_limit: 500,
   action_counts: { create: 1, update: 1 },
   rows: [
     {
