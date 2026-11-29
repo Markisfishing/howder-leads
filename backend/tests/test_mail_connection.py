@@ -1,5 +1,6 @@
 """Outlook 連結與 Graph 寄信（M2-07b、M2-07c、ADR 0005）。全部用假的 OBO 與假的 HTTP，不連 Microsoft。"""
 
+import base64
 import json
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -15,7 +16,7 @@ from app.api.v1.mail_connection import get_cipher, get_obo_client
 from app.config import Settings, get_settings
 from app.models import AppUser, UserMailCredential
 from app.services import mail_token
-from app.services.mailer import GraphMailer, MailAuthError, MailSendError, OutgoingMail
+from app.services.mailer import GraphMailer, MailAuthError, MailFile, MailSendError, OutgoingMail
 
 Headers = Callable[[str], dict[str, str]]
 SECRET_REFRESH = "refresh-token-super-secret"
@@ -248,3 +249,24 @@ def test_m2_07b_graph_errors(status: int, error: type[Exception], retryable: boo
     with pytest.raises(error) as e:
         mailer.send(MAIL)
     assert isinstance(e.value, MailSendError) and e.value.retryable is retryable
+
+
+def test_dm_graph_uploads_attachment_before_send() -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/me/messages"):
+            return httpx.Response(201, json={"id": "AAMk", "conversationId": "conv1"})
+        return httpx.Response(202)
+
+    mailer, seen = _graph(handler)
+    dm = MailFile(name="型錄.pdf", content_type="application/pdf", data=b"%PDF-1.4 dm")
+    mailer.send(OutgoingMail(**{**MAIL.__dict__, "attachments": (dm,)}))
+    assert [r.url.path for r in seen] == [
+        "/v1.0/me/messages",
+        "/v1.0/me/messages/AAMk/attachments",
+        "/v1.0/me/messages/AAMk/send",
+    ]
+    att = json.loads(seen[1].content)
+    assert att["@odata.type"] == "#microsoft.graph.fileAttachment"
+    assert (att["name"], att["contentType"]) == ("型錄.pdf", "application/pdf")
+    assert base64.b64decode(att["contentBytes"]) == b"%PDF-1.4 dm"
+    assert "PDF" not in repr(dm)  # 檔案內容不會印進 log

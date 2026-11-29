@@ -5,8 +5,10 @@
   先建立草稿再送出，才拿得到 message id 與 conversation id。
 - SmtpMailer：MAIL_TRANSPORT=smtp 時用共用測試信箱的 SMTP＋密碼寄出（ADR 0008，只限開發環境）。
 log 只記草稿編號與遮罩後的收件人，不記主旨或內文（CLAUDE.md 第 8 節第 4 點）。
+附件（公司 DM，migration 0018）三種寄法都支援；sandbox 只記附件數量。
 """
 
+import base64
 import contextlib
 import logging
 import smtplib
@@ -25,15 +27,31 @@ GRAPH = "https://graph.microsoft.com/v1.0"
 
 
 @dataclass(frozen=True)
+class MailFile:
+    """隨信寄出的附件（公司 DM）。"""
+
+    name: str
+    content_type: str
+    data: bytes
+
+    def __repr__(self) -> str:  # 不把檔案內容印進 log
+        return f"MailFile(name={self.name!r}, size={len(self.data)})"
+
+
+@dataclass(frozen=True)
 class OutgoingMail:
     draft_id: int
     sender_user_id: int
     to_email: str
     subject: str
     body_html: str
+    attachments: tuple[MailFile, ...] = ()
 
     def __repr__(self) -> str:  # 不把內文印進 log
-        return f"OutgoingMail(draft_id={self.draft_id}, to={mask_email(self.to_email)})"
+        return (
+            f"OutgoingMail(draft_id={self.draft_id}, to={mask_email(self.to_email)}, "
+            f"attachments={len(self.attachments)})"
+        )
 
 
 @dataclass(frozen=True)
@@ -72,12 +90,18 @@ class SandboxMailer:
     """不會真的寄出。email_message 照樣由呼叫端寫進資料庫，方便走完整個流程。"""
 
     def send(self, mail: OutgoingMail) -> SendResult:
-        log.info("[sandbox] 不寄出 draft=%s to=%s", mail.draft_id, mask_email(mail.to_email))
+        log.info(
+            "[sandbox] 不寄出 draft=%s to=%s attachments=%s",
+            mail.draft_id,
+            mask_email(mail.to_email),
+            len(mail.attachments),
+        )
         return SendResult(graph_message_id=f"sandbox-{uuid.uuid4()}", conversation_id=f"sandbox-{uuid.uuid4()}")
 
 
 class GraphMailer:
-    """Microsoft Graph：POST /me/messages 建立草稿 → POST /me/messages/{id}/send。
+    """Microsoft Graph：POST /me/messages 建立草稿 →（有 DM 時）POST /me/messages/{id}/attachments
+    → POST /me/messages/{id}/send。附件分開上傳，單檔可到 3 MB（Graph 的上限）。
 
     token_for(user_id) 回傳寄件人本人的 access token；權杖失效時它會丟 MailAuthError。
     """
@@ -98,6 +122,14 @@ class GraphMailer:
         message_id, conversation_id = data.get("id"), data.get("conversationId")
         if not message_id:
             raise MailSendError("GRAPH_NO_MESSAGE_ID")
+        for f in mail.attachments:
+            attachment = {
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                "name": f.name,
+                "contentType": f.content_type,
+                "contentBytes": base64.b64encode(f.data).decode("ascii"),
+            }
+            self._call("POST", f"{GRAPH}/me/messages/{message_id}/attachments", headers, attachment)
         self._call("POST", f"{GRAPH}/me/messages/{message_id}/send", headers, None)
         log.info("graph 已寄出 draft=%s to=%s", mail.draft_id, mask_email(mail.to_email))
         return SendResult(graph_message_id=message_id, conversation_id=conversation_id)
@@ -157,6 +189,9 @@ class SmtpMailer:
         msg["Message-ID"] = make_msgid(domain=self._domain)
         msg.set_content("這封信是 HTML 格式，請用支援 HTML 的郵件程式開啟。")
         msg.add_alternative(mail.body_html, subtype="html")
+        for f in mail.attachments:
+            maintype, _, subtype = f.content_type.partition("/")
+            msg.add_attachment(f.data, maintype=maintype, subtype=subtype, filename=f.name)
         return msg
 
     def send(self, mail: OutgoingMail) -> SendResult:
