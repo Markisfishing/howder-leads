@@ -97,7 +97,7 @@
   .reminder { padding: var(--space-2) var(--space-3); }
   .primaryAction { padding: var(--space-2) var(--space-3); }
   /* 來源成效列數多時，只讓表格自己捲動 */
-  .sourceTable { max-height: calc(var(--space-6) * 5); overflow-y: auto; }
+  .sourceTable { max-height: calc(var(--space-6) * 2.5); overflow-y: auto; }
 }
 
 /* 筆電常見的矮螢幕（高度 860px 以下）：漏斗六個階段改兩欄，才不會多出整頁捲軸 */
@@ -116,3 +116,8 @@
 .guideText strong { font-size: var(--text-base); }
 @media (min-width: 768px) { .guideSteps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .guideSteps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* 高螢幕有空間，來源成效表多顯示幾列 */
+@media (min-width: 1024px) and (min-height: 900px) {
+  .sourceTable { max-height: calc(var(--space-6) * 5); }
+}

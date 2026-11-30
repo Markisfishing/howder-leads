@@ -21,6 +21,16 @@ const queryClient: QueryClient = new QueryClient({
   },
 });
 
+// 部署新版後，還開著的舊分頁會找不到舊的程式檔（動態載入失敗）：自動重新整理一次拿到新版，不讓畫面空白
+window.addEventListener("vite:preloadError", () => {
+  const key = "howder.reloadedAt";
+  const last = Number(sessionStorage.getItem(key) ?? 0);
+  if (Date.now() - last > 10_000) {
+    sessionStorage.setItem(key, String(Date.now()));
+    window.location.reload();
+  }
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
