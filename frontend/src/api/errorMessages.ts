@@ -3,6 +3,7 @@ const MESSAGES: Record<string, string> = {
   NETWORK_ERROR: "無法連線到伺服器，請確認網路後再試一次",
   UNAUTHORIZED: "請先登入",
   INVALID_TOKEN: "登入已失效，請重新登入",
+  DEMO_PASSWORD_WRONG: "Demo 密碼不對",
   USER_DISABLED: "這個帳號已停用，請聯絡管理員",
   FORBIDDEN: "沒有權限使用這個功能",
   NOT_FOUND: "找不到這個頁面或資料",

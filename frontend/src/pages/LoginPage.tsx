@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 
-import { AUTH_MODE, useAuth } from "../auth/AuthProvider";
+import { AUTH_MODE, DEMO_GATE, useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { InlineError } from "../components/StateView";
 import styles from "./LoginPage.module.css";
@@ -15,10 +15,11 @@ const DEV_ACCOUNTS = [
 export function LoginPage() {
   const { loginDev, loginEntra, error } = useAuth();
   const [email, setEmail] = useState("");
+  const [demoPassword, setDemoPassword] = useState("");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (email.trim()) void loginDev(email);
+    if (email.trim()) void loginDev(email, demoPassword);
   };
 
   return (
@@ -42,7 +43,7 @@ export function LoginPage() {
           </Button>
         ) : (
           <>
-            <p className={styles.notice}>開發模式：輸入 email 登入</p>
+            <p className={styles.notice}>{DEMO_GATE ? "Demo 模式：輸入 email 與 demo 密碼（信件只寫進資料庫，不會真的寄出）" : "開發模式：輸入 email 登入"}</p>
             <form onSubmit={submit} className={styles.form}>
               <label className={styles.field}>
                 <span>Email</span>
@@ -55,6 +56,18 @@ export function LoginPage() {
                   autoComplete="username"
                 />
               </label>
+              {DEMO_GATE && (
+                <label className={styles.field}>
+                  <span>Demo 密碼</span>
+                  <input
+                    type="password"
+                    required
+                    value={demoPassword}
+                    onChange={(e) => setDemoPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                </label>
+              )}
               <Button type="submit" variant="primary">
                 登入
               </Button>
@@ -62,7 +75,7 @@ export function LoginPage() {
             <div className={styles.quick}>
               <span>快速登入：</span>
               {DEV_ACCOUNTS.map((a) => (
-                <Button key={a.email} size="sm" onClick={() => void loginDev(a.email)}>
+                <Button key={a.email} size="sm" onClick={() => void loginDev(a.email, demoPassword)}>
                   {a.label}
                 </Button>
               ))}

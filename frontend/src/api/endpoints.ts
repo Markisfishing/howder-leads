@@ -38,6 +38,14 @@ import type { ListFilters } from "../lib/filters";
 
 export const getMe = () => api<User>("/me");
 
+/** 沒有常駐 worker 時（ADR 0010）：就地做完到期的工作。mode=queue 代表有常駐 worker，不用呼叫。 */
+export interface JobRun {
+  mode: "queue" | "inline";
+  ran: number;
+  pending: number;
+}
+export const runJobs = () => api<JobRun>("/jobs/run", { method: "POST" });
+
 /** 推薦清單篩選 → API 參數（清單與匯出共用，M3-06c、M3-13a） */
 export const companyQuery = (f: ListFilters) => ({
   stars: f.stars,

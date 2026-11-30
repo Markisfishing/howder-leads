@@ -1,11 +1,17 @@
 // 登入狀態。dev 模式把 email 存在 localStorage，每個請求帶 X-Dev-User；entra 模式帶 Bearer token。
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { useQueryClient } from "@tanstack/react-query";
+
 import { configureAuth } from "../api/client";
+import { kickJobs } from "../api/jobPump";
 import { getMe } from "../api/endpoints";
 import type { User } from "../api/types";
 export const AUTH_MODE = import.meta.env.VITE_AUTH_MODE === "entra" ? "entra" : "dev";
 const DEV_KEY = "howder.devUser";
+const DEMO_KEY = "howder.demoPassword";
+// 公開 demo（ADR 0010）：登入要多輸入 demo 密碼，後端 DEMO_PASSWORD 有設才會檢查
+export const DEMO_GATE = import.meta.env.VITE_DEMO_PASSWORD === "1";
 
 // MSAL 很大，只有 entra 模式才下載（dev 模式完全不載入）
 const loadMsal = () => import("./msal");
@@ -16,7 +22,7 @@ interface AuthState {
   status: Status;
   user: User | null;
   error: string | null;
-  loginDev: (email: string) => Promise<void>;
+  loginDev: (email: string, demoPassword?: string) => Promise<void>;
   loginEntra: () => Promise<void>;
   logout: () => void;
   isManager: boolean;
@@ -33,16 +39,27 @@ function readDevUser(): string | null {
   }
 }
 
-function writeDevUser(email: string | null): void {
+function readDemoPassword(): string | null {
+  try {
+    return sessionStorage.getItem(DEMO_KEY); // 只放這個分頁，關掉就要重新輸入
+  } catch {
+    return null;
+  }
+}
+
+function writeDevUser(email: string | null, demoPassword?: string): void {
   try {
     if (email) localStorage.setItem(DEV_KEY, email);
     else localStorage.removeItem(DEV_KEY);
+    if (!email) sessionStorage.removeItem(DEMO_KEY);
+    else if (demoPassword !== undefined) sessionStorage.setItem(DEMO_KEY, demoPassword);
   } catch {
     // 無痕模式等情況存不了，只影響重新整理後要再登入一次
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState<Status>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +75,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // 告訴 API client 怎麼附上登入資訊
   useEffect(() => {
     configureAuth(async (): Promise<Record<string, string>> => {
-      if (AUTH_MODE === "dev") return devEmail ? { "X-Dev-User": devEmail } : {};
+      if (AUTH_MODE === "dev") {
+        if (!devEmail) return {};
+        const password = DEMO_GATE ? readDemoPassword() : null;
+        return password ? { "X-Dev-User": devEmail, "X-Demo-Password": password } : { "X-Dev-User": devEmail };
+      }
       return { Authorization: `Bearer ${await (await loadMsal()).entraToken()}` };
     }, signOutLocal);
   }, [devEmail, signOutLocal]);
@@ -68,12 +89,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(await getMe());
       setStatus("signedIn");
       setError(null);
+      kickJobs(queryClient); // 上次沒做完的背景工作（例如關掉頁面前排的），登入後接著做
     } catch (err) {
       setError(err instanceof Error ? err.message : "登入失敗");
       setUser(null);
       setStatus("signedOut");
     }
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,9 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       error,
-      loginDev: async (email: string) => {
+      loginDev: async (email: string, demoPassword?: string) => {
         const clean = email.trim().toLowerCase();
-        writeDevUser(clean);
+        writeDevUser(clean, demoPassword);
         setStatus("loading");
         setDevEmail(clean);
       },
