@@ -15,10 +15,12 @@
 ## 1. 準備資料庫（Supabase）
 
 1. 在 Supabase 建專案，到 Connect 複製 **Session pooler**（埠 5432）的連線字串。**不要用 Transaction pooler（6543）**：佇列用到 `FOR UPDATE SKIP LOCKED`（ADR 0003、0009）。
-2. 把字串改成 `postgresql+psycopg://…`，在自己電腦的 `backend/.env` 暫時設 `DATABASE_URL`，然後：
+2. 把字串改成 `postgresql+psycopg://…`，在自己電腦的 `backend/.env` 暫時設 `DATABASE_URL`（字串只放 `.env`，不要貼進對話），然後：
    ```powershell
    cd backend
+   uv run python -m scripts.db_check            # 先檢查：不是 6543、連得上、SKIP LOCKED 可用（只讀，不改資料、不印密碼）
    uv run python -m alembic upgrade head        # 建表並對所有資料表開 RLS（migration 0020）
+   uv run python -m scripts.db_check            # 再檢查一次：migration 最新、每張表都有 RLS
    uv run python -m scripts.seed_templates       # 初版郵件模板
    ```
 3. 匯入名單：登入 demo 後到「名單管理」上傳。**demo 不要匯入真實聯絡人的 email**（CLAUDE.md 第 8 節）；公司層級的公開資料可以。
