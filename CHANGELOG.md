@@ -5,6 +5,28 @@
 
 ---
 
+## 2026-11-30｜績效頁來源中文化、手機點擊目標放大
+
+**改了哪些檔案**
+- `frontend/src/pages/performance/PerformancePage.tsx`：資料來源分頁套用 `dataSourceLabel`
+- `frontend/src/components/Button.module.css`、`frontend/src/pages/recommendations/Recommendations.module.css`：手機（<768px）小按鈕、檢視切換、已存檢視晶片、國別分頁、公司名稱按鈕最小高度 36px，列表勾選框放大到 24px；768px 以上恢復原本緊湊尺寸
+- `frontend/src/pages/performance/Performance.test.tsx`：新增來源分頁中文測試
+
+**解決了什麼問題**
+- 績效頁來源欄還是英文代碼；手機點擊目標偏小（約 26～30px）
+
+**做了哪些決定**
+- 最小高度用 token 組合 `calc(var(--space-5) + var(--space-3))`，不新增 token、不寫死 px
+- 邀請信測試批次「probe」「demo-ai」**沒有刪**：系統沒有刪除批次的功能，直接動 Supabase 會連帶牽動案件與寄信紀錄（C-0001～0003 的 demo 資料依賴它們），需 Mark 決定
+
+**還沒處理的問題**
+- 邀請信批次的測試資料清理方式待決定（見上）
+
+**下一步**
+- 無
+
+---
+
 ## 2026-11-30｜線上全站走查：手機版頁首與四項文字／狀態修正
 
 **改了哪些檔案**
