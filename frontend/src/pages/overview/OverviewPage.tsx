@@ -262,7 +262,7 @@ function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
   const targetRate = comparison ? Number(comparison.reply_rate_target) * 100 : null;
   const primaryKpis = [
     { label: "已寄出", value: k.sent.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.sent_delta)}` : undefined, to: "/campaigns" },
-    { label: "回覆率", value: formatRate(k.reply_rate), insight: `回覆 ${k.replied.toLocaleString("zh-TW")} 件${rateDelta !== null ? ` · 較前期 ${formatSigned(rateDelta, "個百分點")}` : ""}${targetRate !== null && rateDelta !== null && Number(k.reply_rate ?? 0) < targetRate / 100 ? ` · 低於目標 ${targetRate}%` : ""}`, to: cases("replied") },
+    { label: "回覆率", value: formatRate(k.reply_rate), insight: `回覆 ${k.replied.toLocaleString("zh-TW")} 件${k.reply_rate === null ? " · 樣本不足，暫不計算" : ""}${rateDelta !== null ? ` · 較前期 ${formatSigned(rateDelta, "個百分點")}` : ""}${targetRate !== null && rateDelta !== null && Number(k.reply_rate ?? 0) < targetRate / 100 ? ` · 低於目標 ${targetRate}%` : ""}`, to: cases("replied") },
     { label: "成交", value: k.won.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.won_delta)}` : undefined, to: cases("won") },
     { label: "成交金額", value: formatTwd(k.won_amount_twd), insight: comparison ? `較前期 ${formatTwd(comparison.won_amount_delta_twd)}` : undefined, to: cases("won"), featured: true },
   ];
@@ -277,6 +277,7 @@ function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
 
   return (
     <div className={o.body}>
+      {k.sent === 0 && <FirstUseGuide />}
       <section aria-labelledby="outcome-title">
         <h2 id="outcome-title" className={o.sectionTitle}>開發成果</h2>
         <div className={o.kpis}>{primaryKpis.map((kpi) => <KpiLink key={kpi.label} {...kpi} />)}</div>
@@ -339,6 +340,31 @@ function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** 還沒寄過任何信的人（第一次使用）：四個步驟，每一步直接連到要去的頁面 */
+function FirstUseGuide() {
+  const steps = [
+    { to: "/recommendations", title: "今日審核", text: "看推薦名單，通過要開發的公司" },
+    { to: "/recommendations?view=list", title: "補聯絡人", text: "點公司，新增要寄信的聯絡人" },
+    { to: "/campaigns/new", title: "建立邀請信批次", text: "勾選公司，系統產生草稿給你確認" },
+    { to: "/cases", title: "案件", text: "寄出後，客戶回覆了就在這裡記錄" },
+  ];
+  return (
+    <section className={o.guide} role="region" aria-label="怎麼開始">
+      <h2 className={o.guideTitle}>怎麼開始</h2>
+      <ol className={o.guideSteps}>
+        {steps.map((step, index) => (
+          <li key={step.title}>
+            <Link to={step.to} className={o.guideStep}>
+              <span className={o.guideNo} aria-hidden="true">{index + 1}</span>
+              <span className={o.guideText}><strong>{step.title}</strong><span>{step.text}</span></span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

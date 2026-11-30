@@ -95,6 +95,25 @@ describe("M3-12b 總覽頁", () => {
     expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument();
   });
 
+  it("test_ux_overview_reply_rate_explains_dash：回覆率是 — 時要說明是樣本不足，不是壞掉", async () => {
+    setup("/overview", { ...data, kpis: { ...data.kpis, sent: 3, replied: 1, reply_rate: null } });
+    expect(await screen.findByText(/樣本不足，暫不計算/)).toBeInTheDocument();
+  });
+
+  it("test_ux_overview_first_use_guide：還沒寄過信時顯示「怎麼開始」四步驟，寄過之後不再顯示", async () => {
+    setup("/overview", { ...data, kpis: { ...data.kpis, sent: 0, replied: 0, reply_rate: null } });
+    const guide = await screen.findByRole("region", { name: "怎麼開始" });
+    expect(within(guide).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(guide).getByRole("link", { name: /今日審核/ })).toHaveAttribute("href", "/recommendations");
+    expect(within(guide).getByRole("link", { name: /建立邀請信批次/ })).toHaveAttribute("href", "/campaigns/new");
+  });
+
+  it("test_ux_overview_guide_hidden_after_first_send：已經寄過信就不顯示新手引導", async () => {
+    setup();
+    await screen.findByText("已寄出");
+    expect(screen.queryByRole("region", { name: "怎麼開始" })).not.toBeInTheDocument();
+  });
+
   it("test_f_dash_3_insufficient_sample_tag：寄出少於 10 封標「樣本不足」", async () => {
     setup();
     const row = (await screen.findByText("b2b")).closest("tr") as HTMLElement;

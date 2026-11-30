@@ -6,6 +6,7 @@ import styles from "./StateView.module.css";
 export function Loading({ label = "載入中…" }: { label?: string }) {
   return (
     <div className={styles.box} role="status" aria-live="polite">
+      <span className={styles.spinner} aria-hidden="true" />
       {label}
     </div>
   );

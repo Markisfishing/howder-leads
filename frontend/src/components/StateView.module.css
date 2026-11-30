@@ -28,3 +28,17 @@
   color: var(--color-danger);
   font-size: var(--text-sm);
 }
+
+/* 載入中的轉圈：讓人看得出「系統在做事，不是當掉」；使用者設定減少動態時由 global.css 停掉動畫 */
+.spinner {
+  display: inline-block;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  border: var(--space-1) solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: var(--radius-pill);
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

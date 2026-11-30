@@ -36,7 +36,10 @@ export function CampaignsPage() {
   const { data, isLoading, error, refetch } = useCampaigns();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const [view, setView] = useState<"todo" | "active" | "done" | "all">("todo");
+  const [chosenView, setView] = useState<"todo" | "active" | "done" | "all" | null>(null);
+  // 沒有自己點過檢視時：有待辦就看待辦，沒有就看全部（新使用者一進來不會看到空白畫面）
+  const hasTodo = (data ?? []).some(needsAction);
+  const view = chosenView ?? (hasTodo ? "todo" : "all");
   const filtered = useMemo(() => (data ?? []).filter((campaign) => {
     const term = search.trim().toLowerCase();
     const matchesSearch = !term || `${campaign.name} ${campaign.owner_name ?? ""} ${campaign.template_name ?? ""}`.toLowerCase().includes(term);

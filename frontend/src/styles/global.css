@@ -39,3 +39,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 .mono { font-family: var(--font-mono); }
+
+/* 使用者在系統設定「減少動態效果」時，關掉轉圈與過場動畫（無障礙） */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

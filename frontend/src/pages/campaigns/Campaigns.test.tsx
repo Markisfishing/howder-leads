@@ -6,7 +6,7 @@ import type { Campaign, Candidate, Draft } from "../../api/types";
 import { draftErrorText } from "../../lib/labels";
 import { CampaignNewPage } from "./CampaignNewPage";
 import { CampaignReviewPage, nextToReview } from "./CampaignReviewPage";
-import { needsAction, progressText } from "./CampaignsPage";
+import { CampaignsPage, needsAction, progressText } from "./CampaignsPage";
 import { MailConnectionBanner } from "./MailConnectionBanner";
 
 const me = { user_id: 1, display_name: "業務甲", role: "sales" as const, email: "sales1@example.com" };
@@ -110,6 +110,36 @@ describe("M2 邀請信純函式", () => {
     );
     expect(draftErrorText("MAIL_AUTH_REQUIRED")).toBe("Outlook 連結已失效，請重新連結");
     expect(draftErrorText(null)).toBeNull();
+  });
+});
+
+describe("邀請信列表預設檢視", () => {
+  const done: Campaign = { ...campaign, campaign_id: 8, name: "已寄完的批次", status: "done", progress: { ...progress, pending_review: 0, sent: 2 } };
+
+  function mountList(items: Campaign[]) {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(items)));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <CampaignsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("test_ux_campaigns_default_all_when_nothing_to_do：沒有待辦時預設看「全部」，新使用者不會一進來就看到空白", async () => {
+    mountList([done]);
+    expect(await screen.findByText("已寄完的批次")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /全部/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("test_ux_campaigns_default_todo_when_there_is_work：有待辦時仍預設「我的待辦」", async () => {
+    mountList([campaign, done]);
+    expect(await screen.findByText("測試批次")).toBeInTheDocument();
+    expect(screen.queryByText("已寄完的批次")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /我的待辦/ })).toHaveAttribute("aria-pressed", "true");
   });
 });
 

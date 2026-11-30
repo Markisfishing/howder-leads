@@ -131,7 +131,13 @@ export function CampaignReviewPage() {
         ) : drafts.error ? (
           <ErrorState error={drafts.error} onRetry={() => void drafts.refetch()} />
         ) : visible.length === 0 ? (
-          <Empty title="這個批次沒有草稿" />
+          cp.progress.sent + cp.progress.discarded > 0 ? (
+            <Empty title="這個批次的草稿都處理完了">
+              已寄出 {cp.progress.sent} 封{cp.progress.discarded > 0 ? `、丟棄 ${cp.progress.discarded} 封` : ""}。到「案件」頁追蹤客戶回覆。
+            </Empty>
+          ) : (
+            <Empty title="這個批次沒有草稿" />
+          )
         ) : (
           <section className={`${styles.card} ${c.draftQueue} ${c.draftCard}`} aria-labelledby="draft-list-title">
             <div className={c.listHeader}>
