@@ -1,0 +1,12 @@
+# 不要上傳到 Vercel 的東西（機密、客戶資料、很大的資料夾）
+.env
+.env.*
+backend/.env
+frontend/.env*
+backend/.venv
+backend/tests
+frontend/node_modules
+.claude
+*.xlsx
+*.xls
+*.csv

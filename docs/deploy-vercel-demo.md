@@ -1,0 +1,79 @@
+# Demo 部署到 Vercel（ADR 0010）
+
+目標：只求能 demo。免費方案、不真的寄信、沒有常駐 worker（背景工作用到才呼叫）。
+架構：前端靜態檔 + FastAPI（`api/index.py`，Python 函式）都在 Vercel；資料庫用 Supabase；LLM 用 Groq。
+
+## 檔案
+
+| 檔案 | 作用 |
+|---|---|
+| `vercel.json` | 前端怎麼建置、`/api/*` 轉給 `api/index.py`、其他路徑回 `index.html`、每天一次的 Cron |
+| `api/index.py` | 把 `backend/app` 的 FastAPI 當成 Vercel 的 Python 函式 |
+| `requirements.txt` | 函式的相依套件。改了 `backend/pyproject.toml` 的套件後，在 `backend/` 執行 `uv export --no-dev --no-hashes --no-emit-project -o ../requirements.txt` 重新產生 |
+| `.vercelignore` | 不上傳 `.env`、客戶資料（xlsx/csv）、`node_modules`、測試 |
+
+## 1. 準備資料庫（Supabase）
+
+1. 在 Supabase 建專案，到 Connect 複製 **Session pooler**（埠 5432）的連線字串。**不要用 Transaction pooler（6543）**：佇列用到 `FOR UPDATE SKIP LOCKED`（ADR 0003、0009）。
+2. 把字串改成 `postgresql+psycopg://…`，在自己電腦的 `backend/.env` 暫時設 `DATABASE_URL`，然後：
+   ```powershell
+   cd backend
+   uv run python -m alembic upgrade head        # 建表並對所有資料表開 RLS（migration 0020）
+   uv run python -m scripts.seed_templates       # 初版郵件模板
+   ```
+3. 匯入名單：登入 demo 後到「名單管理」上傳。**demo 不要匯入真實聯絡人的 email**（CLAUDE.md 第 8 節）；公司層級的公開資料可以。
+
+## 2. 在 Vercel 設環境變數
+
+Project Settings → Environment Variables（Production）。**這些值只放 Vercel，不放進程式或文件。**
+
+| 變數 | 值 | 說明 |
+|---|---|---|
+| `ENV` | `development` | 公開 demo 用 dev 登入，所以不能設 production（會擋） |
+| `PUBLIC_DEMO` | `true` | 開了之後：一定要 `MAIL_MODE=sandbox`、一定要 `DEMO_PASSWORD` |
+| `DEMO_PASSWORD` | 自己訂一組 | 登入時要輸入；只給要看 demo 的人 |
+| `AUTH_MODE` | `dev` | |
+| `MAIL_MODE` | `sandbox` | **信只寫進資料庫，不會真的寄出**（CLAUDE.md 第 6 節） |
+| `JOB_MODE` | `inline` | 背景工作由前端呼叫 `/jobs/run` 就地做 |
+| `DB_NULL_POOL` | `true` | 函式用完即關，不佔資料庫連線 |
+| `DATABASE_URL` | Supabase Session pooler 字串 | 見上面第 1 步 |
+| `LLM_PROVIDER` | `groq` | |
+| `GROQ_API_KEY` | 你的金鑰 | |
+| `GROQ_MODEL` | `llama-3.3-70b-versatile` | 以 Groq 主控台列出的為準 |
+| `LLM_TIMEOUT_SECONDS` | `20` | 要小於函式的最長執行時間 |
+| `INLINE_JOB_BUDGET_SECONDS` | `20` | 一次 `/jobs/run` 最多做多久；要比 `vercel.json` 的 `maxDuration` 至少小 10 秒 |
+| `INLINE_GENERATE_BATCH` | `3` | 一次最多產生幾封草稿 |
+| `CRON_SECRET` | 自己產生一串亂數 | Vercel Cron 會自動帶 `Authorization: Bearer <CRON_SECRET>` |
+| `BOOTSTRAP_ADMIN_EMAILS` | demo 管理員 email | 第一次登入就給 admin |
+| `SEND_DAY_START_HOUR` / `SEND_DAY_END_HOUR` | `0` / `24` | 沙盒寄信不受上班時間限制，核准後馬上處理 |
+| `SEND_PER_MINUTE` / `DAILY_SEND_LIMIT` | `6000` / `1000` | 不分散時間，讓一次呼叫就能把核准的信處理完 |
+
+前端建置用的變數（同一個地方設，Vercel 建置時會讀）：
+
+| 變數 | 值 |
+|---|---|
+| `VITE_AUTH_MODE` | `dev` |
+| `VITE_DEMO_PASSWORD` | `1`（登入頁會多一個 Demo 密碼欄位） |
+
+## 3. 部署
+
+1. 把專案推到 GitHub，在 Vercel 匯入。Root Directory 用專案根目錄（`vercel.json` 在這裡）。
+2. 部署完成後，用 demo 密碼登入，照下面的檢查表走一遍。
+
+## 4. Demo 檢查表
+
+- [ ] 沒有密碼、或密碼錯誤，登入被擋（「Demo 密碼不對」）
+- [ ] 推薦清單、公司詳情、審核（通過／排除）正常
+- [ ] 公司詳情按「立刻抓取」→ 顯示「已排到最前面」→ 摘要自動出現（Groq 有金鑰才會成功；沒有金鑰會顯示失敗原因）
+- [ ] 建立邀請信批次 → 草稿一批一批出現（每次幾封）→ 全部產生完
+- [ ] 核准草稿 → 寄出 → 案件出現，**收件匣沒有收到任何信**（只在資料庫有紀錄）
+- [ ] 案件回填備註 → 客戶態度自動出現
+- [ ] Vercel 專案的 Cron 頁面看得到 `/api/v1/cron/run`，手動觸發一次回 200
+
+## 免費方案的已知限制
+
+- 函式有最長執行時間；`vercel.json` 設 `maxDuration: 60`。若部署時 Vercel 說超過方案上限，改成它顯示的上限，並把 `INLINE_JOB_BUDGET_SECONDS` 與 `LLM_TIMEOUT_SECONDS` 一併調小。
+- Hobby 的 Cron 頻率有限（至少是一天一次可用），所以排程寄信、分鐘級排程不做；只做每日催辦。
+- 使用者關掉頁面時，背景工作會停在原地；下次登入或做任何動作時，前端會自動接著做（`api/jobPump.ts`）。
+- Groq 免費額度有每分鐘上限（429）；工作會自動稍後重試，畫面看起來會比較慢。
+- 正式上線不建議用這個組合（dev 登入、沙盒寄信）；那時回到 `JOB_MODE=queue` 加常駐 worker，並改用公司登入（ADR 0009、0010）。
