@@ -232,3 +232,12 @@
   .regionTabs { order: 0; flex: 0 0 auto; }
   .regionTab { flex: none; }
 }
+
+/* 完整清單：推薦理由最多顯示兩行（緊湊一行並收起標籤），表頭可點排序 */
+.rowReason { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.list[data-density="compact"] .rowReason { -webkit-line-clamp: 1; line-clamp: 1; }
+.list[data-density="compact"] .rowTags { display: none; }
+.list[data-density="compact"] .row { padding-block: var(--space-2); row-gap: 0; }
+.sortBtn { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; }
+.sortBtn:hover { color: var(--color-accent-hover); }
+.sortBtn[aria-pressed="true"] { color: var(--color-accent-hover); }

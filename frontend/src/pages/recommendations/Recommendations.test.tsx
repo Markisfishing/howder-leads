@@ -70,6 +70,27 @@ function setup(data: CompanyPage = page, failList = false, path = "/") {
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe("推薦清單密度切換", () => {
+  afterEach(() => localStorage.clear());
+
+  it("test_ux_list_density_toggle_persists：切到「緊湊」會記在這台瀏覽器，清單標示緊湊", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "緊湊" }));
+    expect(localStorage.getItem("howder.density")).toBe("compact");
+    expect(screen.getByRole("button", { name: "緊湊" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector('section[data-density="compact"]')).not.toBeNull();
+  });
+
+  it("test_ux_list_sort_header_changes_query：點「公司」表頭，用名稱排序重新查詢", async () => {
+    const fn = setup();
+    fireEvent.click(await screen.findByRole("button", { name: "依公司名稱排序" }));
+    await waitFor(() => {
+      const urls = fn.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith("/api/v1/companies?"));
+      expect(urls[urls.length - 1]).toContain("sort=name");
+    });
+  });
+});
+
 describe("推薦清單空狀態", () => {
   it("test_ux_empty_list_has_clear_filters_button：篩選到沒有結果時，直接給「清除篩選」按鈕", async () => {
     const fn = setup({ items: [], total: 0, page: 1, page_size: 50 }, false, "/?q=abc");

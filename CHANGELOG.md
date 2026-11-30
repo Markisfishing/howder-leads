@@ -5,6 +5,30 @@
 
 ---
 
+## 2026-11-30｜桌機版 UI 優化九項
+
+**改了哪些檔案**
+- `frontend/src/pages/overview/OverviewPage.tsx`、`Overview.module.css`：「今天需要處理」件數只算逾期、追蹤等真正要處理的事，名單池待審另列一行（虛線、淡色）；成交金額為 0 時不強調；名單概況的「待審核」在全部都還沒審核時註明
+- `frontend/src/pages/recommendations/CompanyList.tsx`、`Recommendations.module.css`、`RecommendationsPage.tsx`、`lib/density.ts`：完整清單加「舒適／緊湊」切換（記在瀏覽器）、推薦理由最多兩行（緊湊一行並收起標籤）、表頭「推薦度／公司／狀態」可點排序
+- `frontend/src/pages/campaigns/CampaignNewPage.tsx`、`Campaigns.module.css`：三種生成方式各一行說明（aria-describedby）、沒有可寄公司時給「前往今日審核」連結、按鈕不能按時旁邊寫原因
+- `frontend/src/pages/recommendations/ReadinessBlock.tsx`、`CompanyDetailPanel.tsx`：完整頁面的官網只在「基本資料」留連結，「能不能聯絡」改標「有官網」（側欄照舊）
+- `frontend/src/pages/cases/CasesPage.tsx`：右上角「？」「⋯」改成有文字的「說明」「匯出 CSV」按鈕
+
+**解決了什麼問題**
+- 桌機版逐頁檢查發現的語意與引導問題：首頁「待處理 12,902 件」是名單池總數卻像個人待辦；完整清單一屏只看得到 4～5 家且不能排序；建立批次沒說明三種方式差別、空狀態沒出路、按鈕為何不能按不清楚；官網連結重複；匯出藏在「⋯」
+
+**做了哪些決定**
+- 排序只用後端已支援的三種（推薦度、名稱、最近更新），不新增後端排序欄位
+- 「待審核」概況卡不刪除（既有測試與設計要求它跟著篩選走），改成在全部未審時加註
+- 案件頁匯出只有一個動作，直接做成按鈕，不再包在選單裡
+
+**還沒處理的問題**
+- 本機服務隨對話重啟會停掉，這批改動未在本機畫面上逐項看過（以 151 項單元測試與建置驗證），改在線上部署後驗證
+- 「更多操作 ⋯」在案件詳情頁仍是選單（那裡有多個動作）
+
+**下一步**
+- 線上驗證這批改動
+
 ## 2026-11-30｜桌機版 UI 檢查：修兩個跑版與一個焦點問題
 
 **改了哪些檔案**

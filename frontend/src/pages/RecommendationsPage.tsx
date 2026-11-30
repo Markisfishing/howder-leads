@@ -9,6 +9,7 @@ import { Modal } from "../components/Modal";
 import { Toast } from "../components/Toast";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
 import { type ColumnKey, loadColumns, saveColumns } from "../lib/columns";
+import { type Density, loadDensity, saveDensity } from "../lib/density";
 import { DEFAULT_FILTERS, type ListFilters, parseFilters, toSearchParams, updateFilters } from "../lib/filters";
 import { STATUS_LABELS } from "../lib/labels";
 import { AddCompanyDialog } from "./recommendations/AddCompanyDialog";
@@ -80,6 +81,11 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
   const [addOpen, setAddOpen] = useState(false);
   const [columns, setColumnsState] = useState<ColumnKey[]>(loadColumns);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [density, setDensityState] = useState<Density>(loadDensity);
+  const setDensity = (next: Density) => {
+    setDensityState(next);
+    saveDensity(next);
+  };
   const [notice, setNoticeState] = useState({ text: "", seq: 0 });
   const rows = useMemo(() => data?.items ?? [], [data?.items]);
   const reviewRows = useMemo(() => rows.filter((row) => !snoozedIds.has(row.company_id)), [rows, snoozedIds]);
@@ -186,6 +192,10 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
         <div className={styles.headActions}>
           <Button onClick={() => setFilterOpen(true)}>篩選{activeFilterCount > 0 && ` ${activeFilterCount}`}</Button>
           {view === "list" && <>
+            <div className={styles.modeSwitch} role="group" aria-label="列表密度">
+              <button type="button" className={density === "comfortable" ? styles.modeActive : styles.modeButton} aria-pressed={density === "comfortable"} onClick={() => setDensity("comfortable")}>舒適</button>
+              <button type="button" className={density === "compact" ? styles.modeActive : styles.modeButton} aria-pressed={density === "compact"} onClick={() => setDensity("compact")}>緊湊</button>
+            </div>
             <Button onClick={() => setPickerOpen(true)}>欄位設定</Button>
             <Button onClick={() => setAddOpen(true)}>＋手動加入</Button>
           </>}
@@ -227,7 +237,7 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <ReviewWorkspace key={reviewRows[activeReviewIndex]?.company_id ?? "empty"} rows={reviewRows} currentIndex={activeReviewIndex} onIndexChange={setReviewIndex} onApprove={approveCompany} onReject={openReject} onSnooze={snoozeCompany} onOpenDetails={(company) => openCompany(company.company_id)} snoozedCount={snoozedIds.size} busy={review.isPending} />}
       </> : <>
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : rows.length === 0 ? <Empty title="沒有符合條件的公司">{activeFilterCount > 0 ? <><p>試著放寬篩選條件。</p><Button size="sm" onClick={() => writeParams({ ...DEFAULT_FILTERS }, null)}>清除篩選</Button></> : "還沒有匯入名單，請管理員到「名單管理」上傳。"}</Empty> : <>
-          <CompanyList rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={openCompany} columns={columns} />
+          <CompanyList rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={openCompany} columns={columns} density={density} sort={filters.sort} onSort={(next) => onFilterChange({ sort: next })} />
           <nav className={styles.pager} aria-label="分頁"><span className={styles.pagerInfo}>共 {data?.total ?? 0} 家，第 {filters.page} / {totalPages} 頁{isFetching && "（更新中…）"}</span><span className={styles.pagerButtons}><Button size="sm" disabled={filters.page <= 1} onClick={() => onFilterChange({ page: filters.page - 1 })}>上一頁</Button><Button size="sm" disabled={filters.page >= totalPages} onClick={() => onFilterChange({ page: filters.page + 1 })}>下一頁</Button></span></nav>
         </>}
         {selected.size > 0 && <div className={styles.bulkSpacer} aria-hidden="true" />}

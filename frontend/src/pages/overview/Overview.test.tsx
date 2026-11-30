@@ -114,6 +114,27 @@ describe("M3-12b 總覽頁", () => {
     expect(screen.queryByRole("region", { name: "怎麼開始" })).not.toBeInTheDocument();
   });
 
+  it("test_ux_overview_pool_not_counted_as_my_todo：名單池待審不算「今天需要處理」的件數，另列在下面", async () => {
+    setup();
+    expect(await screen.findByText("2 件")).toBeInTheDocument(); // 只算逾期未回報 2 件，不含名單池待審 5 家
+    expect(screen.getByRole("link", { name: /名單池.*新名單待審核/ })).toBeInTheDocument();
+  });
+
+  it("test_ux_overview_won_amount_featured_only_with_amount：成交金額是 0 時不強調（粉紅色像警示）", async () => {
+    setup("/overview", { ...data, kpis: { ...data.kpis, won_amount_twd: "0" } });
+    expect((await screen.findByRole("link", { name: /成交金額/ })).className).not.toMatch(/featuredKpi/);
+  });
+
+  it("test_ux_overview_won_amount_featured_when_positive：有成交金額時才強調", async () => {
+    setup();
+    expect((await screen.findByRole("link", { name: /成交金額/ })).className).toMatch(/featuredKpi/);
+  });
+
+  it("test_ux_overview_inventory_explains_when_all_pending：公司都還沒審核時，待審核卡片說明「全部都還沒審核」", async () => {
+    setup("/overview", { ...data, kpis: { ...data.kpis, companies: 120, pending_review: 120 } });
+    expect(await screen.findByText("全部都還沒審核")).toBeInTheDocument();
+  });
+
   it("test_f_dash_3_insufficient_sample_tag：寄出少於 10 封標「樣本不足」", async () => {
     setup();
     const row = (await screen.findByText("b2b")).closest("tr") as HTMLElement;

@@ -4,6 +4,8 @@ import type { CompanyRow } from "../../api/types";
 import { Stars } from "../../components/Stars";
 import { Tag } from "../../components/Tag";
 import { COLUMN_LABELS, type ColumnKey, DEFAULT_COLUMNS } from "../../lib/columns";
+import type { Density } from "../../lib/density";
+import type { SortKey } from "../../lib/filters";
 import { LIKELIHOOD_TONE, STATUS_LABELS, STATUS_TONE, formatDateTime, hostname } from "../../lib/labels";
 import styles from "./Recommendations.module.css";
 
@@ -15,6 +17,11 @@ interface Props {
   onOpen: (id: number) => void;
   /** 欄位自選（M3-13b）；沒給就用預設欄位 */
   columns?: ColumnKey[];
+  /** 行高：舒適（預設）或緊湊 */
+  density?: Density;
+  /** 目前的排序；有給 onSort 時，表頭的「推薦度」「公司」「狀態」可以點來排序 */
+  sort?: SortKey;
+  onSort?: (sort: SortKey) => void;
 }
 
 const URL_STATUS_LABELS = { valid: "有效", invalid: "無效", unchecked: "未檢查" } as const;
@@ -65,13 +72,23 @@ function metaValue(c: CompanyRow, key: ColumnKey): ReactNode {
 }
 
 /** 區塊：推薦清單 · 手機是卡片、768px 以上是表格列（F-REC-1、F-REC-8 欄位自選） */
-export function CompanyList({ rows, selected, onToggle, onToggleAll, onOpen, columns = DEFAULT_COLUMNS }: Props) {
+export function CompanyList({ rows, selected, onToggle, onToggleAll, onOpen, columns = DEFAULT_COLUMNS, density = "comfortable", sort, onSort }: Props) {
   const allChecked = rows.length > 0 && rows.every((r) => selected.has(r.company_id));
   const show = (k: ColumnKey) => columns.includes(k);
   const meta = META_COLUMNS.filter(show);
+  // 表頭變成可以點的排序按鈕（沒給 onSort 就維持純文字）
+  const sortable = (label: string, key: SortKey, aria: string): ReactNode =>
+    onSort ? (
+      <button type="button" className={styles.sortBtn} aria-label={aria} aria-pressed={sort === key} onClick={() => onSort(key)}>
+        {label}
+        {sort === key && <span aria-hidden="true"> ▾</span>}
+      </button>
+    ) : (
+      label
+    );
 
   return (
-    <section className={styles.list} aria-label="推薦公司">
+    <section className={styles.list} aria-label="推薦公司" data-density={density}>
       <div className={styles.listHead}>
         <input
           type="checkbox"
@@ -80,10 +97,10 @@ export function CompanyList({ rows, selected, onToggle, onToggleAll, onOpen, col
           onChange={(e) => onToggleAll(e.target.checked)}
           aria-label="全選這一頁"
         />
-        <span>{show("fit_stars") ? "推薦度" : ""}</span>
-        <span>公司{show("reason") && "／推薦理由"}</span>
+        <span>{show("fit_stars") ? sortable("推薦度", "recommended", "依推薦度排序") : ""}</span>
+        <span>{sortable(`公司${show("reason") ? "／推薦理由" : ""}`, "name", "依公司名稱排序")}</span>
         <span>{show("likelihood") ? "使用可能性" : ""}</span>
-        <span>{[show("status") && "狀態", show("owner_name") && "負責人"].filter(Boolean).join("／")}</span>
+        <span>{sortable([show("status") && "狀態", show("owner_name") && "負責人"].filter(Boolean).join("／"), "updated", "依最近更新排序")}</span>
       </div>
 
       {rows.map((c) => {

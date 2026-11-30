@@ -184,3 +184,12 @@
 .searchField { display: flex; flex: 1 1 16rem; align-items: center; gap: var(--space-2); min-width: 12rem; padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text-muted); }
 .searchField input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; }
 .searchField:focus-within { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--focus-width); }
+
+/* 建立批次：生成方式每個選項下面一行說明；空狀態的連結；按鈕不能按的原因 */
+.modeList { display: grid; gap: var(--space-2); }
+.modeOption { display: grid; gap: var(--space-1); }
+.modeOption small { padding-left: var(--space-5); }
+.emptyAction { margin-top: var(--space-3); }
+.emptyAction a { display: inline-block; padding: var(--space-2) var(--space-4); border: var(--border-width) solid var(--color-accent); border-radius: var(--radius); color: var(--color-accent-hover); text-decoration: none; font-weight: var(--font-weight-bold); }
+.emptyAction a:hover { background: var(--color-accent-soft); }
+.stickyReason { margin-left: var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }

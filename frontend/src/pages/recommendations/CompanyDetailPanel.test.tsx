@@ -44,6 +44,23 @@ function mount(c: CompanyDetail, props: { showPageLink?: boolean; wide?: boolean
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe("公司詳情：官網只出現一次", () => {
+  const withSite = (): CompanyDetail => ({ ...detail([]), website_url: "https://www.example.com" }) as CompanyDetail;
+
+  it("test_ux_company_page_site_link_once：完整頁面的「能不能聯絡」只標示有官網，連結只留在「基本資料」", async () => {
+    mount(withSite(), { wide: true });
+    expect(await screen.findByText("基本資料")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /example\.com/ })).toHaveLength(1);
+    expect(screen.getByText("有官網")).toBeInTheDocument();
+  });
+
+  it("test_ux_company_side_panel_site_link：側欄沒有「基本資料」，官網連結照舊放在「能不能聯絡」", async () => {
+    mount(withSite(), { showPageLink: true });
+    expect(await screen.findByRole("link", { name: /example\.com/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /example\.com/ })).toHaveLength(1);
+  });
+});
+
 describe("M5-03 公司詳情", () => {
   it("test_m5_03_side_panel_is_summary_only：側欄只放理由與「能不能聯絡」，缺聯絡人直接給新增按鈕，細節到完整頁面", async () => {
     mount(detail([]), { showPageLink: true });

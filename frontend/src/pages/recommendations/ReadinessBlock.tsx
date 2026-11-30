@@ -13,10 +13,12 @@ interface Props {
   canAct: boolean;
   /** 想看全部聯絡人時（完整頁面切到「聯絡人」分頁） */
   onShowContacts?: () => void;
+  /** 官網要不要做成連結：側欄沒有「基本資料」所以要；完整頁面的「基本資料」已經有連結，這裡只標示有沒有 */
+  linkSite?: boolean;
 }
 
 /** 區塊：能不能聯絡 · 一眼看出寄信前還缺什麼（官網、聯絡人），缺的直接給補資料的按鈕 */
-export function ReadinessBlock({ company: c, canAct, onShowContacts }: Props) {
+export function ReadinessBlock({ company: c, canAct, onShowContacts, linkSite = true }: Props) {
   const [adding, setAdding] = useState(false);
   const usable = usableContacts(c.contacts);
   const named = usable.filter((p) => p.name || !isGenericMailbox(p.email));
@@ -31,9 +33,13 @@ export function ReadinessBlock({ company: c, canAct, onShowContacts }: Props) {
         <li>
           <span className={styles.readyLabel}>官網</span>
           {c.website_url ? (
-            <a href={c.website_url} target="_blank" rel="noreferrer noopener">
-              {hostname(c.website_url)}
-            </a>
+            linkSite ? (
+              <a href={c.website_url} target="_blank" rel="noreferrer noopener">
+                {hostname(c.website_url)}
+              </a>
+            ) : (
+              <Tag tone="success">有官網</Tag>
+            )
           ) : (
             <Tag tone="warning">沒有官網</Tag>
           )}

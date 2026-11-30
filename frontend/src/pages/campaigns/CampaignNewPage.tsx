@@ -15,6 +15,12 @@ import c from "./Campaigns.module.css";
 
 const MAX_TARGETS = 200;
 const GEN_MODES: GenMode[] = ["template_only", "template_ai", "full_ai"];
+/** 每種生成方式一行白話說明，選的時候才知道差在哪 */
+const GEN_MODE_HELP: Record<GenMode, string> = {
+  template_only: "每封都是模板原文，只代入公司名稱與聯絡人。最快、最穩定。",
+  template_ai: "模板原文不變，另外由 AI 依公司資料寫一段開頭。核准前請核對。",
+  full_ai: "整封信由 AI 依公司資料撰寫，花的時間較長。一定要核對事實再核准。",
+};
 const AI_PARAGRAPH = "{{ai_paragraph}}";
 
 function today(): string {
@@ -85,6 +91,20 @@ export function CampaignNewPage() {
   const reasonText = (codes: string[]) => codes.map((r) => reasonLabels[r] ?? r).join("、");
   const recentSendReason = reasonLabels.RECENTLY_SENT ?? "近期寄過";
 
+  // 按鈕不能按的原因，直接寫在旁邊，不要讓人猜
+  const blockedReason: string | null =
+    selected.size === 0
+      ? "請先勾選要寄的公司"
+      : selected.size > MAX_TARGETS
+        ? `一次最多 ${MAX_TARGETS} 家`
+        : !name.trim()
+          ? "請填批次名稱"
+          : tplId == null
+            ? "請選擇郵件模板"
+            : templateLacksAiParagraph
+              ? "請換一份有 AI 段落的模板"
+              : null;
+
   return (
     <div className={c.newPage}>
       <header className={`${styles.head} ${c.newHead}`}>
@@ -128,12 +148,23 @@ export function CampaignNewPage() {
         </label>
         <fieldset className={styles.field}>
           <legend className={styles.label}>生成方式</legend>
-          <div className={c.radioRow}>
+          <div className={c.modeList}>
             {GEN_MODES.map((m) => (
-              <label key={m} className={c.radio}>
-                <input type="radio" name="gen_mode" checked={genMode === m} onChange={() => setGenMode(m)} />{" "}
-                {GEN_MODE_LABELS[m]}
-              </label>
+              <div key={m} className={c.modeOption}>
+                <label className={c.radio}>
+                  <input
+                    type="radio"
+                    name="gen_mode"
+                    checked={genMode === m}
+                    aria-describedby={`gen-mode-help-${m}`}
+                    onChange={() => setGenMode(m)}
+                  />{" "}
+                  {GEN_MODE_LABELS[m]}
+                </label>
+                <small id={`gen-mode-help-${m}`} className={styles.hint}>
+                  {GEN_MODE_HELP[m]}
+                </small>
+              </div>
             ))}
           </div>
           {genMode !== "template_only" && (
@@ -222,7 +253,12 @@ export function CampaignNewPage() {
           isFiltered ? (
             <Empty title="沒有符合條件的公司" />
           ) : (
-            <Empty title="目前沒有可以寄的公司">先在推薦清單通過審核並新增聯絡人。</Empty>
+            <Empty title="目前沒有可以寄的公司">
+              先在推薦清單通過審核並新增聯絡人。
+              <div className={c.emptyAction}>
+                <Link to="/recommendations">前往今日審核</Link>
+              </div>
+            </Empty>
           )
         ) : (
           <ul className={c.candidates}>
@@ -288,12 +324,11 @@ export function CampaignNewPage() {
       <div className={c.stickyBar}>
         <span aria-live="polite">
           已選 {selected.size} 家{selected.size > MAX_TARGETS && `（最多 ${MAX_TARGETS} 家）`}
+          {blockedReason && <small className={c.stickyReason}>{blockedReason}</small>}
         </span>
         <Button
           variant="primary"
-          disabled={
-            selected.size === 0 || selected.size > MAX_TARGETS || !name.trim() || tplId == null || templateLacksAiParagraph
-          }
+          disabled={blockedReason !== null}
           busy={create.isPending}
           onClick={submit}
         >

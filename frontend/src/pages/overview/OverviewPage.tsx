@@ -264,15 +264,18 @@ function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
     { label: "已寄出", value: k.sent.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.sent_delta)}` : undefined, to: "/campaigns" },
     { label: "回覆率", value: formatRate(k.reply_rate), insight: `回覆 ${k.replied.toLocaleString("zh-TW")} 件${k.reply_rate === null ? " · 樣本不足，暫不計算" : ""}${rateDelta !== null ? ` · 較前期 ${formatSigned(rateDelta, "個百分點")}` : ""}${targetRate !== null && rateDelta !== null && Number(k.reply_rate ?? 0) < targetRate / 100 ? ` · 低於目標 ${targetRate}%` : ""}`, to: cases("replied") },
     { label: "成交", value: k.won.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.won_delta)}` : undefined, to: cases("won") },
-    { label: "成交金額", value: formatTwd(k.won_amount_twd), insight: comparison ? `較前期 ${formatTwd(comparison.won_amount_delta_twd)}` : undefined, to: cases("won"), featured: true },
+    { label: "成交金額", value: formatTwd(k.won_amount_twd), insight: comparison ? `較前期 ${formatTwd(comparison.won_amount_delta_twd)}` : undefined, to: cases("won"), featured: Number(k.won_amount_twd) > 0 },
   ];
   const inventoryKpis = [
     { label: "公司總數", value: k.companies, to: linkWith("/recommendations", { view: "list", ...pool }) },
     { label: "高優先名單", value: k.high_priority, to: linkWith("/recommendations", { view: "list", stars: 5, ...pool }) },
-    { label: "待審核", value: k.pending_review, to: linkWith("/recommendations", { status: "pending_review", ...pool }) },
+    { label: "待審核", value: k.pending_review, insight: k.companies > 0 && k.pending_review === k.companies ? "全部都還沒審核" : undefined, to: linkWith("/recommendations", { status: "pending_review", ...pool }) },
   ];
   const top = data.funnel[0]?.count ?? 0;
   const activeReminders = data.reminders.filter((reminder) => reminder.count > 0);
+  // 名單池待審是「整個名單池還有多少沒審」，不是這個人今天的待辦；件數只算逾期、追蹤這類真正要處理的事
+  const personalReminders = activeReminders.filter((reminder) => reminder.kind !== "pending_review");
+  const poolReminder = activeReminders.find((reminder) => reminder.kind === "pending_review");
   const visibleSources = sourceExpanded ? data.by_source : data.by_source.slice(0, 5);
 
   return (
@@ -299,14 +302,15 @@ function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
         </section>
 
         <section className={`${styles.card} ${o.card}`} aria-labelledby="reminder-title">
-          <div className={o.sectionHeading}><h2 id="reminder-title" className={styles.cardTitle}>今天需要處理</h2>{activeReminders.length > 0 && <Tag tone="warning">{activeReminders.reduce((total, item) => total + item.count, 0).toLocaleString("zh-TW")} 件</Tag>}</div>
-          {activeReminders.length > 0 ? (
+          <div className={o.sectionHeading}><h2 id="reminder-title" className={styles.cardTitle}>今天需要處理</h2>{personalReminders.length > 0 && <Tag tone="warning">{personalReminders.reduce((total, item) => total + item.count, 0).toLocaleString("zh-TW")} 件</Tag>}</div>
+          {personalReminders.length > 0 ? (
             <ul className={o.reminders}>
-              {[...activeReminders].sort((a, b) => (a.kind === "pending_review" ? -1 : b.kind === "pending_review" ? 1 : b.count - a.count)).map((reminder) => (
+              {[...personalReminders].sort((a, b) => b.count - a.count).map((reminder) => (
                 <li key={reminder.kind}><Link to={REMINDER_LINKS[reminder.kind] ?? "/cases"} className={o.reminder}><span>{reminder.label}</span><Tag tone="warning">{reminder.count.toLocaleString("zh-TW")}</Tag></Link></li>
               ))}
             </ul>
           ) : <p className={o.completed}>今天沒有待處理事項 ✓</p>}
+          {poolReminder && <Link to={REMINDER_LINKS.pending_review ?? "/recommendations?status=pending_review"} className={`${o.reminder} ${o.poolReminder}`}><span>名單池：{poolReminder.label}</span><Tag tone="neutral">{poolReminder.count.toLocaleString("zh-TW")}</Tag></Link>}
           <Link to={REMINDER_LINKS.pending_review ?? "/recommendations?status=pending_review"} className={o.primaryAction}>開始今日審核 <span aria-hidden="true">→</span></Link>
         </section>
       </div>

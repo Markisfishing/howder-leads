@@ -300,7 +300,7 @@ function Detail({ company: c, compact, wide }: { company: CompanyDetail; compact
           {tab === "overview" && (
             <>
               {reasonBlock}
-              <ReadinessBlock company={c} canAct={canAct} onShowContacts={() => setTab("contacts")} />
+              <ReadinessBlock company={c} canAct={canAct} onShowContacts={() => setTab("contacts")} linkSite={false} />
               {basicBlock}
               {siteBlock}
             </>

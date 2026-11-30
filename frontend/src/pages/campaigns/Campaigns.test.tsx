@@ -150,6 +150,38 @@ describe("邀請信列表預設檢視", () => {
   });
 });
 
+describe("建立批次的說明與引導", () => {
+  function mountNew(candidates: Candidate[]) {
+    mockFetch((url) => {
+      if (url === "/api/v1/campaigns/candidates") return candidates;
+      if (url === "/api/v1/dimensions") return { industries: [], priorities: [] };
+      if (url === "/api/v1/templates") return [{ template_id: 1, name: "邀請信", version: 2 }];
+      if (url === "/api/v1/campaigns/exclusion-reasons") return reasons;
+      return {};
+    });
+    renderAt("/campaigns/new", <CampaignNewPage />, "/campaigns/new");
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("test_ux_new_gen_mode_descriptions：三種生成方式各有一行說明，選項本身用 aria-describedby 關聯", async () => {
+    mountNew([]);
+    const onlyTemplate = await screen.findByRole("radio", { name: "只用模板" });
+    expect(onlyTemplate).toHaveAccessibleDescription(/模板原文/);
+    expect(screen.getByRole("radio", { name: "模板 + AI 段落" })).toHaveAccessibleDescription(/AI.*開頭|開頭.*AI/);
+    expect(screen.getByRole("radio", { name: "整封 AI 撰寫" })).toHaveAccessibleDescription(/核對事實/);
+  });
+
+  it("test_ux_new_empty_state_links_to_review：沒有可寄的公司時，給「前往今日審核」連結", async () => {
+    mountNew([]);
+    expect(await screen.findByRole("link", { name: "前往今日審核" })).toHaveAttribute("href", "/recommendations");
+  });
+
+  it("test_ux_new_disabled_reason：按鈕不能按時，旁邊說明原因", async () => {
+    mountNew([]);
+    expect(await screen.findByText("請先勾選要寄的公司")).toBeInTheDocument();
+  });
+});
+
 describe("M2-03d 建立批次", () => {
   const ok: Candidate = {
     company_id: 10,

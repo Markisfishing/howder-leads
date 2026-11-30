@@ -201,3 +201,12 @@ describe("M4-07c 客戶態度", () => {
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ sentiment: "negative" });
   });
 });
+
+describe("案件列表右上角的按鈕", () => {
+  it("test_ux_cases_header_buttons_have_text：說明與匯出是有文字的按鈕，不是看不懂的「？」「⋯」", async () => {
+    setup("/cases");
+    expect(await screen.findByRole("button", { name: "說明" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "匯出 CSV" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "⋯" })).not.toBeInTheDocument();
+  });
+});

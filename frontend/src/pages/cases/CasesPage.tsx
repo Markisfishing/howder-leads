@@ -53,7 +53,6 @@ function CasesQueuePage() {
   const { data, isLoading, error, refetch } = useCases(query);
   const dims = useDimensions();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [exportError, setExportError] = useState<unknown>(null);
   const search = sp.toString() ? `?${sp.toString()}` : "";
@@ -76,7 +75,6 @@ function CasesQueuePage() {
     setExportError(null);
     try {
       saveBlob(await downloadCases(query), "cases");
-      setMenuOpen(false);
     } catch (err) {
       setExportError(err);
     }
@@ -96,11 +94,8 @@ function CasesQueuePage() {
         <div className={c.headRow}>
           <div><h1 className={styles.title}>案件</h1></div>
           <div className={c.headActions}>
-            <Button size="sm" aria-label="案件說明" title="案件說明" onClick={() => setHelpOpen(true)}>?</Button>
-            <div className={c.moreMenu}>
-              <Button size="sm" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>⋯</Button>
-              {menuOpen && <div className={c.menu} role="menu"><button type="button" role="menuitem" onClick={() => void doExport()}>匯出 CSV</button></div>}
-            </div>
+            <Button size="sm" title="案件說明" onClick={() => setHelpOpen(true)}>說明</Button>
+            <Button size="sm" onClick={() => void doExport()}>匯出 CSV</Button>
           </div>
         </div>
         <InlineError error={exportError} />
