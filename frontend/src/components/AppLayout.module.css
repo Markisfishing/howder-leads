@@ -176,3 +176,13 @@ a.link:hover { background: var(--color-surface-muted); color: var(--color-text);
   to { opacity: 1; transform: none; }
 }
 .main > * { animation: pageIn var(--motion-standard) var(--ease-standard) both; }
+
+/* 手機與平板的導覽列：不顯示「工作」「管理」小標（飄在導覽上方、位置怪），管理項目改放帳號選單；桌機側欄照舊 */
+.sectionTitle { display: none; }
+.adminSection { display: none; }
+.menuAdmin { display: block; text-decoration: none; }
+@media (min-width: 1024px) {
+  .sectionTitle { display: block; }
+  .adminSection { display: grid; }
+  .menuAdmin { display: none; }
+}

@@ -6,6 +6,7 @@ import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
 import { Tag } from "../components/Tag";
+import { Toast } from "../components/Toast";
 import { DM_MAX_BYTES, formatSize, openDm } from "../lib/dm";
 import { displayTemplateName, formatDateTime } from "../lib/labels";
 import { useDebounced } from "../lib/useDebounced";
@@ -28,7 +29,7 @@ export function AdminTemplatesPage() {
       <header className={styles.head}>
         <h1 className={styles.title}>郵件模板</h1>
       </header>
-      <div aria-live="polite">{notice && <p className={styles.hint}>{notice}</p>}</div>
+      <Toast message={notice} onClose={() => setNotice("")} />
 
       {editing ? (
         <TemplateEditor

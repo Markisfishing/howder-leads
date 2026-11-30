@@ -32,7 +32,7 @@ export function Stars({ stars, priority, fitStars }: Props) {
         </span>
       )}
       <span className={styles.grade} aria-hidden="true">
-        {priority}
+        {priority} 級
       </span>
     </span>
   );

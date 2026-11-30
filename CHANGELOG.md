@@ -5,6 +5,31 @@
 
 ---
 
+## 2026-11-30｜UI/UX 優化十二項（以手機審核為主）
+
+**改了哪些檔案**
+- `frontend/src/pages/recommendations/ReviewWorkspace.tsx`、`.module.css`：手機的審核按鈕固定在畫面底部、工作佇列收起；位置改成「第 1 / N 筆」；稍後的說明；畫面直接顯示快速鍵
+- `frontend/src/pages/RecommendationsPage.tsx`、`Recommendations.module.css`：手機第一屏精簡（標題與篩選同一列、國別分頁整列）、「名單池待審 N 家」、區塊間距統一、清單空狀態的「清除篩選」
+- `frontend/src/components/Toast.tsx`、`Toast.module.css`：新的浮出提示（6 秒自動消失、可關閉、role="status"），取代推薦、邀請信審核、名單管理、郵件模板四頁的頁面內文字提示
+- `frontend/src/components/Stars.tsx`：優先級顯示「A 級」
+- `frontend/src/components/AppLayout.tsx`、`.module.css`：手機與平板不顯示「工作／管理」小標，管理項目收進帳號選單
+- `frontend/src/pages/campaigns/CampaignsPage.tsx`、`Campaigns.module.css`：搜尋不到時的「清除搜尋／看全部批次」按鈕；批次審核頁摘要卡片收緊
+
+**解決了什麼問題**
+- 手機上審核的主要按鈕要往下滑、第一屏幾乎都是控制項而不是要審的公司（實測按鈕在 1031px、卡片在 558px）；三個「待審」數字混在一起；「A」看不出是什麼；快速鍵藏在「？」；「稍後」沒說明；導覽的小標位置怪；成功提示佔版面且不會消失
+
+**做了哪些決定**
+- 浮出提示不搶焦點（用 `role="status"` 讓螢幕閱讀器唸），取代原本把焦點移到提示文字的做法
+- 快速鍵提示只在有實體鍵盤與滑鼠的裝置顯示（`hover: hover` 且 `pointer: fine`）
+- 管理項目在桌機仍在側欄，手機與平板才放帳號選單，兩處不同時出現
+
+**還沒處理的問題**
+- 浮出提示只用單元測試驗證，沒有在畫面上實際觸發（會改到本機資料庫的名單認領）
+- 手機審核頁在本機以 375×812 看過；線上版未再逐頁看手機畫面
+
+**下一步**
+- 無
+
 ## 2026-11-30｜圖示、動畫與用語（線上驗收後的設計決定）
 
 **改了哪些檔案**

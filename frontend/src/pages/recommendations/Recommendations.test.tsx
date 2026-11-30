@@ -40,7 +40,7 @@ const row: CompanyRow = {
 };
 const page: CompanyPage = { items: [row], total: 1, page: 1, page_size: 50 };
 
-function setup(data: CompanyPage = page, failList = false) {
+function setup(data: CompanyPage = page, failList = false, path = "/") {
   const fn = vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url.startsWith("/api/v1/companies"))
       return failList ? Response.json({ error: { code: "INTERNAL", message: "壞了" } }, { status: 500 }) : Response.json(data);
@@ -60,7 +60,7 @@ function setup(data: CompanyPage = page, failList = false) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <RecommendationsPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -69,6 +69,17 @@ function setup(data: CompanyPage = page, failList = false) {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("推薦清單空狀態", () => {
+  it("test_ux_empty_list_has_clear_filters_button：篩選到沒有結果時，直接給「清除篩選」按鈕", async () => {
+    const fn = setup({ items: [], total: 0, page: 1, page_size: 50 }, false, "/?q=abc");
+    fireEvent.click(await screen.findByRole("button", { name: "清除篩選" }));
+    await waitFor(() => {
+      const urls = fn.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith("/api/v1/companies?"));
+      expect(urls[urls.length - 1]).not.toContain("q=abc");
+    });
+  });
+});
 
 describe("M3-13c 推薦清單批次加入追蹤", () => {
   it("test_f_rec_9_batch_add_tracking：勾選後按「加入追蹤」呼叫 POST /cases", async () => {

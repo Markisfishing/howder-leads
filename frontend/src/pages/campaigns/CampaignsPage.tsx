@@ -81,7 +81,13 @@ export function CampaignsPage() {
         ) : !data || data.length === 0 ? (
           <Empty title="還沒有邀請信批次" />
         ) : filtered.length === 0 ? (
-          <Empty title="找不到符合條件的批次" />
+          <Empty title="找不到符合條件的批次">
+            {search.trim() ? (
+              <Button size="sm" onClick={() => setSearch("")}>清除搜尋</Button>
+            ) : (
+              <Button size="sm" onClick={() => setView("all")}>看全部批次</Button>
+            )}
+          </Empty>
         ) : (
           <ul className={c.list}>
             {filtered.map((cp) => (

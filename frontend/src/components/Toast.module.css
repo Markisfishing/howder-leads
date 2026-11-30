@@ -1,0 +1,38 @@
+/* 浮出提示：手機要避開底部固定的審核按鈕列，桌機靠近底部中間 */
+.toast {
+  position: fixed;
+  z-index: 20;
+  right: var(--space-4);
+  bottom: calc(var(--space-6) * 3);
+  left: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: calc(var(--space-6) * 16);
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-text);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-sm);
+  animation: toastIn var(--motion-standard) var(--ease-standard) both;
+}
+.close {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(var(--space-3)); }
+  to { opacity: 1; transform: none; }
+}
+@media (min-width: 768px) {
+  .toast { bottom: var(--space-5); }
+}

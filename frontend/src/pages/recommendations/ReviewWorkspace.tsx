@@ -103,6 +103,7 @@ export function ReviewWorkspace({
           <span>稍後</span>
           <strong>{snoozedCount}</strong>
         </div>
+        <small className={styles.queueHint}>先跳過的公司，重新整理後會回來</small>
       </aside>
 
       <div className={styles.reviewPane}>
@@ -116,8 +117,9 @@ export function ReviewWorkspace({
             ← 上一筆
           </button>
           <span className={styles.position} aria-live="polite">
-            待審 {currentNumber} / {total}
+            第 {currentNumber} / {total} 筆
           </span>
+          {snoozedCount > 0 && <span className={styles.snoozedNote}>稍後 {snoozedCount}</span>}
           <button
             type="button"
             className={styles.navButton}
@@ -216,13 +218,14 @@ export function ReviewWorkspace({
           <Button variant="danger" disabled={busy} onClick={() => onReject(company)}>
             排除 <kbd>R</kbd>
           </Button>
-          <Button disabled={busy} onClick={() => onSnooze(company)}>
+          <Button disabled={busy} title="先跳過這家，這次審核不再出現（重新整理後會回來）" onClick={() => onSnooze(company)}>
             稍後 <kbd>S</kbd>
           </Button>
           <Button variant="primary" busy={busy} onClick={() => onApprove(company)}>
             通過並下一筆 <kbd>A</kbd>
           </Button>
         </footer>
+        <p className={styles.shortcutHint}>快速鍵：A 通過 · R 排除 · S 稍後 · J / K 上一筆／下一筆 · 空白鍵 查看依據</p>
       </div>
     </section>
   );

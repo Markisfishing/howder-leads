@@ -6,6 +6,7 @@ import type { ImportBatchDetail } from "../api/types";
 import { Button } from "../components/Button";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
 import { Tag } from "../components/Tag";
+import { Toast } from "../components/Toast";
 import { COUNTRY_LABELS, countryLabel, formatDateTime } from "../lib/labels";
 import styles from "./Page.module.css";
 
@@ -100,7 +101,7 @@ export function AdminImportsPage() {
         <h1 className={styles.title}>名單管理</h1>
       </header>
 
-      <div aria-live="polite">{notice && <p className={styles.hint}>{notice}</p>}</div>
+      <Toast message={notice} onClose={() => setNotice("")} />
 
       <nav className={styles.sectionTabs} aria-label="名單管理功能">
         <button type="button" aria-pressed={section === "import"} className={styles.sectionTab} onClick={() => setSection("import")}>匯入名單</button>

@@ -23,6 +23,7 @@ import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { Empty, ErrorState, InlineError, Loading } from "../../components/StateView";
 import { Tag } from "../../components/Tag";
+import { Toast } from "../../components/Toast";
 import {
   CAMPAIGN_STATUS_LABELS,
   CAMPAIGN_STATUS_TONE,
@@ -122,7 +123,7 @@ export function CampaignReviewPage() {
           </ul>
         </div>
       )}
-      <div aria-live="polite">{notice && <p className={styles.hint}>{notice}</p>}</div>
+      <Toast message={notice} onClose={() => setNotice("")} />
 
       <div className={c.reviewWorkArea}>
         <BatchActions campaign={cp} onNotice={setNotice} />

@@ -47,7 +47,7 @@ export function AppLayout() {
             </ul>
           </section>
           {isAdmin && (
-            <section className={styles.section} aria-labelledby="nav-admin-title">
+            <section className={`${styles.section} ${styles.adminSection}`} aria-labelledby="nav-admin-title">
               <h2 id="nav-admin-title" className={styles.sectionTitle}>管理</h2>
               <ul className={styles.list}>
                 <li><NavLink to="/admin/imports" className={linkClass}><Icon name="upload" className={styles.icon} />名單管理</NavLink></li>
@@ -68,6 +68,18 @@ export function AppLayout() {
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content className={styles.accountMenu} side="top" align="start" sideOffset={8} collisionPadding={8}>
+                  {isAdmin && (
+                    <>
+                      {/* 手機與平板的導覽列放不下管理項目，改放在這裡；桌機側欄已有，這裡就不顯示 */}
+                      <DropdownMenu.Item asChild className={`${styles.logout} ${styles.menuAdmin}`}>
+                        <Link to="/admin/imports">名單管理</Link>
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item asChild className={`${styles.logout} ${styles.menuAdmin}`}>
+                        <Link to="/admin/templates">郵件模板</Link>
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Separator className={styles.menuAdmin} />
+                    </>
+                  )}
                   <DropdownMenu.Item className={styles.logout} onSelect={signOut}>登出</DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>

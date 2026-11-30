@@ -5,11 +5,12 @@ import { AppLayout } from "./AppLayout";
 
 const logout = vi.fn();
 const longName = "王小明明明明明明明明明明明明明明";
+let admin = false;
 
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({
     user: { display_name: longName, role: "manager" },
-    isAdmin: false,
+    isAdmin: admin,
     isManager: true,
     logout,
   }),
@@ -36,6 +37,22 @@ describe("AppLayout 側欄圖示", () => {
       const link = screen.getByRole("link", { name });
       expect(link.querySelector("svg[aria-hidden='true']")).not.toBeNull();
     }
+  });
+});
+
+describe("AppLayout 手機的管理選單", () => {
+  afterEach(() => {
+    admin = false;
+  });
+
+  it("test_ux_admin_links_in_account_menu：管理員在帳號選單裡也有「名單管理」「郵件模板」（手機導覽列放不下）", async () => {
+    admin = true;
+    renderLayout();
+    const trigger = screen.getByRole("button", { name: `帳號選單：${longName}` });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "名單管理" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "郵件模板" })).toBeInTheDocument();
   });
 });
 

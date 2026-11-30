@@ -6,7 +6,7 @@ describe("Stars（CLAUDE.md 7-7：星級旁一定附等級文字）", () => {
   it("test_f_rec_1_stars_have_text_label：有等級文字與無障礙名稱", () => {
     render(<Stars stars={5} priority="A" />);
     expect(screen.getByRole("img")).toHaveAccessibleName(/5 星，A/);
-    expect(screen.getByText("A")).toBeInTheDocument();
+    expect(screen.getByText("A 級")).toBeInTheDocument(); // 只有字母看不出是什麼，要寫「A 級」
   });
 
   it("test_f_rec_6_unrated_manual_company：手動加入沒評分的公司顯示「未評分」", () => {

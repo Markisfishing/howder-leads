@@ -135,6 +135,13 @@ describe("邀請信列表預設檢視", () => {
     expect(screen.getByRole("button", { name: /全部/ })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("test_ux_campaigns_empty_search_has_clear_button：搜尋不到時給「清除搜尋」按鈕", async () => {
+    mountList([done]);
+    fireEvent.change(await screen.findByRole("searchbox", { name: /搜尋批次/ }), { target: { value: "zzz" } });
+    fireEvent.click(await screen.findByRole("button", { name: "清除搜尋" }));
+    expect(await screen.findByText("已寄完的批次")).toBeInTheDocument();
+  });
+
   it("test_ux_campaigns_default_todo_when_there_is_work：有待辦時仍預設「我的待辦」", async () => {
     mountList([campaign, done]);
     expect(await screen.findByText("測試批次")).toBeInTheDocument();

@@ -1,9 +1,9 @@
 /* 推薦清單頁。顏色、字級、間距一律用 design-tokens.css 的變數；先寫手機版 */
 
 /* 區塊：頁首 */
-.head { display: grid; gap: var(--space-3); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .title { font-size: var(--text-xl); line-height: var(--line-height-tight); }
-.titleLine { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.titleLine { display: flex; align-items: center; flex-wrap: nowrap; gap: var(--space-3); }
 .meta { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: var(--space-1); }
 .headActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .modeSwitch { display: inline-flex; gap: var(--border-width); padding: var(--border-width); background: var(--color-surface-muted); border-radius: var(--radius); }
@@ -146,7 +146,7 @@
 
 /* ================= 768px 以上（平板直放）================= */
 @media (min-width: 768px) {
-  .head { grid-template-columns: 1fr auto; align-items: end; }
+  .head { display: grid; grid-template-columns: 1fr auto; align-items: end; }
   .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fieldWide { grid-column: span 2; }
@@ -221,3 +221,14 @@
 .assignUsers { display: grid; gap: var(--space-2); border: 0; padding: 0; margin: 0 0 var(--space-3); }
 .assignUser { display: flex; align-items: center; gap: var(--space-2); }
 .assignCount { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
+
+/* 今日審核：區塊間距統一用小間距，第一屏留給要審的公司；手機的國別分頁獨占一列 */
+.page[data-view="review"] { gap: var(--space-3); }
+.page[data-view="review"] .title { font-size: var(--text-lg); }
+.regionTabs { order: -1; flex: 1 1 100%; }
+.regionTab { flex: 1; }
+@media (min-width: 768px) {
+  .page[data-view="review"] .title { font-size: var(--text-xl); }
+  .regionTabs { order: 0; flex: 0 0 auto; }
+  .regionTab { flex: none; }
+}

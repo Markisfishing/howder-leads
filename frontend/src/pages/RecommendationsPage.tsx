@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useAddTracking, useClaimBatch, useCompanies, useDimensions, useKpis, useReview } from "../api/hooks";
@@ -6,6 +6,7 @@ import type { CompanyRow } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { Modal } from "../components/Modal";
+import { Toast } from "../components/Toast";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
 import { type ColumnKey, loadColumns, saveColumns } from "../lib/columns";
 import { DEFAULT_FILTERS, type ListFilters, parseFilters, toSearchParams, updateFilters } from "../lib/filters";
@@ -80,13 +81,9 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
   const [columns, setColumnsState] = useState<ColumnKey[]>(loadColumns);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notice, setNoticeState] = useState({ text: "", seq: 0 });
-  const noticeRef = useRef<HTMLParagraphElement>(null);
   const rows = useMemo(() => data?.items ?? [], [data?.items]);
   const reviewRows = useMemo(() => rows.filter((row) => !snoozedIds.has(row.company_id)), [rows, snoozedIds]);
   const activeReviewIndex = reviewRows.length === 0 ? 0 : Math.min(reviewIndex, reviewRows.length - 1);
-  useEffect(() => {
-    if (notice.text) noticeRef.current?.focus();
-  }, [notice]);
 
   const setNotice = useCallback((text: string) => setNoticeState((n) => ({ text, seq: n.seq + 1 })), []);
   const setColumns = (next: ColumnKey[]) => {
@@ -206,13 +203,13 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
         </div>
       )}
 
-      <div aria-live="polite">{notice.text && <p ref={noticeRef} tabIndex={-1} className={styles.notice}>{notice.text}</p>}</div>
+      <Toast key={notice.seq} message={notice.text} onClose={() => setNoticeState((n) => ({ ...n, text: "" }))} />
 
       {view === "review" ? <>
         <div className={styles.reviewTools}>
           <div className={styles.reviewProgress}>
-            <span>尚待審核</span>
-            <strong>{data || kpis ? `${data?.total ?? kpis?.pending_review} 家` : "…"}</strong>
+            <span>名單池待審</span>
+            <strong>{data || kpis ? `${(data?.total ?? kpis?.pending_review ?? 0).toLocaleString("zh-TW")} 家` : "…"}</strong>
           </div>
           <div className={styles.regionTabs} role="group" aria-label="國別">
             {([["tw", "台灣"], ["foreign", "國外"], ["all", "全部"]] as const).map(([key, label]) => (
@@ -229,7 +226,7 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
         <InlineError error={claimBatch.error} />
         {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <ReviewWorkspace key={reviewRows[activeReviewIndex]?.company_id ?? "empty"} rows={reviewRows} currentIndex={activeReviewIndex} onIndexChange={setReviewIndex} onApprove={approveCompany} onReject={openReject} onSnooze={snoozeCompany} onOpenDetails={(company) => openCompany(company.company_id)} snoozedCount={snoozedIds.size} busy={review.isPending} />}
       </> : <>
-        {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : rows.length === 0 ? <Empty title="沒有符合條件的公司">{activeFilterCount > 0 ? "試著放寬篩選條件。" : "還沒有匯入名單，請管理員到「名單管理」上傳。"}</Empty> : <>
+        {isLoading ? <Loading /> : error ? <ErrorState error={error} onRetry={() => void refetch()} /> : rows.length === 0 ? <Empty title="沒有符合條件的公司">{activeFilterCount > 0 ? <><p>試著放寬篩選條件。</p><Button size="sm" onClick={() => writeParams({ ...DEFAULT_FILTERS }, null)}>清除篩選</Button></> : "還沒有匯入名單，請管理員到「名單管理」上傳。"}</Empty> : <>
           <CompanyList rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={openCompany} columns={columns} />
           <nav className={styles.pager} aria-label="分頁"><span className={styles.pagerInfo}>共 {data?.total ?? 0} 家，第 {filters.page} / {totalPages} 頁{isFetching && "（更新中…）"}</span><span className={styles.pagerButtons}><Button size="sm" disabled={filters.page <= 1} onClick={() => onFilterChange({ page: filters.page - 1 })}>上一頁</Button><Button size="sm" disabled={filters.page >= totalPages} onClick={() => onFilterChange({ page: filters.page + 1 })}>下一頁</Button></span></nav>
         </>}

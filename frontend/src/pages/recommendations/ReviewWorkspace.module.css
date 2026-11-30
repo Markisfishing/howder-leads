@@ -70,3 +70,33 @@
   .card { padding: var(--space-5); }
   .evidenceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* 「稍後」的說明、快速鍵提示（只有有實體鍵盤的裝置才顯示）、稍後家數的行內提示 */
+.queueHint { padding: 0 var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+.snoozedNote { color: var(--color-text-muted); font-size: var(--text-sm); }
+.shortcutHint { display: none; color: var(--color-text-muted); font-size: var(--text-sm); }
+@media (hover: hover) and (pointer: fine) {
+  .shortcutHint { display: block; }
+}
+
+/* 手機：公司卡片要在第一屏；工作佇列收起（家數改在位置旁邊顯示），三個審核按鈕固定在畫面底部，不用往下滑 */
+@media (max-width: 767px) {
+  .queue { display: none; }
+  .reviewPane { padding-bottom: 0; }
+  .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    margin-inline: calc(var(--space-4) * -1);
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+    border-top: var(--border-width) solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .actions > * { flex: 1 1 0; padding-inline: var(--space-2); }
+}
+@media (min-width: 768px) {
+  .snoozedNote { display: none; }
+}
