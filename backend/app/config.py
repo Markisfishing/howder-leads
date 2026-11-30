@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     llm_concurrency: int = 2
     # LLM_PROVIDER=groq 時才需要（ADR 0009）；金鑰只放 .env，不 commit。模型名稱以 Groq 主控台列出的為準
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "qwen/qwen3.8-27b"
     # LLM_PROVIDER=claude 時才需要（M4-06d）；金鑰只放 .env，不 commit
     anthropic_api_key: str = ""
     claude_model: str = "claude-sonnet-5-5"

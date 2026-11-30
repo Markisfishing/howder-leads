@@ -10,7 +10,7 @@ ADR 0006 當初選地端 LLM，理由是公司資料不送外部服務；這次�
 
 ## 決定
 1. 新增 `LLM_PROVIDER=groq`（`GroqClient`，OpenAI 相容 API、Bearer 金鑰、不送 Ollama 專用欄位）。三個用途都走同一個 `get_llm_client`，不用逐一改。
-   金鑰只放 `.env` 的 `GROQ_API_KEY`；模型用 `GROQ_MODEL`（預設 `llama-3.3-70b-versatile`，以 Groq 主控台列出的為準）。
+   金鑰只放 `.env` 的 `GROQ_API_KEY`；模型用 `GROQ_MODEL`（預設 `qwen/qwen3.8-27b`，2026-11-30 實測 `llama-3.3-70b-versatile` 已在 Groq 下架（404），以 Groq 主控台列出的為準）。
    `local` 與 `claude` 保留，仍可切換。自動化測試一律用假的實作，不連 Groq。
 2. Supabase 只是 PostgreSQL：改 `DATABASE_URL` 即可，但要注意：
    - 背景工作佇列用 `FOR UPDATE SKIP LOCKED` 和 LISTEN/NOTIFY（ADR 0003），**不能走 Transaction pooler（6543）**，要用直連或 Session pooler（5432）。

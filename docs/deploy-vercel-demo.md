@@ -39,7 +39,7 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 | `DATABASE_URL` | Supabase Session pooler 字串 | 見上面第 1 步 |
 | `LLM_PROVIDER` | `groq` | |
 | `GROQ_API_KEY` | 你的金鑰 | |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | 以 Groq 主控台列出的為準 |
+| `GROQ_MODEL` | `qwen/qwen3.8-27b` | 2026-11-30 實測可用；Groq 會下架舊模型，若 404 就到主控台或 `GET /openai/v1/models` 看現有模型 |
 | `LLM_TIMEOUT_SECONDS` | `20` | 要小於函式的最長執行時間 |
 | `INLINE_JOB_BUDGET_SECONDS` | `20` | 一次 `/jobs/run` 最多做多久；要比 `vercel.json` 的 `maxDuration` 至少小 10 秒 |
 | `INLINE_GENERATE_BATCH` | `3` | 一次最多產生幾封草稿 |
