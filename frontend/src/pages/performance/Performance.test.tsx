@@ -73,6 +73,12 @@ describe("M4-01c 績效頁", () => {
     expect(String(fn.mock.calls[0]?.[0])).toContain("/api/v1/metrics/win-rate?by=source");
   });
 
+  it("test_ux_source_tab_shows_chinese_label：資料來源分頁把 expo、b2b 顯示成中文，其他分頁不動", async () => {
+    mount(<PerformancePage />, () => table, "/performance?by=source");
+    expect(await screen.findByText("展覽名錄")).toBeInTheDocument();
+    expect(screen.getByText("B2B 平台")).toBeInTheDocument();
+  });
+
   it("test_m4_01c_tabs_switch_endpoint：切到模板與業務會換成對應的 API", async () => {
     const fn = mount(<PerformancePage />, () => table);
     await screen.findByText("12 件");

@@ -5,7 +5,7 @@ import type { PerfBreakdown, PerfRow } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { Empty, ErrorState, Loading } from "../../components/StateView";
 import { Tag } from "../../components/Tag";
-import { formatTwd } from "../../lib/labels";
+import { dataSourceLabel, formatTwd } from "../../lib/labels";
 import styles from "../Page.module.css";
 
 type RangeKey = "30d" | "90d" | "this_month" | "all";
@@ -101,14 +101,14 @@ export function PerformancePage() {
         ) : data.items.length === 0 ? (
           <Empty title="這個區間還沒有寄出的案件" />
         ) : (
-          <PerfTableView first={first} rows={data.items} />
+          <PerfTableView first={first} rows={data.items} labelOf={tab === "source" ? dataSourceLabel : undefined} />
         )}
       </section>
     </>
   );
 }
 
-function PerfTableView({ first, rows }: { first: string; rows: PerfRow[] }) {
+function PerfTableView({ first, rows, labelOf }: { first: string; rows: PerfRow[]; labelOf?: (label: string) => string }) {
   return (
     <div className={styles.scrollBox}>
       <table className={`${styles.table} ${styles.mobileTable}`}>
@@ -127,7 +127,7 @@ function PerfTableView({ first, rows }: { first: string; rows: PerfRow[] }) {
           {rows.map((r) => (
             <tr key={r.key}>
               <td data-label={first}>
-                {r.label} {r.insufficient && <Tag tone="warning">樣本不足</Tag>}
+                {labelOf ? labelOf(r.label) : r.label} {r.insufficient && <Tag tone="warning">樣本不足</Tag>}
               </td>
               <td data-label="寄出">{r.sent} 件</td>
               <td data-label="回覆">{r.replied} 件</td>
