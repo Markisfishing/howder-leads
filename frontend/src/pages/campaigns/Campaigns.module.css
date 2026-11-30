@@ -179,3 +179,8 @@
 
 /* 批次審核頁：摘要卡片收緊，把高度留給草稿表格 */
 .reviewPage .campaignSummary > div { gap: 0; padding: var(--space-2) var(--space-3); }
+
+/* 搜尋框（邀請信列表、批次審核共用）：之前漏了這段，搜尋框沒有外框、被截斷 */
+.searchField { display: flex; flex: 1 1 16rem; align-items: center; gap: var(--space-2); min-width: 12rem; padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text-muted); }
+.searchField input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; }
+.searchField:focus-within { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--focus-width); }

@@ -161,7 +161,7 @@
     overflow: hidden;
   }
   .listHead, .row {
-    grid-template-columns: var(--space-5) 7.5rem minmax(0, 1fr) 6rem 9rem;
+    grid-template-columns: var(--space-5) 9rem minmax(0, 1fr) 6rem 9rem;
     column-gap: var(--space-4);
   }
   .listHead {

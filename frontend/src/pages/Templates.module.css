@@ -86,3 +86,6 @@
 @media (min-width: 1024px) {
   .list { max-height: calc(100dvh - var(--space-6) * 9); overflow-y: auto; align-content: start; }
 }
+
+/* 搜尋框的輸入欄自己沒有外框（outline: 0），改由外層在鍵盤聚焦時顯示焦點框，鍵盤使用者才看得到游標在哪 */
+.searchField:focus-within { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--focus-width); }
