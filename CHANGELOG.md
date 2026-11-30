@@ -5,6 +5,31 @@
 
 ---
 
+## 2026-11-30｜M6-09 部署到 Vercel（前端上線，API 待補金鑰）
+
+**改了哪些檔案**
+- `vercel.json`：加上 `"framework": null`，關掉 Vercel 的 FastAPI 框架偵測
+- `docs/deploy-vercel-demo.md`：新增實際部署紀錄與注意事項
+
+**解決了什麼問題**
+- 本機 70 個 commit 推到 GitHub（遠端為公開 repo；推送前掃描過新增內容，沒有金鑰或真實資料）
+- 建立 Vercel 專案 `howder-leads` 並連到 GitHub，用 API 設好 19 個環境變數（`DEMO_PASSWORD`、`CRON_SECRET` 為新產生的隨機值，Sensitive）
+- 第一次部署首頁回 500：Vercel 把專案偵測成 FastAPI 框架，連 `/` 都送進 Python 函式；關掉偵測後首頁與前端路由 200
+- 從執行期日誌確認 Python 函式在 Vercel 上能載入，且設定檢查有效（缺 `GROQ_API_KEY` 時拒絕啟動）
+
+**做了哪些決定**
+- 只用 API 設定非機密與新產生的變數；使用者既有的 `DATABASE_URL`、`GROQ_API_KEY` 不由我讀出再送出，請專案擁有人在 Vercel 後台自己加
+- 環境變數只設 Production；預覽部署不帶資料庫
+
+**還沒處理的問題**
+- `/api/*` 仍 500，因為缺 `GROQ_API_KEY`（與 `DATABASE_URL`）；補上後重新部署
+- demo 檢查表（登入擋密碼、匯入、建批次、寄出沙盒、Cron）還沒在線上跑
+- Python 打包 350 MB，超過標準大小（Vercel 自動最佳化，部署成功）
+- 公開 repo 現在包含 `CHANGELOG.md`（內容已掃描過）
+
+**下一步**
+- M6-09：補兩個金鑰、重新部署、跑完檢查表
+
 ## 2026-11-30｜M6 inline 模式本機實跑通過
 
 **改了哪些檔案**

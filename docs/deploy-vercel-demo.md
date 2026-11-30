@@ -72,6 +72,15 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 - [ ] 案件回填備註 → 客戶態度自動出現
 - [ ] Vercel 專案的 Cron 頁面看得到 `/api/v1/cron/run`，手動觸發一次回 200
 
+## 2026-11-30 實際部署紀錄
+
+- Vercel 專案 `howder-leads`（Hobby 方案）連到 GitHub `Markisfishing/howder-leads` 的 `main`，每次 push 都會自動部署。網址：`https://howder-leads.vercel.app`。
+- 第一次部署時 Vercel 把專案偵測成「FastAPI 框架」，連首頁都送進 Python 函式；`vercel.json` 加上 `"framework": null` 後改成「前端靜態檔＋ `api/index.py` 函式」，首頁與前端路由正常。
+- Python 套件打包約 350 MB，超過標準大小，Vercel 會自動最佳化（部署成功，建置多花約 30 秒）。以後加套件要留意是否逼近上限。
+- 函式執行區域是香港（hkg1），建置在美東（iad1）。
+- 環境變數除了兩個既有金鑰（`DATABASE_URL`、`GROQ_API_KEY`，要由專案擁有人在 Vercel 後台自己加，類型選 Sensitive、環境選 Production）以外，已用 API 設好；`DEMO_PASSWORD`、`CRON_SECRET` 是新產生的隨機值。
+- 缺 `GROQ_API_KEY` 時後端會拒絕啟動（`LLM_PROVIDER=groq` 需要金鑰），所以 `/api/*` 會回 500；補上後要重新部署（push 一個 commit 即可）。
+
 ## 免費方案的已知限制
 
 - 函式有最長執行時間；`vercel.json` 設 `maxDuration: 60`。若部署時 Vercel 說超過方案上限，改成它顯示的上限，並把 `INLINE_JOB_BUDGET_SECONDS` 與 `LLM_TIMEOUT_SECONDS` 一併調小。
