@@ -5,6 +5,36 @@
 
 ---
 
+## 2026-11-30｜線上全站走查：手機版頁首與四項文字／狀態修正
+
+**改了哪些檔案**
+- `frontend/src/pages/recommendations/Recommendations.module.css`：頁首列與標題列允許換行、標題與切換鈕不折字（手機 375px 原本被擠成直排）
+- `frontend/src/lib/labels.ts`：紀錄動作補上 `send`／`case_open`／`case_update` 等中文；新增 `dataSourceLabel()`（協會名錄、B2B 平台、展覽名錄…，不認得的照原文）
+- `frontend/src/pages/overview/OverviewPage.tsx`：來源成效表用 `dataSourceLabel`
+- `frontend/src/pages/RecommendationsPage.tsx`：名單池 0 家時「再取 20 家來審核」停用並顯示原因
+- `frontend/src/pages/cases/CasesPage.tsx`：待辦案件「下一步」依狀態寫明要做什麼（已回覆／洽談中／未回應），取代一律「等待處理」
+- 對應測試：`labels.test.ts`、`ReviewAssignment.test.tsx`、`Cases.test.tsx`、`Overview.test.tsx`
+
+**解決了什麼問題**
+- 手機版推薦名單頁首標題與切換鈕被擠成一字一行
+- 公司詳情紀錄、首頁來源成效出現英文代碼
+- 名單池空了還能按「再取 20 家」，沒有說明
+- 案件頁「我的待辦 2」但逾期 0、待追蹤 0，下一步又只寫「等待處理」
+
+**做了哪些決定**
+- 資料來源是匯入檔的自由文字，只對照已知幾個值，其餘照原文顯示，不改後端資料
+- 名單池是否為空以審核佇列 `total === 0` 判斷
+
+**還沒處理的問題**
+- 手機版部分點擊目標低於 36px（篩選晶片約 30px、清單公司名稱按鈕 26px）
+- 邀請信批次留有測試資料「probe」「demo-ai」
+- 績效頁的資料來源欄位尚未套用 `dataSourceLabel`
+
+**下一步**
+- 依上面三點視需要處理
+
+---
+
 ## 2026-11-30｜公司詳情概覽兩欄、檢視模式寫進網址
 
 **改了哪些檔案**
