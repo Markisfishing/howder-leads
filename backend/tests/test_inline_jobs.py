@@ -90,7 +90,7 @@ def test_m6_02_inline_runs_due_jobs(inline: Inline) -> None:
 
 def test_m6_02_budget_stops_after_at_least_one_job(inline: Inline) -> None:
     w = inline.world
-    inline.set(inline_job_budget_seconds=0.001, inline_generate_batch=1)
+    inline.set(inline_job_budget_seconds=0.0, inline_generate_batch=1)
     w.create([w.ids["10000001"], w.ids["10000002"]])  # 一筆 generate_drafts（分批會一直排回去）
     first = inline.run()
     assert first["ran"] == 1 and first["pending"] == 1  # 預算用完就停，剩下的下次接著做
@@ -99,7 +99,7 @@ def test_m6_02_budget_stops_after_at_least_one_job(inline: Inline) -> None:
 # ---------- M6-04 草稿一次一批 ----------
 def test_m6_04_generate_drafts_in_small_batches(inline: Inline) -> None:
     w = inline.world
-    inline.set(inline_job_budget_seconds=0.001, inline_generate_batch=1)
+    inline.set(inline_job_budget_seconds=0.0, inline_generate_batch=1)
     cid = w.create([w.ids["10000001"], w.ids["10000002"], w.ids["10000003"]])["campaign"]["campaign_id"]
     done = []
     for _ in range(3):
