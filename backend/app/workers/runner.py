@@ -9,11 +9,13 @@
 import logging
 import os
 import socket
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import psycopg
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings, get_settings
@@ -33,6 +35,7 @@ class WorkerDeps:
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     llm: LlmClient | None = None  # 測試放 FakeLlmClient；沒放就依設定建立（ADR 0006）
     site_fetcher: site_service.SiteFetcherLike | None = None  # 測試放假的抓取器（M4-08）
+    generate_batch: int | None = None  # inline 模式一次最多產生幾封草稿（ADR 0010）；None = 全部做完
 
 
 def build_mailer(settings: Settings, session_factory: Callable[[], Session]) -> Mailer:
@@ -67,6 +70,7 @@ def _handle(db: Session, job: Job, deps: WorkerDeps) -> None:
             job.payload,
             llm_factory=lambda: deps.llm or get_llm_client(deps.settings),
             concurrency=deps.settings.llm_concurrency,
+            limit=deps.generate_batch,
         )
     elif job.kind == "send_email":
         send_service.send_one(db, int(job.payload["draft_id"]), deps.mailer, deps.settings, deps.now())
@@ -126,6 +130,40 @@ def run_until_idle(session_factory: Callable[[], Session], deps: WorkerDeps, lim
     while n < limit and run_once(session_factory, deps):
         n += 1
     return n
+
+
+@dataclass(frozen=True)
+class InlineResult:
+    ran: int  # 這次做了幾筆
+    pending: int  # 還有幾筆已到期、還沒做
+
+
+def count_due(session_factory: Callable[[], Session], now: datetime) -> int:
+    with session_factory() as db:
+        stmt = select(func.count()).select_from(Job).where(Job.status == "queued", Job.run_after <= now)
+        return int(db.scalar(stmt) or 0)
+
+
+def run_inline(
+    session_factory: Callable[[], Session],
+    deps: WorkerDeps,
+    budget_seconds: float,
+    clock: Callable[[], float] = time.monotonic,
+) -> InlineResult:
+    """沒有常駐 worker 時（ADR 0010）：在這次請求裡把到期的工作做一做，超過時間預算就停。
+
+    至少做一筆（不然預算太小永遠不會前進）；每筆工作自己 commit，所以請求中途被中斷也不會壞資料，
+    沒做完的下一次呼叫接著做。
+    """
+    started = clock()
+    with session_factory() as db:
+        jobs.recover_stale(db, deps.now())  # 上一次呼叫被中斷留下的 running
+    ran = 0
+    while not (ran >= 1 and clock() - started >= budget_seconds):
+        if not run_once(session_factory, deps, "inline"):
+            break
+        ran += 1
+    return InlineResult(ran=ran, pending=count_due(session_factory, deps.now()))
 
 
 def main() -> None:

@@ -16,7 +16,7 @@ from app.domain import send_guard
 from app.domain.company_rules import DomainError
 from app.models import AppUser, Campaign, Company, Contact, EmailDraft, EmailMessage, EmailTemplate, v_recommendation
 from app.services import company_service as company_svc
-from app.services import jobs
+from app.services import jobs, site_service
 
 AVAILABLE_MODES = frozenset({"template_only", "template_ai", "full_ai"})  # AI 模式見 ADR 0006
 MAX_TARGETS = 200
@@ -235,6 +235,10 @@ def create_campaign(
             )
         )
         company_svc.change_status(db, company, "drafted", user, f"邀請信批次 #{campaign.campaign_id}")
+    if settings.job_mode == "inline" and gen_mode != "template_only":
+        # 沒有常駐 worker：AI 寫信前才補抓還沒有的官網摘要，排到最前面，先抓完再寫（ADR 0010）
+        for company, _contact in included:
+            site_service.schedule_if_needed(db, company, user.user_id, front=True)
     job = jobs.enqueue(db, "generate_drafts", {"campaign_id": campaign.campaign_id}, created_by=user.user_id)
     db.commit()
     return campaign, job.job_id, excluded

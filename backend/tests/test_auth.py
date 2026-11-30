@@ -107,3 +107,35 @@ def test_dev_auth_forbidden_in_production() -> None:
 def test_live_mail_needs_allowlist_outside_production() -> None:
     with pytest.raises(ValueError):
         Settings(env="development", mail_mode="live")
+
+
+# ---------- 公開 demo（ADR 0010、M6-08）----------
+def test_m6_08_demo_password_gate_on_dev_login(client: TestClient) -> None:
+    from app.config import get_settings
+
+    app = client.app
+    app.dependency_overrides[get_settings] = lambda: get_settings().model_copy(update={"demo_password": "pw-demo"})  # type: ignore[attr-defined]
+    try:
+        who = {"X-Dev-User": "sales1@example.com"}
+        wrong = client.get("/api/v1/me", headers=who)
+        assert wrong.status_code == 401 and wrong.json()["error"]["code"] == "DEMO_PASSWORD_WRONG"
+        bad = client.get("/api/v1/me", headers={**who, "X-Demo-Password": "x"})
+        assert bad.status_code == 401
+        ok = client.get("/api/v1/me", headers={**who, "X-Demo-Password": "pw-demo"})
+        assert ok.status_code == 200
+    finally:
+        app.dependency_overrides.clear()  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"mail_mode": "live", "mail_allowed_recipients": "me@example.com"},  # demo 不可以真的寄信
+        {"demo_password": ""},  # 沒有 demo 密碼不可以公開
+    ],
+)
+def test_m6_08_public_demo_rejects_unsafe_settings(overrides: dict[str, object]) -> None:
+    base: dict[str, object] = {"public_demo": True, "demo_password": "pw", "auth_mode": "dev", "env": "development"}
+    with pytest.raises(ValueError):
+        Settings(**{**base, **overrides})  # type: ignore[arg-type]
+    Settings(**base)  # type: ignore[arg-type]  # 安全設定本身沒問題

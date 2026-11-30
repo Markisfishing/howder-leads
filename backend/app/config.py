@@ -45,6 +45,16 @@ class Settings(BaseSettings):
     mail_allowed_recipients: str = ""
     # 背景工作：沒收到 NOTIFY 時多久輪詢一次
     worker_poll_seconds: float = 5.0
+    # 背景工作怎麼跑（ADR 0010）：queue = 常駐 worker（ADR 0003）；
+    # inline = 沒有常駐 worker（Vercel demo），由 POST /jobs/run 與 Cron 端點「用到才呼叫」就地執行
+    job_mode: Literal["queue", "inline"] = "queue"
+    inline_job_budget_seconds: float = 20.0  # 一次呼叫最多做多久（要小於雲端函式的執行時間上限）
+    inline_generate_batch: int = 3  # inline 模式一次最多產生幾封草稿，沒做完的下一次接著做
+    cron_secret: str = ""  # Vercel Cron 呼叫 /cron/run 帶的 Bearer 金鑰；空白 = 這個端點不開放
+    # 公開 demo（ADR 0010）：一律寄信沙盒、要輸入 demo 密碼才能登入，避免把假登入或真信開在網路上
+    public_demo: bool = False
+    demo_password: str = ""
+    db_null_pool: bool = False  # 雲端函式（Vercel）每次請求都是新程序，不留連線池，改成用完即關
 
     # AI 寫信（ADR 0006）：預設用本機 Ollama（OpenAI 相容 API）；公司 GPU 主機確認後只改網址與模型名稱
     llm_provider: Literal["local", "groq", "claude"] = "local"
@@ -87,6 +97,15 @@ class Settings(BaseSettings):
             raise ValueError("LLM_PROVIDER=groq 需要 GROQ_API_KEY")
         if self.llm_provider == "claude" and not self.anthropic_api_key:
             raise ValueError("LLM_PROVIDER=claude 需要 ANTHROPIC_API_KEY")
+        if self.inline_job_budget_seconds <= 0 or self.inline_generate_batch < 1:
+            raise ValueError("INLINE_JOB_BUDGET_SECONDS 與 INLINE_GENERATE_BATCH 必須大於 0")
+        if self.public_demo:
+            if self.mail_mode != "sandbox":
+                raise ValueError("PUBLIC_DEMO=true 一律要 MAIL_MODE=sandbox（demo 不可以真的寄信）")
+            if not self.demo_password:
+                raise ValueError("PUBLIC_DEMO=true 需要 DEMO_PASSWORD（沒有密碼不可以把假登入開在網路上）")
+            if self.auth_mode != "dev":
+                raise ValueError("PUBLIC_DEMO=true 是給 AUTH_MODE=dev 用的")
         if self.llm_concurrency < 1 or self.llm_timeout_seconds <= 0:
             raise ValueError("LLM_CONCURRENCY 必須大於 0，LLM_TIMEOUT_SECONDS 必須大於 0")
         if self.daily_send_limit < 1 or self.send_per_minute < 1:

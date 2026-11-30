@@ -8,6 +8,7 @@ from app.api.v1 import (
     companies,
     contacts,
     imports,
+    jobs,
     mail_connection,
     meta,
     overview,
@@ -32,3 +33,4 @@ api_router.include_router(reminders.router, tags=["reminders"])
 api_router.include_router(overview.router, tags=["overview"])
 api_router.include_router(performance.router, tags=["performance"])
 api_router.include_router(meta.router, tags=["meta"])
+api_router.include_router(jobs.router, tags=["jobs"])

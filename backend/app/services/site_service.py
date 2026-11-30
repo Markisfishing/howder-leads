@@ -12,7 +12,7 @@ from typing import Any, Protocol
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.domain import ai_rules, site_rules
 from app.domain.company_rules import DomainError
 from app.models import Company, CompanySiteSummary, Job
@@ -98,14 +98,23 @@ def invalidate(db: Session, company_id: int) -> None:
         db.delete(row)
 
 
-def schedule_if_needed(db: Session, company: Company, user_id: int | None = None) -> bool:
-    """有官網、而且還沒有成功的摘要（或網址變了）才排。回傳有沒有排。"""
+def schedule_if_needed(
+    db: Session, company: Company, user_id: int | None = None, *, bulk: bool = False, front: bool = False
+) -> bool:
+    """有官網、而且還沒有成功的摘要（或網址變了）才排。回傳有沒有排。
+
+    inline 模式（ADR 0010）沒有常駐 worker：匯入這種一次上千家的 bulk 排程不做，改成「用到才抓」。
+    front：排到最前面（例如 AI 批次寫信前，要先抓完摘要再寫）。
+    """
+    if bulk and get_settings().job_mode == "inline":
+        return False
     if not company.website_url:
         return False
     row = get_summary(db, company.company_id)
     if row is not None and row.status == "ok":  # 官網被改的時候 invalidate 會先把舊摘要刪掉
         return False
-    return enqueue(db, company.company_id, user_id) is not None
+    queued = enqueue_now(db, company.company_id, user_id) if front else enqueue(db, company.company_id, user_id)
+    return queued is not None
 
 
 # ---------- worker ----------

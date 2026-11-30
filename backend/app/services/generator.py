@@ -12,6 +12,7 @@ import logging
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.domain import ai_rules, draft_rules, template_rules
 from app.domain.company_rules import DomainError
 from app.models import AppUser, Campaign, Company, Contact, EmailDraft, EmailTemplate, v_recommendation
-from app.services import ai_writer, campaign_service, site_service
+from app.services import ai_writer, campaign_service, jobs, site_service
 from app.services.llm import LlmClient, LlmError, LlmResult
 
 log = logging.getLogger("howder.generator")
@@ -159,8 +160,12 @@ def run_generate_job(
     *,
     llm_factory: Callable[[], LlmClient] | None = None,
     concurrency: int = 1,
+    limit: int | None = None,
 ) -> int:
-    """worker handler：產生批次裡所有「產生中」的草稿（或 payload 指定的幾封）。回傳處理了幾封。"""
+    """worker handler：產生批次裡所有「產生中」的草稿（或 payload 指定的幾封）。回傳處理了幾封。
+
+    limit：一次最多做幾封（inline 模式，ADR 0010）；沒做完就交給 jobs.Reschedule 排回佇列，下一次接著做。
+    """
     campaign = db.get(Campaign, int(payload["campaign_id"]))  # type: ignore[call-overload]
     if campaign is None:
         return 0
@@ -170,7 +175,8 @@ def run_generate_job(
     draft_ids = payload.get("draft_ids")
     if isinstance(draft_ids, list):
         stmt = stmt.where(EmailDraft.draft_id.in_([int(d) for d in draft_ids]))
-    drafts = list(db.scalars(stmt.order_by(EmailDraft.draft_id)))
+    all_drafts = list(db.scalars(stmt.order_by(EmailDraft.draft_id)))
+    drafts = all_drafts if limit is None else all_drafts[:limit]
     mode = campaign.gen_mode
 
     runnable: list[EmailDraft] = []
@@ -188,6 +194,8 @@ def run_generate_job(
             _generate_ai(db, runnable, mode, template, sender, llm_factory, concurrency)
     campaign_service.refresh_status(db, campaign)
     db.commit()
+    if len(all_drafts) > len(drafts):
+        raise jobs.Reschedule(datetime.now(UTC))  # 還有草稿沒做，馬上排回去，下一次呼叫接著做
     return len(drafts)
 
 
