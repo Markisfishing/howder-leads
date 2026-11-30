@@ -1,7 +1,7 @@
 # 0010 Demo 全放 Vercel：背景工作改成「用到才呼叫」的 API
 
 - 日期：2026-11-30
-- 狀態：已決定，尚未實作（任務 M6-01～M6-08）
+- 狀態：已實作（`JOB_MODE=inline`、`/jobs/run`、`/cron/run`、前端 pump、Vercel 設定、RLS migration）；尚未實際部署驗證
 - 相關：ADR 0003（PostgreSQL 佇列）、0009（Groq、Supabase、Vercel）、CLAUDE.md 第 4、6 節
 
 ## 背景

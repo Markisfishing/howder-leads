@@ -5,6 +5,36 @@
 
 ---
 
+## 2026-11-30｜M6 Demo 全放 Vercel：背景工作改成「用到才呼叫」
+
+**改了哪些檔案**
+- `backend/app/config.py`：新增 `JOB_MODE`（queue／inline）、`INLINE_JOB_BUDGET_SECONDS`、`INLINE_GENERATE_BATCH`、`CRON_SECRET`、`PUBLIC_DEMO`、`DEMO_PASSWORD`、`DB_NULL_POOL`；`PUBLIC_DEMO` 一律要求寄信沙盒與 demo 密碼
+- `backend/app/workers/runner.py`：`run_inline`（有時間預算、至少做一筆、先收回卡住的工作）、草稿分批 `generate_batch`
+- `backend/app/api/v1/jobs.py`、`router.py`：`POST /jobs/run`（登入者呼叫）、`GET /cron/run`（Bearer `CRON_SECRET`，補排每日催辦）
+- `backend/app/services/generator.py`、`site_service.py`、`importer.py`、`campaign_service.py`：草稿一次做一批、沒做完 `Reschedule`；inline 匯入不再一次排上千家摘要；AI 批次建立前先補抓缺少的摘要並排到最前面
+- `backend/app/api/deps.py`、`db.py`：demo 密碼（`X-Demo-Password`）；NullPool
+- `backend/migrations/versions/0020_enable_rls.py`、`tests/test_rls.py`：所有資料表開 RLS（單獨 commit）
+- `frontend/src/api/jobPump.ts`、`main.tsx`、`auth/AuthProvider.tsx`、`pages/LoginPage.tsx`：任何動作成功後、登入後自動呼叫 `/jobs/run` 直到做完；demo 密碼欄位
+- `api/index.py`、`vercel.json`、`.vercelignore`、`requirements.txt`、`docs/deploy-vercel-demo.md`：Vercel 部署設定與檢查表
+- `docs/adr/0010-…`：狀態改為已實作
+
+**解決了什麼問題**
+- 沒有常駐 worker 也能完成產生草稿、寄信（沙盒）、官網摘要、回覆態度判斷與每日催辦，DB 接好即可在 Vercel 上 demo
+
+**做了哪些決定**
+- 不把每種工作各寫一支 API，而是保留 `job` 佇列當「做到哪裡」的紀錄，由 `/jobs/run` 就地執行到期的工作：同一份業務邏輯、同一批測試，使用者關頁面後下次登入會接著做
+- 新增的公開 demo 登入（`PUBLIC_DEMO`＋`DEMO_PASSWORD`）超出原本任務，但沒有它就得把 dev 登入（只要輸入 email）直接開在網路上
+- 依使用者指示刪除 M5（M5-01～M5-04：來源管理、產品標籤、專用信箱轉寄、BI 儀表板）：不做
+- M6-06（態度判斷）不另寫程式：回填存檔後 pump 呼叫 `/jobs/run` 就會做完，已加測試
+
+**還沒處理的問題**
+- 還沒實際部署到 Vercel：函式最長執行時間、Cron 頻率、套件大小要以實際部署結果為準
+- 前端沒有在 `JOB_MODE=inline` 的瀏覽器畫面實際看過（只有單元測試）
+- 沒有 Groq 金鑰，LLM 相關只用假實作測過
+
+**下一步**
+- M6-11 本機 inline 實跑；M6-10 Groq 實測；M6-09 實際部署
+
 ## 2026-11-30｜進度檔規則改成「完成就刪」、刪除 Outlook 相關任務
 
 **改了哪些檔案**

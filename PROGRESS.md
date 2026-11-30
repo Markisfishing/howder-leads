@@ -6,9 +6,9 @@
 | 項目 | 狀態 |
 |---|---|
 | 最後更新 | 2026-11-30 |
-| 目前階段 | **M6：Demo 全放 Vercel**（ADR 0010：免費方案、背景工作改成「用到才呼叫」的 API、`MAIL_MODE=sandbox`） |
-| 下一個任務 | **M6-02**（`JOB_MODE` 與就地執行入口，先寫測試）；之後 M6-03～M6-08 |
-| 卡住 / 待確認 | 負責人：Groq 金鑰、Supabase 連線字串（M6-08 前要有）、Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
+| 目前階段 | **M6：Demo 全放 Vercel**（ADR 0010）：程式與部署檔已備妥，等實際部署驗證 |
+| 下一個任務 | **M6-11**（本機 inline 模式實跑一次）；之後 M6-10、M6-09 |
+| 卡住 / 待確認 | 負責人：Groq 金鑰（`.env` 已留位置，晚點自己填）、Supabase 連線字串與 Vercel 帳號（M6-09）、Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
 
 ---
 
@@ -17,16 +17,11 @@
 - 本機 LLM（Ollama，備用）：這台開發機的 `C:\Users\y7632\.ollama` 是指向不存在路徑的連結，`ollama serve` 要用 `USERPROFILE=C:\howder-wt\ollama-home OLLAMA_MODELS=D:\ollama\models` 啟動；模型 `qwen3:8b`、`qwen3:14b`。
 - `start-dev.ps1` 用 Docker 的 PostgreSQL（5432）；`.env` 裡的內嵌資料庫（`scripts.dev_db`）是另一個，兩者資料不同。
 
-## M6 Vercel Demo 上線（ADR 0010）
+## M6 Vercel Demo 上線（ADR 0010、`docs/deploy-vercel-demo.md`）
 
-- [ ] M6-02 `JOB_MODE` 設定與就地執行入口（`services/` 新增 inline runner，沿用同一批函式；測試 queue、inline 兩種模式結果一致）
-- [ ] M6-03 官網摘要改「用到才抓」：按「立刻抓取」、公司通過審核、AI 批次寫信前補抓；inline 模式匯入不再排上千筆
-- [ ] M6-04 產生草稿改一次一家的 API，前端分批逐家呼叫並顯示進度
-- [ ] M6-05 寄信改一次一封的 API，前端逐封呼叫；後端仍檢查 approved 與寄送防呆
-- [ ] M6-06 回覆態度分類改在回填存檔時就地判斷，失敗不擋回填
-- [ ] M6-07 每日催辦改 Cron 端點（`CRON_SECRET` 保護）；demo 不做排程寄信
-- [ ] M6-08 Vercel 部署設定：`vercel.json`、FastAPI 進入點、前端 build 與 `/api` 轉送、Supabase Session pooler 連線（不可用 6543）、資料表開 RLS（ADR 0009）、環境變數清單與 demo 檢查表
-- [ ] 填入 `GROQ_API_KEY` 後，用 `LLM_PROVIDER=groq` 實測 AI 寫信、官網摘要、態度分類各一次，抽查繁中品質與簡體字（需負責人提供金鑰）
+- [ ] M6-09 實際部署到 Vercel 並跑完 demo 檢查表（需負責人：把專案推上 GitHub 並在 Vercel 匯入、設環境變數、Supabase 連線字串）；Vercel 上的函式最長執行時間與 Cron 限制要以實際部署結果為準
+- [ ] M6-10 填入 `GROQ_API_KEY` 後，用 `LLM_PROVIDER=groq` 實測 AI 寫信、官網摘要、態度分類各一次，抽查繁中品質與簡體字
+- [ ] M6-11 在瀏覽器用 `JOB_MODE=inline` 本機跑一次完整流程（建立批次、產生草稿、核准、寄出、回填），確認前端自動呼叫 `/jobs/run` 的畫面更新
 
 ## 名單擴充（編號 L）
 
@@ -36,13 +31,6 @@
 - [ ] L-08 業務人數確定後，決定要不要改成匯入後自動分配（目前是業務自己領取＋主管批次分配）
 - [ ] L-09 登入過期後換不同權限的人登入，可能停在管理員頁而看到「沒有權限」（少見）
 - [ ] L-10 「稍後」還只記在畫面上（重新整理就消失）；要不要存進資料庫，請使用者決定
-
-## M5 延伸（開始前要先拆細成 `M5-01a`、`M5-01b`…，一個任務一個 commit）
-
-- [ ] M5-01 來源管理 `/admin/sources`（F-SRC-1）：列出資料來源、新增、停用、各來源撈取筆數與回覆率、依日期區間篩選新增的公司；要來源維度表 migration、API、管理頁，回覆率讀 view（KPI 只定義在 view）
-- [ ] M5-02 產品標籤維護 `/admin/tags`（F-TAG-1）：標籤內容要等厚達提供「產品用在哪裡」；命中數與回覆率讀 view
-- [ ] M5-03 專用信箱轉寄、自動比對案件（F-TRK-1）：系統不讀業務個人信箱（ADR 0004）；需要專用信箱與 Graph 讀信權限，先寫 ADR；比對結果只產生「待確認的回填」，業務確認後才生效
-- [ ] M5-04 管理者 BI 儀表板（案件數、成功開案數）：先跟負責人確認要哪些數字、用內建頁面還是外部 BI 工具
 
 ## 開發中發現、還沒排進階段的事
 
