@@ -6,9 +6,9 @@
 | 項目 | 狀態 |
 |---|---|
 | 最後更新 | 2026-11-30 |
-| 目前階段 | **M6：Demo 全放 Vercel**（ADR 0010）：已部署，等補兩個金鑰後驗證 |
-| 下一個任務 | **M6-09**（補金鑰、重新部署、跑完檢查表） |
-| 卡住 / 待確認 | 負責人：Supabase 連線字串與 Vercel 帳號（M6-09）、Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
+| 目前階段 | **M6：Demo 全放 Vercel**（ADR 0010）：已上線並實測通過，剩 Vercel 環境變數收尾 |
+| 下一個任務 | **M6-09**（Vercel 環境變數收尾後重新部署） |
+| 卡住 / 待確認 | 負責人：Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
 
 ---
 
@@ -19,7 +19,7 @@
 
 ## M6 Vercel Demo 上線（ADR 0010、`docs/deploy-vercel-demo.md`）
 
-- [ ] M6-09 Vercel 已部署（`https://howder-leads.vercel.app`，前端正常）；待專案擁有人在 Vercel 後台加 `DATABASE_URL`、`GROQ_API_KEY` 兩個環境變數（Sensitive、Production）後重新部署，再跑完 `docs/deploy-vercel-demo.md` 的檢查表
+- [ ] M6-09 Vercel 已上線並實測通過（`https://howder-leads.vercel.app`，Demo 密碼在 Vercel 的 `DEMO_PASSWORD`）；剩專案擁有人在 Vercel 後台收尾：刪除多匯入的 `SMTP_*`、`MAIL_TRANSPORT`、`IMPORT_API_KEY`；把 `DATABASE_URL`、`GROQ_API_KEY` 重建為 Sensitive、只勾 Production；完成後推一個 commit 重新部署
 
 ## 名單擴充（編號 L）
 

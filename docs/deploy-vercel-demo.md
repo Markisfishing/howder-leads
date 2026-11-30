@@ -43,7 +43,7 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 | `GROQ_API_KEY` | 你的金鑰 | |
 | `GROQ_MODEL` | `qwen/qwen3.8-27b` | 2026-11-30 實測可用；Groq 會下架舊模型，若 404 就到主控台或 `GET /openai/v1/models` 看現有模型 |
 | `LLM_TIMEOUT_SECONDS` | `20` | 要小於函式的最長執行時間 |
-| `INLINE_JOB_BUDGET_SECONDS` | `20` | 一次 `/jobs/run` 最多做多久；要比 `vercel.json` 的 `maxDuration` 至少小 10 秒 |
+| `INLINE_JOB_BUDGET_SECONDS` | `10` | 一次 `/jobs/run` 最多做多久；要比 `vercel.json` 的 `maxDuration` 至少小 10 秒 |
 | `INLINE_GENERATE_BATCH` | `3` | 一次最多產生幾封草稿 |
 | `CRON_SECRET` | 自己產生一串亂數 | Vercel Cron 會自動帶 `Authorization: Bearer <CRON_SECRET>` |
 | `BOOTSTRAP_ADMIN_EMAILS` | demo 管理員 email | 第一次登入就給 admin |
@@ -80,6 +80,16 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 - 函式區域要和資料庫放在同一個地區：Supabase 在新加坡（ap-southeast-1），所以 `vercel.json` 設 `"regions": ["sin1"]`。預設的美東（iad1）每個資料庫查詢要跨洋約 230 毫秒，寄一封信（上百次查詢）要約 10 秒；改到新加坡後就近連線。建置仍在美東。
 - 環境變數除了兩個既有金鑰（`DATABASE_URL`、`GROQ_API_KEY`，要由專案擁有人在 Vercel 後台自己加，類型選 Sensitive、環境選 Production）以外，已用 API 設好；`DEMO_PASSWORD`、`CRON_SECRET` 是新產生的隨機值。
 - 缺 `GROQ_API_KEY` 時後端會拒絕啟動（`LLM_PROVIDER=groq` 需要金鑰），所以 `/api/*` 會回 500；補上後要重新部署（push 一個 commit 即可）。
+
+## 線上實測結果（2026-11-30，`https://howder-leads.vercel.app`）
+
+- 密碼把關：沒密碼、錯密碼都被擋；匯入、審核、建批次（整封 AI，Groq）、核准、寄出（沙盒）、案件自動建立、回填備註後態度自動判斷（`positive`・AI）、Cron 正確金鑰 200 / 錯誤金鑰 401、14 天內重寄被擋，全部通過。
+- 速度：函式區域從美東改到新加坡（和 Supabase 同區）後，讀取約 0.8 秒、Cron 約 1 秒；改之前寄一封信要約 10 秒。
+- 一次 `/jobs/run` 的時間預算只在「兩筆工作之間」檢查，一筆慢工作會超出（實測預算 20 秒時一次呼叫跑了 37 秒），所以線上預算設 10 秒，離函式上限 60 秒留空間。
+
+## 注意：不要把整份 `.env` 匯入 Vercel
+
+Vercel 後台有「匯入 .env」功能，但本機 `.env` 含寄信信箱密碼、測試收件白名單等不該上雲的值。只貼上面表格列出的變數；`DATABASE_URL`、`GROQ_API_KEY` 類型選 Sensitive、環境只勾 Production。
 
 ## 免費方案的已知限制
 

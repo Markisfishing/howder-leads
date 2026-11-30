@@ -5,6 +5,30 @@
 
 ---
 
+## 2026-11-30｜M6-09 Vercel demo 上線並實測通過
+
+**改了哪些檔案**
+- `vercel.json`：函式區域改 `sin1`（新加坡），和 Supabase 同區
+- `docs/deploy-vercel-demo.md`：線上實測結果、不要整份匯入 `.env` 的提醒、預算改 10 秒
+
+**解決了什麼問題**
+- 專案擁有人在 Vercel 後台匯入整份 `.env`，多出 `SMTP_*`、`MAIL_TRANSPORT`、`IMPORT_API_KEY`，且 `MAIL_ALLOWED_RECIPIENTS`（真實測試信箱）讓 demo 假聯絡人全被擋；已把 `MAIL_ALLOWED_RECIPIENTS` 在 Vercel 上改成 `@example.com`，重新部署後建批次恢復正常
+- 寄一封信要約 10 秒：函式在美東、資料庫在新加坡，每次查詢跨洋；改 `sin1` 後讀取約 0.8 秒、Cron 約 1 秒
+- 一次 `/jobs/run` 實測跑到 37 秒（預算 20 秒只在兩筆工作之間檢查）；線上 `INLINE_JOB_BUDGET_SECONDS` 改 10
+
+**做了哪些決定**
+- 重新部署一律用 push（`create_git_project` 只會建預覽部署，不是正式網址）
+- 多匯入的敏感變數不由我刪除或重建，請專案擁有人在後台處理
+- 實測時在線上資料庫留下 3 家假公司（範例公司）、2 個批次、3 件案件，作為 demo 資料
+
+**還沒處理的問題**
+- Vercel 環境變數收尾（刪除不該上雲的變數；`DATABASE_URL`、`GROQ_API_KEY` 重建為 Sensitive 且只 Production），之後需要再 push 一次
+- 線上用瀏覽器走一遍 UI 沒做（只用 API 實測，前端 pump 在本機 inline 實跑過）
+- Python 打包 350 MB，超過標準大小（Vercel 自動最佳化，部署成功）
+
+**下一步**
+- M6-09 收尾
+
 ## 2026-11-30｜M6-09 部署到 Vercel（前端上線，API 待補金鑰）
 
 **改了哪些檔案**
