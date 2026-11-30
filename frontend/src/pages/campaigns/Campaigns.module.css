@@ -173,4 +173,6 @@
   .draftCard > .draftTable { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .draftCard .draftTableHeader { position: sticky; top: 0; z-index: 1; }
   .reviewPage .blockedList { max-height: calc(var(--space-6) * 3); overflow-y: auto; }
+  /* 批次摘要五格排成一排，才有足夠高度給草稿表格 */
+  .reviewPage .campaignSummary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
