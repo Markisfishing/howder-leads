@@ -96,6 +96,16 @@
   text-underline-offset: 0.2em;
 }
 .rowName:hover { color: var(--color-accent-hover); }
+
+/* 手機點擊目標至少 36px 高（手指好按）；768px 以上滑鼠操作，恢復原本緊湊的高度 */
+.modeButton, .modeActive, .savedView, .regionTab, .rowName { min-height: calc(var(--space-5) + var(--space-3)); }
+.rowName { display: inline-flex; align-items: center; }
+.check { width: var(--space-5); height: var(--space-5); }
+@media (min-width: 768px) {
+  .modeButton, .modeActive, .savedView, .regionTab, .rowName { min-height: 0; }
+  .rowName { display: inline; }
+  .check { width: var(--space-4); height: var(--space-4); }
+}
 .rowMeta { font-size: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .rowTags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-1); }
 .rowReason { grid-area: reason; font-size: var(--text-sm); }
