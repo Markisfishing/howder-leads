@@ -6,9 +6,9 @@
 | 項目 | 狀態 |
 |---|---|
 | 最後更新 | 2026-11-30 |
-| 目前階段 | M1～M4 已完成。**準備做 M6：Demo 全放 Vercel**（ADR 0010：免費方案、背景工作改成「用到才呼叫」的 API、`MAIL_MODE=sandbox`）。Microsoft／Outlook 寄信相關暫停，等負責人拿到 Outlook 帳號 |
+| 目前階段 | **M6：Demo 全放 Vercel**（ADR 0010：免費方案、背景工作改成「用到才呼叫」的 API、`MAIL_MODE=sandbox`） |
 | 下一個任務 | **M6-02**（`JOB_MODE` 與就地執行入口，先寫測試）；之後 M6-03～M6-08 |
-| 卡住 / 待確認 | 負責人：Outlook 帳號（M2-26、M2-20、M2-21）、Groq 金鑰、Supabase 連線字串（M6-08 前要有）、Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
+| 卡住 / 待確認 | 負責人：Groq 金鑰、Supabase 連線字串（M6-08 前要有）、Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
 
 ---
 
@@ -36,12 +36,6 @@
 - [ ] L-08 業務人數確定後，決定要不要改成匯入後自動分配（目前是業務自己領取＋主管批次分配）
 - [ ] L-09 登入過期後換不同權限的人登入，可能停在管理員頁而看到「沒有權限」（少見）
 - [ ] L-10 「稍後」還只記在畫面上（重新整理就消失）；要不要存進資料庫，請使用者決定
-
-## 等負責人拿到 Outlook 帳號（暫停）
-
-- [ ] M2-26 向 IT 確認公司對外信箱（問題清單 `docs/it-mail-questions.md`）：信箱類型、每人一個或共用、管理員能否註冊應用程式並同意 `Mail.Send`、寄信上限與閘道、SPF／DKIM／DMARC；依回覆決定做法並寫 ADR
-- [ ] M2-20 （備案）登入支援個人 Microsoft 帳號：authority、token 的 issuer／audience 驗證、前端 MSAL 設定，用假 token 測試（細節見 ADR 0007）
-- [ ] M2-21 （備案）「連結 Outlook」支援個人帳號：授權碼流程、callback、加密保存、失效時 `needs_reconnect`，用假的 Microsoft 端點測試（細節見 ADR 0007）
 
 ## M5 延伸（開始前要先拆細成 `M5-01a`、`M5-01b`…，一個任務一個 commit）
 
