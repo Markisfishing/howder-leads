@@ -172,5 +172,8 @@ function nextStep(item: { status: CaseStatus; next_follow_up: string | null; clo
   if (item.next_follow_up) return `追蹤 ${formatDate(item.next_follow_up)}`;
   if (item.status === "tracking") return "安排首次聯絡";
   if (item.status === "sent") return "等待回覆";
-  return "等待處理";
+  if (item.status === "replied") return "客戶已回覆，請跟進並回填";
+  if (item.status === "negotiating") return "洽談中，請回填最新進度";
+  if (item.status === "no_response") return "未回應，決定再聯絡或結案";
+  return "請回填目前狀況";
 }

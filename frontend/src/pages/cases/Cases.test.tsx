@@ -47,9 +47,9 @@ const list: CaseList = {
   counts: { sent: 1, tracking: 0, replied: 0, negotiating: 0, no_response: 0, won: 0, lost: 0 },
 };
 
-function setup(path = "/cases/7", detail: CaseDetail = base) {
+function setup(path = "/cases/7", detail: CaseDetail = base, listData: CaseList = list) {
   const fn = vi.fn(async (url: string, init: RequestInit = {}) => {
-    if (url.startsWith("/api/v1/cases?") || url === "/api/v1/cases") return Response.json(list);
+    if (url.startsWith("/api/v1/cases?") || url === "/api/v1/cases") return Response.json(listData);
     if (url === "/api/v1/cases/7" && init.method === "GET") return Response.json(detail);
     if (url === "/api/v1/cases/7/updates") return Response.json({ ...base, status: "negotiating" }, { status: 201 });
     if (url === "/api/v1/cases/7/unsubscribe") return Response.json({ ...base, status: "lost" });
@@ -99,6 +99,13 @@ describe("M3-11 案件頁", () => {
     setup("/cases");
     expect(await screen.findByText("逾期，請回報")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /我的待辦/ })).toHaveTextContent("1");
+  });
+
+  it("test_ux_next_step_tells_what_to_do：已回覆但沒有提醒的案件，下一步寫明要做什麼，不是「等待處理」", async () => {
+    const replied = { ...base, status: "replied" as const, reminders: [] };
+    setup("/cases", base, { ...list, items: [replied] });
+    expect(await screen.findByText("客戶已回覆，請跟進並回填")).toBeInTheDocument();
+    expect(screen.queryByText("等待處理")).not.toBeInTheDocument();
   });
 
   it("test_f_case_2_backfill_form_posts_update：回填送出管道、結果、備註、下次追蹤日", async () => {
