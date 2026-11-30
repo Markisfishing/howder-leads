@@ -33,7 +33,7 @@ function mount(c: CompanyDetail, props: { showPageLink?: boolean; wide?: boolean
     ),
   );
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
         <CompanyDetailPanel companyId={3} {...props} />
@@ -43,6 +43,33 @@ function mount(c: CompanyDetail, props: { showPageLink?: boolean; wide?: boolean
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("公司詳情：概覽分頁桌機兩欄", () => {
+  it("test_ux_company_overview_two_columns：概覽分頁分左右兩欄（左：推薦理由、基本資料；右：能不能聯絡、官網摘要）", async () => {
+    const { container } = mount(detail([]), { wide: true });
+    await screen.findByText("基本資料");
+    const left = container.querySelector('[data-column="left"]') as HTMLElement;
+    const right = container.querySelector('[data-column="right"]') as HTMLElement;
+    expect(left).not.toBeNull();
+    expect(right).not.toBeNull();
+    expect(left).toHaveTextContent("推薦理由");
+    expect(left).toHaveTextContent("基本資料");
+    expect(right).toHaveTextContent("能不能聯絡");
+    expect(right).toHaveTextContent("官網摘要");
+  });
+
+  it("test_ux_company_other_tabs_single_column：聯絡人、紀錄分頁維持單欄", async () => {
+    const { container } = mount(detail([contact({})]), { wide: true });
+    fireEvent.click(await screen.findByRole("button", { name: "聯絡人（1）" }));
+    expect(container.querySelector('[data-column="left"]')).toBeNull();
+  });
+
+  it("test_ux_company_side_panel_not_columns：側欄不分欄", async () => {
+    const { container } = mount(detail([]), { showPageLink: true });
+    await screen.findByText("整機含控制箱與 PLC");
+    expect(container.querySelector('[data-column="left"]')).toBeNull();
+  });
+});
 
 describe("公司詳情：官網只出現一次", () => {
   const withSite = (): CompanyDetail => ({ ...detail([]), website_url: "https://www.example.com" }) as CompanyDetail;

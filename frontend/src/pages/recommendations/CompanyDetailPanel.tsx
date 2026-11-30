@@ -224,7 +224,7 @@ function Detail({ company: c, compact, wide }: { company: CompanyDetail; compact
   ];
 
   return (
-    <div className={wide ? `${styles.detail} ${styles.wide}` : styles.detail}>
+    <div className={wide ? `${styles.detail} ${styles.wide}` : styles.detail} data-tab={tab}>
       <section className={styles.summary}>
         <div className={styles.titleRow}>
           <Stars stars={c.stars} priority={c.priority} />
@@ -299,10 +299,17 @@ function Detail({ company: c, compact, wide }: { company: CompanyDetail; compact
           </nav>
           {tab === "overview" && (
             <>
-              {reasonBlock}
-              <ReadinessBlock company={c} canAct={canAct} onShowContacts={() => setTab("contacts")} linkSite={false} />
-              {basicBlock}
-              {siteBlock}
+              {/* 桌機兩欄（左：推薦理由、基本資料；右：能不能聯絡、官網摘要）；手機與平板單欄 */}
+              <div className={styles.overviewGrid}>
+                <div className={styles.overviewCol} data-column="left">
+                  {reasonBlock}
+                  {basicBlock}
+                </div>
+                <div className={styles.overviewCol} data-column="right">
+                  <ReadinessBlock company={c} canAct={canAct} onShowContacts={() => setTab("contacts")} linkSite={false} />
+                  {siteBlock}
+                </div>
+              </div>
             </>
           )}
           {tab === "contacts" && contactsBlock}
