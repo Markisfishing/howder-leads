@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 import type { CompanyPage, CompanyRow } from "../../api/types";
 import { RecommendationsPage } from "../RecommendationsPage";
@@ -40,7 +40,11 @@ const row: CompanyRow = {
 };
 const page: CompanyPage = { items: [row], total: 1, page: 1, page_size: 50 };
 
-function setup(data: CompanyPage = page, failList = false, path = "/") {
+function LocationProbe() {
+  return <output data-testid="loc">{useLocation().search}</output>;
+}
+
+function setup(data: CompanyPage = page, failList = false, path = "/", initialView: "list" | "review" = "list") {
   const fn = vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url.startsWith("/api/v1/companies"))
       return failList ? Response.json({ error: { code: "INTERNAL", message: "壞了" } }, { status: 500 }) : Response.json(data);
@@ -61,7 +65,8 @@ function setup(data: CompanyPage = page, failList = false, path = "/") {
   render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[path]}>
-        <RecommendationsPage />
+        <RecommendationsPage initialView={initialView} />
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -69,6 +74,30 @@ function setup(data: CompanyPage = page, failList = false, path = "/") {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("推薦清單：檢視模式寫進網址", () => {
+  it("test_ux_view_list_survives_sort：在完整清單點排序後，網址仍帶 view=list，重新整理不會跳回審核模式", async () => {
+    setup(page, false, "/?view=list", "review");
+    fireEvent.click(await screen.findByRole("button", { name: "依公司名稱排序" }));
+    await waitFor(() => expect(screen.getByTestId("loc")).toHaveTextContent("sort=name"));
+    expect(screen.getByTestId("loc")).toHaveTextContent("view=list");
+  });
+
+  it("test_ux_view_switch_writes_url：切到完整清單網址加 view=list，切回審核模式就拿掉", async () => {
+    setup(page, false, "/", "review");
+    fireEvent.click(await screen.findByRole("button", { name: "完整清單" }));
+    await waitFor(() => expect(screen.getByTestId("loc")).toHaveTextContent("view=list"));
+    fireEvent.click(screen.getByRole("button", { name: "審核模式" }));
+    await waitFor(() => expect(screen.getByTestId("loc")).not.toHaveTextContent("view=list"));
+  });
+
+  it("test_ux_view_default_list_route_has_no_view_param：本來就預設完整清單的路由，網址不用帶 view", async () => {
+    setup(page, false, "/", "list");
+    fireEvent.click(await screen.findByRole("button", { name: "依公司名稱排序" }));
+    await waitFor(() => expect(screen.getByTestId("loc")).toHaveTextContent("sort=name"));
+    expect(screen.getByTestId("loc")).not.toHaveTextContent("view=");
+  });
+});
 
 describe("推薦清單密度切換", () => {
   afterEach(() => localStorage.clear());

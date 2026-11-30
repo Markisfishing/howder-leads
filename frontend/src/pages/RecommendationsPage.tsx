@@ -40,8 +40,19 @@ const SAVED_VIEWS: { label: string; filters: Partial<ListFilters> }[] = [
 /** 推薦名單：/recommendations 是單筆審核工作台，完整清單保留批次作業與欄位設定。 */
 export function RecommendationsPage({ initialView = "list" }: Props) {
   const [params, setParams] = useSearchParams();
-  // ?view=list 直接打開完整清單（首頁「公司總數」等連結用）
-  const [view, setView] = useState<ViewMode>(params.get("view") === "list" ? "list" : initialView);
+  // 檢視模式放在網址（?view=list／review），排序、篩選、重新整理、分享連結都不會跳回別的模式；
+  // 和這個路由的預設模式一樣時就不寫，網址維持乾淨
+  const viewParam = params.get("view");
+  const view: ViewMode = viewParam === "list" || viewParam === "review" ? viewParam : initialView;
+  const setView = useCallback(
+    (next: ViewMode) => {
+      const nextParams = new URLSearchParams(params);
+      if (next === initialView) nextParams.delete("view");
+      else nextParams.set("view", next);
+      setParams(nextParams);
+    },
+    [params, initialView, setParams],
+  );
   const filters = useMemo(() => parseFilters(params), [params]);
   const { isManager } = useAuth();
   const effectiveFilters = useMemo(() => {
@@ -97,12 +108,13 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
     saveColumns(next);
   };
   const writeParams = useCallback(
-    (next: ListFilters, company: number | null) => {
+    (next: ListFilters, company: number | null, nextView: ViewMode = view) => {
       const nextParams = toSearchParams(next);
       if (company) nextParams.set("company", String(company));
+      if (nextView !== initialView) nextParams.set("view", nextView);
       setParams(nextParams);
     },
-    [setParams],
+    [setParams, view, initialView],
   );
   const onFilterChange = useCallback(
     (patch: Partial<ListFilters>) => writeParams(updateFilters(filters, patch), openId),
@@ -172,8 +184,7 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
     ...(filters.tag ? [{ label: `標籤：${filters.tag}`, patch: { tag: null } }] : []),
   ];
   const applySavedView = (saved: Partial<ListFilters>) => {
-    setView("list");
-    writeParams({ ...DEFAULT_FILTERS, ...saved }, null);
+    writeParams({ ...DEFAULT_FILTERS, ...saved }, null, "list");
   };
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
