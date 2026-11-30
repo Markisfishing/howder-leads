@@ -7,7 +7,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
 import { ErrorState, Loading } from "../../components/StateView";
 import { Tag } from "../../components/Tag";
-import { formatTwd } from "../../lib/labels";
+import { dataSourceLabel, formatTwd } from "../../lib/labels";
 import styles from "../Page.module.css";
 import o from "./Overview.module.css";
 
@@ -338,7 +338,7 @@ function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
           </div>
           <div id="source-performance-table" className={`${styles.tableWrap} ${o.sourceTable}`}>
             <table className={styles.table}><thead><tr><th>資料來源</th><th>寄出</th><th>回覆</th><th>回覆率</th></tr></thead><tbody>
-              {visibleSources.map((source) => <tr key={source.source}><td>{source.source}</td><td>{source.sent}</td><td>{source.replied}</td><td>{source.insufficient ? <Tag tone="neutral">樣本不足</Tag> : formatRate(source.reply_rate)}</td></tr>)}
+              {visibleSources.map((source) => <tr key={source.source}><td>{dataSourceLabel(source.source)}</td><td>{source.sent}</td><td>{source.replied}</td><td>{source.insufficient ? <Tag tone="neutral">樣本不足</Tag> : formatRate(source.reply_rate)}</td></tr>)}
             </tbody></table>
           </div>
         </section>

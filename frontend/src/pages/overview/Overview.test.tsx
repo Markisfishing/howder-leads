@@ -137,7 +137,7 @@ describe("M3-12b 總覽頁", () => {
 
   it("test_f_dash_3_insufficient_sample_tag：寄出少於 10 封標「樣本不足」", async () => {
     setup();
-    const row = (await screen.findByText("b2b")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("B2B 平台")).closest("tr") as HTMLElement;
     expect(within(row).getByText("樣本不足")).toBeInTheDocument();
   });
 

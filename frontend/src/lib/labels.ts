@@ -70,7 +70,25 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   case_sentiment: "修正客戶態度",
   contact_resubscribe: "取消聯絡人退訂",
   contact_delete: "刪除聯絡人個資",
+  send: "寄出邀請信",
+  send_failed: "寄信失敗",
+  campaign_send: "批次送出",
+  case_open: "開立案件",
+  case_update: "回填案件",
 };
+
+/** 名單資料來源：匯入檔裡的來源是自由文字，認得的翻成中文，不認得的照原文顯示 */
+const DATA_SOURCE_LABELS: Record<string, string> = {
+  association: "協會名錄",
+  b2b: "B2B 平台",
+  expo: "展覽名錄",
+  directory: "產業名錄",
+  manual: "手動加入",
+};
+
+export function dataSourceLabel(source: string): string {
+  return DATA_SOURCE_LABELS[source.trim().toLowerCase()] ?? source;
+}
 
 export const CONTACT_SOURCE_LABELS: Record<ContactSource, string> = {
   website: "公司官網",
