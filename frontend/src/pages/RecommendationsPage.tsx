@@ -187,6 +187,8 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
     writeParams({ ...DEFAULT_FILTERS, ...saved }, null, "list");
   };
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
+  // 審核佇列載入完、確定一家都沒有時，「再取 20 家」沒東西可取，直接停用並說明
+  const poolEmpty = !isLoading && !error && data !== undefined && data.total === 0;
 
   return (
     <div className={styles.page} data-view={view}>
@@ -238,9 +240,10 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
             ))}
           </div>
           <div className={styles.headActions}>
-            <Button busy={claimBatch.isPending} onClick={() => claimBatch.mutate({ filters: effectiveFilters, count: 20 }, {
+            <Button busy={claimBatch.isPending} disabled={poolEmpty} aria-describedby={poolEmpty ? "pool-empty-hint" : undefined} onClick={() => claimBatch.mutate({ filters: effectiveFilters, count: 20 }, {
               onSuccess: (res) => setNotice(res.claimed === 0 ? "名單池目前沒有可取的公司" : `已取得 ${res.claimed} 家，手上共 ${res.mine_pending} 家待審`),
             })}>再取 20 家來審核</Button>
+            {poolEmpty && <span id="pool-empty-hint" className={styles.progressHint}>名單池已空，請管理員匯入新名單</span>}
             {isManager && <Button onClick={() => setAssignOpen(true)}>批次分配</Button>}
           </div>
         </div>

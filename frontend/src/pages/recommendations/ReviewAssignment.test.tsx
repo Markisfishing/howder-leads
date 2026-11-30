@@ -9,11 +9,11 @@ vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({ isManager: manager, isAdmin: manager, user: { user_id: 1 } }),
 }));
 
-function setup() {
+function setup(total = 5) {
   const fn = vi.fn(async (url: string, _init?: RequestInit) => {
     if (url.startsWith("/api/v1/companies/claim-batch")) return Response.json({ claimed: 20, mine_pending: 20 });
     if (url.startsWith("/api/v1/companies/assign-batch")) return Response.json({ assigned: 4, per_user: { "5": 2, "6": 2 } });
-    if (url.startsWith("/api/v1/companies")) return Response.json({ items: [], total: 0, page: 1, page_size: 200 });
+    if (url.startsWith("/api/v1/companies")) return Response.json({ items: [], total, page: 1, page_size: 200 });
     if (url === "/api/v1/dimensions")
       return Response.json({
         industries: [],
@@ -73,6 +73,13 @@ describe("M5-02 審核佇列分級與分配", () => {
     const call = fn.mock.calls.find(([u]) => String(u).startsWith("/api/v1/companies/claim-batch"));
     expect(String(call?.[0])).toContain("count=20");
     expect(call?.[1]?.method).toBe("POST");
+  });
+
+  it("test_ux_claim_disabled_when_pool_empty：名單池 0 家時「再取 20 家」停用並說明原因", async () => {
+    setup(0);
+    const button = await screen.findByRole("button", { name: "再取 20 家來審核" });
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(screen.getByText("名單池已空，請管理員匯入新名單")).toBeInTheDocument();
   });
 
   it("test_m5_02_assign_dialog_manager_only：業務看不到批次分配", async () => {
