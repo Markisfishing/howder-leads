@@ -50,7 +50,9 @@
 .sectionTitle { padding: 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--font-weight-bold); letter-spacing: var(--letter-spacing-label); }
 .list { display: flex; gap: var(--space-1); max-width: 100%; }
 .link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   border-left: var(--space-1) solid transparent;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
@@ -164,3 +166,13 @@ a.link:hover { background: var(--color-surface-muted); color: var(--color-text);
   /* 批次列（固定在底部）只有推薦清單勾選後才出現，由該頁自己補空間；其他頁底部用一般間距，才不會平白多出整頁捲軸 */
   .main { width: 100%; height: 100dvh; overflow-y: auto; align-content: start; grid-auto-rows: max-content; padding-bottom: var(--space-5); }
 }
+
+/* 側欄圖示：和文字同色，不另外搶眼 */
+.icon { flex: none; width: var(--space-4); height: var(--space-4); }
+
+/* 換頁時內容淡入並微微上移，讓人看得出「換頁了」；使用者設定減少動態時由 global.css 停掉 */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(var(--space-1)); }
+  to { opacity: 1; transform: none; }
+}
+.main > * { animation: pageIn var(--motion-standard) var(--ease-standard) both; }

@@ -3,6 +3,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthProvider";
+import { Icon } from "./Icon";
 import { Loading } from "./StateView";
 import styles from "./AppLayout.module.css";
 
@@ -33,24 +34,24 @@ export function AppLayout() {
         <div className={styles.sections}>
           <section className={styles.homeSection} aria-label="首頁">
             <ul className={styles.list}>
-              <li><NavLink to="/overview" className={linkClass}>首頁</NavLink></li>
+              <li><NavLink to="/overview" className={linkClass}><Icon name="home" className={styles.icon} />首頁</NavLink></li>
             </ul>
           </section>
           <section className={styles.section} aria-labelledby="nav-work-title">
             <h2 id="nav-work-title" className={styles.sectionTitle}>工作</h2>
             <ul className={styles.list}>
-              <li><NavLink to="/recommendations" className={linkClass}>今日審核</NavLink></li>
-              <li><NavLink to="/campaigns" className={linkClass}>邀請信</NavLink></li>
-              <li><NavLink to="/cases" className={linkClass}>案件</NavLink></li>
-              <li><NavLink to="/performance" className={linkClass}>績效</NavLink></li>
+              <li><NavLink to="/recommendations" className={linkClass}><Icon name="review" className={styles.icon} />今日審核</NavLink></li>
+              <li><NavLink to="/campaigns" className={linkClass}><Icon name="mail" className={styles.icon} />邀請信</NavLink></li>
+              <li><NavLink to="/cases" className={linkClass}><Icon name="case" className={styles.icon} />案件</NavLink></li>
+              <li><NavLink to="/performance" className={linkClass}><Icon name="chart" className={styles.icon} />績效</NavLink></li>
             </ul>
           </section>
           {isAdmin && (
             <section className={styles.section} aria-labelledby="nav-admin-title">
               <h2 id="nav-admin-title" className={styles.sectionTitle}>管理</h2>
               <ul className={styles.list}>
-                <li><NavLink to="/admin/imports" className={linkClass}>名單管理</NavLink></li>
-                <li><NavLink to="/admin/templates" className={linkClass}>郵件模板</NavLink></li>
+                <li><NavLink to="/admin/imports" className={linkClass}><Icon name="upload" className={styles.icon} />名單管理</NavLink></li>
+                <li><NavLink to="/admin/templates" className={linkClass}><Icon name="file" className={styles.icon} />郵件模板</NavLink></li>
               </ul>
             </section>
           )}

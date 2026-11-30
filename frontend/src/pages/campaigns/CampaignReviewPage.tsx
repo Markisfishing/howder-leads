@@ -19,6 +19,7 @@ import {
 import type { Campaign, Draft, DraftStatus, ExcludedCompany, SendResult } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
+import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { Empty, ErrorState, InlineError, Loading } from "../../components/StateView";
 import { Tag } from "../../components/Tag";
@@ -145,7 +146,7 @@ export function CampaignReviewPage() {
               <span className={c.pageSummary}>{drafts.data?.total ? `${(drafts.data.page - 1) * drafts.data.page_size + 1}–${Math.min(drafts.data.page * drafts.data.page_size, drafts.data.total)} / ${drafts.data.total}` : "0 封"}</span>
             </div>
             <div className={c.draftToolbar}>
-              <label className={c.searchField}><span className="visually-hidden">搜尋公司或收件人</span><span aria-hidden="true">⌕</span><input type="search" value={draftSearch} onChange={(event) => { setDraftSearch(event.target.value); setDraftPage(1); }} placeholder="搜尋公司或收件人" /></label>
+              <label className={c.searchField}><span className="visually-hidden">搜尋公司或收件人</span><Icon name="search" /><input type="search" value={draftSearch} onChange={(event) => { setDraftSearch(event.target.value); setDraftPage(1); }} placeholder="搜尋公司或收件人" /></label>
               <nav className={c.statusTabs} aria-label="草稿狀態">
                 {(["pending_review", "approved", "sent", "failed", "all"] as const).map((value) => <button key={value} type="button" aria-pressed={draftStatus === value} onClick={() => { setDraftStatus(value); setDraftPage(1); }}>{DRAFT_STATUS_FILTER_LABELS[value]} <strong>{value === "all" ? Object.values(drafts.data?.status_counts ?? {}).reduce((sum, count) => sum + (count ?? 0), 0) : drafts.data?.status_counts[value] ?? 0}</strong></button>)}
               </nav>

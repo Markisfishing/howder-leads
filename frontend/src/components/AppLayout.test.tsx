@@ -29,6 +29,16 @@ function renderLayout(path = "/overview") {
   );
 }
 
+describe("AppLayout 側欄圖示", () => {
+  it("test_ux_nav_icons：每個導覽連結前面有圖示，連結的名稱仍然只有文字", () => {
+    renderLayout();
+    for (const name of ["首頁", "今日審核", "邀請信", "案件", "績效"]) {
+      const link = screen.getByRole("link", { name });
+      expect(link.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    }
+  });
+});
+
 describe("AppLayout 帳號選單", () => {
   beforeEach(() => logout.mockClear());
 

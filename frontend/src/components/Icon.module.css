@@ -1,0 +1,2 @@
+/* 圖示預設大小（和一行文字同高）；要換大小的地方自己傳 className 覆蓋 */
+.icon { flex: none; width: var(--space-4); height: var(--space-4); }

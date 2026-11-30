@@ -221,8 +221,8 @@ export function RecommendationsPage({ initialView = "list" }: Props) {
           </div>
           <div className={styles.headActions}>
             <Button busy={claimBatch.isPending} onClick={() => claimBatch.mutate({ filters: effectiveFilters, count: 20 }, {
-              onSuccess: (res) => setNotice(res.claimed === 0 ? "名單池目前沒有可領的公司" : `已領取 ${res.claimed} 家，手上共 ${res.mine_pending} 家待審`),
-            })}>再領 20 家</Button>
+              onSuccess: (res) => setNotice(res.claimed === 0 ? "名單池目前沒有可取的公司" : `已取得 ${res.claimed} 家，手上共 ${res.mine_pending} 家待審`),
+            })}>再取 20 家來審核</Button>
             {isManager && <Button onClick={() => setAssignOpen(true)}>批次分配</Button>}
           </div>
         </div>

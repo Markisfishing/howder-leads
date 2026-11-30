@@ -6,6 +6,7 @@ import { useCases, useDimensions } from "../../api/hooks";
 import type { CaseStatus } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
+import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { Empty, ErrorState, InlineError, Loading } from "../../components/StateView";
 import { Tag } from "../../components/Tag";
@@ -113,7 +114,7 @@ function CasesQueuePage() {
       </nav>
 
       <section className={c.toolbar} aria-label="案件搜尋與篩選">
-        <label className={c.searchField}><span className="visually-hidden">搜尋公司或案件編號</span><span aria-hidden="true">⌕</span>
+        <label className={c.searchField}><span className="visually-hidden">搜尋公司或案件編號</span><Icon name="search" />
           <input value={rawQuery.q ?? ""} onChange={(event) => setParam("q", event.target.value || null)} placeholder="搜尋公司或案件編號" type="search" />
         </label>
         {isManager && <label className={c.compactField}><span className="visually-hidden">負責人</span>

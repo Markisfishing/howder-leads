@@ -12,7 +12,9 @@
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
+  transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
 }
+.btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { cursor: not-allowed; opacity: 0.55; }
 .sm { padding: var(--space-1) var(--space-3); }
 

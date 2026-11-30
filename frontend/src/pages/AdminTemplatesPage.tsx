@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTemplateActions, useTemplatePreview, useTemplateVariables, useTemplateVersions, useTemplates } from "../api/hooks";
 import type { EmailTemplate, TemplateDm } from "../api/types";
 import { Button } from "../components/Button";
+import { Icon } from "../components/Icon";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
 import { Tag } from "../components/Tag";
 import { DM_MAX_BYTES, formatSize, openDm } from "../lib/dm";
@@ -47,7 +48,7 @@ export function AdminTemplatesPage() {
               新增模板
             </Button>
           </div>
-          <label className={t.searchField}><span className="visually-hidden">搜尋模板名稱</span><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜尋模板名稱" /></label>
+          <label className={t.searchField}><span className="visually-hidden">搜尋模板名稱</span><Icon name="search" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜尋模板名稱" /></label>
           {isLoading ? (
             <Loading />
           ) : error ? (

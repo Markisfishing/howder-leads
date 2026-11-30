@@ -66,10 +66,10 @@ describe("M5-02 審核佇列分級與分配", () => {
     await waitFor(() => expect(listUrls(fn).some((u) => u.includes("region=foreign"))).toBe(true));
   });
 
-  it("test_m5_02_claim_batch：「再領 20 家」呼叫 claim-batch 並顯示結果", async () => {
+  it("test_m5_02_claim_batch：「再取 20 家來審核」呼叫 claim-batch 並顯示結果", async () => {
     const fn = setup();
-    fireEvent.click(await screen.findByRole("button", { name: "再領 20 家" }));
-    expect(await screen.findByText(/已領取 20 家，手上共 20 家待審/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "再取 20 家來審核" }));
+    expect(await screen.findByText(/已取得 20 家，手上共 20 家待審/)).toBeInTheDocument();
     const call = fn.mock.calls.find(([u]) => String(u).startsWith("/api/v1/companies/claim-batch"));
     expect(String(call?.[0])).toContain("count=20");
     expect(call?.[1]?.method).toBe("POST");
@@ -77,7 +77,7 @@ describe("M5-02 審核佇列分級與分配", () => {
 
   it("test_m5_02_assign_dialog_manager_only：業務看不到批次分配", async () => {
     setup();
-    await screen.findByRole("button", { name: "再領 20 家" });
+    await screen.findByRole("button", { name: "再取 20 家來審核" });
     expect(screen.queryByRole("button", { name: "批次分配" })).not.toBeInTheDocument();
   });
 

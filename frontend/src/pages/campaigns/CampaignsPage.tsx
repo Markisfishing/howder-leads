@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCampaigns } from "../../api/hooks";
 import type { Campaign, CampaignProgress } from "../../api/types";
 import { Button } from "../../components/Button";
+import { Icon } from "../../components/Icon";
 import { Empty, ErrorState, Loading } from "../../components/StateView";
 import { Tag } from "../../components/Tag";
 import { CAMPAIGN_STATUS_LABELS, CAMPAIGN_STATUS_TONE, formatDateTime } from "../../lib/labels";
@@ -65,7 +66,7 @@ export function CampaignsPage() {
       <section className={`${styles.card} ${c.listCard}`} aria-labelledby="campaign-list-title">
         <div className={c.listHeader}><h2 id="campaign-list-title" className={styles.cardTitle}>邀請信批次</h2><span className={styles.hint}>{filtered.length} 筆</span></div>
         <div className={c.draftToolbar}>
-          <label className={c.searchField}><span className="visually-hidden">搜尋批次、負責人或模板</span><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜尋批次、負責人或模板" /></label>
+          <label className={c.searchField}><span className="visually-hidden">搜尋批次、負責人或模板</span><Icon name="search" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜尋批次、負責人或模板" /></label>
           <nav className={c.statusTabs} aria-label="邀請信工作檢視">
             <CampaignViewButton active={view === "todo"} count={todoCount} onClick={() => setView("todo")}>我的待辦</CampaignViewButton>
             <CampaignViewButton active={view === "active"} count={activeCount} onClick={() => setView("active")}>進行中</CampaignViewButton>
