@@ -314,7 +314,10 @@ def _seed_mail(db: Session, company_id: int, contact_id: int) -> None:
         {"camp": camp, "co": company_id, "ct": contact_id},
     ).scalar_one()
     msg = db.execute(
-        text("INSERT INTO email_message (draft_id, sender_id) VALUES (:d, :u) RETURNING message_id"),
+        text(
+            "INSERT INTO email_message (draft_id, sender_id, to_email, subject, mail_mode) "
+            "VALUES (:d, :u, 'x@example.com', '主旨', 'sandbox') RETURNING message_id"
+        ),
         {"d": draft, "u": uid},
     ).scalar_one()
     db.execute(text("INSERT INTO email_event (message_id, event_type) VALUES (:m, 'delivered')"), {"m": msg})

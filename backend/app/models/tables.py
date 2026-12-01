@@ -344,6 +344,12 @@ class EmailMessage(Base):
     graph_message_id: Mapped[str | None] = mapped_column(Text)
     conversation_id: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # 0023：寄出當下的快照（L-11a），聯絡人之後改 email 也查得到當時寄給誰
+    to_email: Mapped[str] = mapped_column(Text)
+    to_name: Mapped[str | None] = mapped_column(Text)
+    subject: Mapped[str] = mapped_column(Text)
+    mail_mode: Mapped[str] = mapped_column(Text)  # sandbox（沒真的寄出）/ live
+    transport: Mapped[str | None] = mapped_column(Text)  # graph / smtp；sandbox 為空
 
 
 # ---------- 案件（M3、ADR 0004）----------

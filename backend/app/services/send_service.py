@@ -259,6 +259,11 @@ def send_one(db: Session, draft_id: int, mailer: Mailer, settings: Settings, now
         graph_message_id=result.graph_message_id,
         conversation_id=result.conversation_id,
         sent_at=now,
+        to_email=mail.to_email,
+        to_name=contact.name,
+        subject=mail.subject,
+        mail_mode=settings.mail_mode,
+        transport=settings.mail_transport if settings.mail_mode == "live" else None,
     )
     db.add(message)
     db.flush()
