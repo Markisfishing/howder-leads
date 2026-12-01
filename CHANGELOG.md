@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-02｜部署寄信紀錄（L-12）
+
+**改了哪些檔案**
+- 線上 Supabase：套用 migration 0024（`v_sent_mail`）；anon、authenticated 沒有 SELECT 權限，和其他 view 一樣不會從 Supabase REST 外洩
+- push `main`（cc875c9～23f6c98），Vercel 自動部署
+- `PROGRESS.md`：刪除 L-12
+
+**解決了什麼問題**
+- 寄信紀錄頁上線；更正上一則「舊版寄信會失敗」：L-11a 的程式已由 36b84cc 那次部署帶上線，寄信在那時就正常
+
+**做了哪些決定**
+- 先套用 0024 再 push，新版一上線就讀得到 view
+
+**還沒處理的問題**
+- `backend/.env` 仍指向線上 Supabase（見 PROGRESS「開發中發現」）
+
+**下一步**
+- L-06、L-05c
+
 ## 2026-12-01｜寄信紀錄：記下寄過信的對象（F-MAIL-10，L-11a～d）
 
 **改了哪些檔案**
