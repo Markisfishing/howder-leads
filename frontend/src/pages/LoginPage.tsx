@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { AUTH_MODE, DEMO_GATE, useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
@@ -16,10 +16,23 @@ export function LoginPage() {
   const { loginDev, loginEntra, error } = useAuth();
   const [email, setEmail] = useState("");
   const [demoPassword, setDemoPassword] = useState("");
+  const [hint, setHint] = useState<string | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (email.trim()) void loginDev(email, demoPassword);
+  };
+
+  // 快速登入不經過表單驗證：demo 模式沒填密碼就先提示，不送出一定會失敗的請求
+  const quickLogin = (accountEmail: string) => {
+    if (DEMO_GATE && !demoPassword) {
+      setHint("請先輸入 Demo 密碼，再按快速登入");
+      passwordRef.current?.focus();
+      return;
+    }
+    setHint(null);
+    void loginDev(accountEmail, demoPassword);
   };
 
   return (
@@ -60,10 +73,14 @@ export function LoginPage() {
                 <label className={styles.field}>
                   <span>Demo 密碼</span>
                   <input
+                    ref={passwordRef}
                     type="password"
                     required
                     value={demoPassword}
-                    onChange={(e) => setDemoPassword(e.target.value)}
+                    onChange={(e) => {
+                      setDemoPassword(e.target.value);
+                      setHint(null);
+                    }}
                     autoComplete="current-password"
                   />
                 </label>
@@ -75,14 +92,14 @@ export function LoginPage() {
             <div className={styles.quick}>
               <span>快速登入：</span>
               {DEV_ACCOUNTS.map((a) => (
-                <Button key={a.email} size="sm" onClick={() => void loginDev(a.email, demoPassword)}>
+                <Button key={a.email} size="sm" onClick={() => quickLogin(a.email)}>
                   {a.label}
                 </Button>
               ))}
             </div>
           </>
         )}
-        <InlineError error={error} />
+        <InlineError error={hint ?? error} />
       </section>
     </main>
   );
