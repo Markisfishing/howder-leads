@@ -22,7 +22,7 @@ CASE_STATUS_LABELS = {
     "replied": "已回覆",
     "negotiating": "洽談中",
     "no_response": "無回應",
-    "won": "成交",
+    "won": "成案",
     "lost": "失敗",
 }
 CLOSED = frozenset({"won", "lost"})
@@ -43,7 +43,7 @@ RESULT_LABELS = {
     "sent": "寄出開發信",
     "replied": "已回覆",
     "negotiating": "洽談中",
-    "won": "成交",
+    "won": "成案",
     "lost": "失敗",
     "no_response": "無回應",
 }
@@ -102,9 +102,9 @@ def validate_update(u: UpdateInput, today: date) -> UpdateInput:
         raise DomainError("NOTE_TOO_LONG", f"備註最多 {MAX_NOTE} 字", 422)
     if u.amount_twd is not None:
         if u.result != "won":
-            raise DomainError("AMOUNT_ONLY_WHEN_WON", "成交金額只在結果是「成交」時填寫", 422)
+            raise DomainError("AMOUNT_ONLY_WHEN_WON", "成案金額只在結果是「成案」時填寫", 422)
         if u.amount_twd < 0 or u.amount_twd > MAX_AMOUNT:
-            raise DomainError("INVALID_AMOUNT", "成交金額要是 0 以上的整數", 422)
+            raise DomainError("INVALID_AMOUNT", "成案金額要是 0 以上的整數", 422)
     if u.next_follow_up is not None:
         if u.result in CLOSED:
             raise DomainError("FOLLOW_UP_ON_CLOSED", "結案的案件不需要下次追蹤日", 422)
@@ -116,7 +116,7 @@ def validate_update(u: UpdateInput, today: date) -> UpdateInput:
 def company_path(current: str, target: str) -> list[str]:
     """公司從 current 走到 target 要依序經過的狀態（不含 current）。走不到或已經是 target 就回傳空清單。
 
-    例如「已寄出」直接回填成交：sent → replied → meeting → won，每一步都寫 activity_log。
+    例如「已寄出」直接回填成案：sent → replied → meeting → won，每一步都寫 activity_log。
     """
     if current == target:
         return []

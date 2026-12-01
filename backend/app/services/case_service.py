@@ -345,7 +345,7 @@ def export_csv(rows: Iterable[Mapping[str, object]]) -> str:
     buf.write("﻿")
     w = csv.writer(buf)
     cols = ["case_no", "company_name", "status_label", "owner_name", "opened", "last", "next", "amount"]
-    w.writerow(["案件編號", "公司", "狀態", "負責業務", "開案日", "最後回填", "下次追蹤日", "成交金額"])
+    w.writerow(["案件編號", "公司", "狀態", "負責業務", "開案日", "最後回填", "下次追蹤日", "成案金額"])
     for r in rows:
         w.writerow([r[c] for c in cols])
     return buf.getvalue()

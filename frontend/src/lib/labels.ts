@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<CompanyStatus, string> = {
   sent: "已寄出",
   replied: "已回覆",
   meeting: "會議",
-  won: "成交",
+  won: "成案",
   lost: "失敗",
   do_not_contact: "不再聯絡",
 };
@@ -210,7 +210,7 @@ export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {
   replied: "已回覆",
   negotiating: "洽談中",
   no_response: "無回應",
-  won: "成交",
+  won: "成案",
   lost: "失敗",
 };
 
@@ -228,7 +228,7 @@ export const CASE_RESULT_LABELS: Record<CaseResult, string> = {
   sent: "寄出開發信",
   replied: "已回覆",
   negotiating: "洽談中",
-  won: "成交",
+  won: "成案",
   lost: "失敗",
   no_response: "無回應",
 };
@@ -263,3 +263,17 @@ export function taipeiToday(): string {
 /** 國別（ISO 兩碼）→ 中文；沒列到的就顯示代碼本身 */
 export const COUNTRY_LABELS: Record<string, string> = { TW: "台灣", GB: "英國", JP: "日本", FR: "法國" };
 export const countryLabel = (code: string): string => COUNTRY_LABELS[code] ?? code;
+
+// ---------- 寄信紀錄（L-11c）----------
+/** sandbox 沒真的寄出（只寫進資料庫），一定要標清楚，避免誤以為客戶收到了 */
+export const MAIL_MODE_LABELS: Record<"sandbox" | "live", string> = { sandbox: "測試・未寄出", live: "已寄出" };
+export const MAIL_MODE_TONE: Record<"sandbox" | "live", Tone> = { sandbox: "warning", live: "success" };
+
+/** 距今幾天（台灣日期）：今天、昨天、N 天前 */
+export function daysAgo(iso: string, now: Date = new Date()): string {
+  const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(d);
+  const diff = Math.round((Date.parse(day(now)) - Date.parse(day(new Date(iso)))) / 86_400_000);
+  if (diff <= 0) return "今天";
+  if (diff === 1) return "昨天";
+  return `${diff} 天前`;
+}

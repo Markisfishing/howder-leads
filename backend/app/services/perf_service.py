@@ -1,6 +1,6 @@
 """績效（M4-01b、F-TRK-5）與名單品質（M4-02a、F-MLE-1）。
 
-一律讀 v_case_perf／v_reject_reasons：寄出、回覆、成交的定義在 view（CLAUDE.md 第 4 節第 4 點），
+一律讀 v_case_perf／v_reject_reasons：寄出、回覆、成案的定義在 view（CLAUDE.md 第 4 節第 4 點），
 這裡只依條件加總，不重新定義；比例在後端算好給前端，前端不重算。
 樣本不足（寄出少於 10 件）的列不算比例，排在後面。
 """
@@ -56,12 +56,12 @@ def _row(ms: int, key: str, label: str, sent: int, replied: int, won: int, amoun
 
 
 def _order(x: dict[str, Any]) -> tuple[bool, Decimal, int, str]:
-    # 樣本夠的在前，依成交率、再依寄出件數；樣本不足的排在後面
+    # 樣本夠的在前，依成案率、再依寄出件數；樣本不足的排在後面
     return (bool(x["insufficient"]), -(x["win_rate"] or Decimal(0)), -int(x["sent"]), str(x["label"]))
 
 
 def win_rate(db: Session, f: PerfFilter, by: str) -> list[dict[str, Any]]:
-    """各星級／各資料來源／各產品標籤的回覆率與成交率。一家公司有多個標籤時，每個標籤各算一次。"""
+    """各星級／各資料來源／各產品標籤的回覆率與成案率。一家公司有多個標籤時，每個標籤各算一次。"""
     if by not in BREAKDOWNS:
         raise ValueError(by)
     if by == "tag":
@@ -103,7 +103,7 @@ def _by_tag(db: Session, f: PerfFilter) -> list[dict[str, Any]]:
 
 
 def by_template(db: Session, f: PerfFilter) -> list[dict[str, Any]]:
-    """各模板（含版本）的回覆率與成交率；沒有模板的案件（例如直接加入追蹤）不在這裡。"""
+    """各模板（含版本）的回覆率與成案率；沒有模板的案件（例如直接加入追蹤）不在這裡。"""
     rows = db.execute(
         _perf(
             select(
@@ -130,7 +130,7 @@ def by_template(db: Session, f: PerfFilter) -> list[dict[str, Any]]:
 
 
 def by_rep(db: Session, f: PerfFilter) -> list[dict[str, Any]]:
-    """業務排行：依成交金額、成交件數排。業務只看得到自己（呼叫端用 scoped_owner）。"""
+    """業務排行：依成案金額、成案件數排。業務只看得到自己（呼叫端用 scoped_owner）。"""
     rows = db.execute(
         _perf(
             select(

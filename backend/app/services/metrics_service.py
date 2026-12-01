@@ -1,11 +1,11 @@
 """總覽頁數字（M3-12b、F-DASH-1～4）。
 
-「寄出」「回覆」「成交」的定義只在 view v_case_fact／v_company_fact（migration 0010）；
+「寄出」「回覆」「成案」的定義只在 view v_case_fact／v_company_fact（migration 0010）；
 這裡只依篩選條件加總 view 的旗標，比例在後端算好給前端，前端不重算（CLAUDE.md 第 4 節第 4 點）。
 
 範圍：
 - 名單、高優先、審核通過：整個共用名單池（只套產業、產品類型篩選）
-- 寄出、回覆、成交：依案件負責業務；業務只看自己的，主管可以選業務或看全團隊
+- 寄出、回覆、成案：依案件負責業務；業務只看自己的，主管可以選業務或看全團隊
 - 日期區間套在「寄出日」（台灣日期）
 """
 
@@ -120,7 +120,7 @@ def kpis(db: Session, f: OverviewFilter) -> dict[str, Any]:
 
 
 def funnel(db: Session, f: OverviewFilter) -> list[dict[str, Any]]:
-    """名單 → 審核通過 → 已寄信 → 回覆 → 成交；每段附上和前一段比的留存率（F-DASH-2）。"""
+    """名單 → 審核通過 → 已寄信 → 回覆 → 成案；每段附上和前一段比的留存率（F-DASH-2）。"""
     total, approved = db.execute(
         _pool(select(func.count(), _count_if(C.is_approved)).select_from(v_company_fact), f, C)
     ).one()
@@ -133,7 +133,7 @@ def funnel(db: Session, f: OverviewFilter) -> list[dict[str, Any]]:
     ).select_from(v_case_fact)
     sent, replied, won = db.execute(_cases(contacted, f)).one()
     stages = [("list", "名單", total), ("approved", "審核通過", approved), ("sent", "已寄信", sent)]
-    stages += [("replied", "回覆", replied), ("won", "成交", won)]
+    stages += [("replied", "回覆", replied), ("won", "成案", won)]
     out: list[dict[str, Any]] = []
     prev: int | None = None
     for key, label, n in stages:

@@ -24,7 +24,7 @@ const data: Overview = {
     { key: "approved", label: "審核通過", count: 60, rate: "0.5000" },
     { key: "sent", label: "已寄信", count: 16, rate: "0.2667" },
     { key: "replied", label: "回覆", count: 4, rate: "0.2500" },
-    { key: "won", label: "成交", count: 1, rate: "0.2500" },
+    { key: "won", label: "成案", count: 1, rate: "0.2500" },
   ],
   by_source: [
     { source: "expo", sent: 12, replied: 4, reply_rate: "0.3333", insufficient: false },
@@ -120,14 +120,14 @@ describe("M3-12b 總覽頁", () => {
     expect(screen.getByRole("link", { name: /名單池.*新名單待審核/ })).toBeInTheDocument();
   });
 
-  it("test_ux_overview_won_amount_featured_only_with_amount：成交金額是 0 時不強調（粉紅色像警示）", async () => {
+  it("test_ux_overview_won_amount_featured_only_with_amount：成案金額是 0 時不強調（粉紅色像警示）", async () => {
     setup("/overview", { ...data, kpis: { ...data.kpis, won_amount_twd: "0" } });
-    expect((await screen.findByRole("link", { name: /成交金額/ })).className).not.toMatch(/featuredKpi/);
+    expect((await screen.findByRole("link", { name: /成案金額/ })).className).not.toMatch(/featuredKpi/);
   });
 
-  it("test_ux_overview_won_amount_featured_when_positive：有成交金額時才強調", async () => {
+  it("test_ux_overview_won_amount_featured_when_positive：有成案金額時才強調", async () => {
     setup();
-    expect((await screen.findByRole("link", { name: /成交金額/ })).className).toMatch(/featuredKpi/);
+    expect((await screen.findByRole("link", { name: /成案金額/ })).className).toMatch(/featuredKpi/);
   });
 
   it("test_ux_overview_inventory_explains_when_all_pending：公司都還沒審核時，待審核卡片說明「全部都還沒審核」", async () => {
@@ -158,7 +158,7 @@ describe("M3-12b 總覽頁", () => {
     );
     // 名單概況的待審核用跟著篩選的數字，不是今日待辦
     expect(screen.getByRole("link", { name: /待審核\s*7/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /^成交/ })[0]).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: /^成案/ })[0]).toHaveAttribute(
       "href",
       "/cases?queue=all&status=won&from=2026-11-01&to=2026-11-29",
     );

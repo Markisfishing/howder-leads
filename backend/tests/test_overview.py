@@ -62,7 +62,7 @@ def db_user(db: Session, email: str) -> AppUser:
 
 @pytest.fixture
 def seeded(db: Session, client: TestClient, as_user: Headers) -> dict[str, dict[str, str]]:
-    """業務甲：expo 來源寄 12 件、回覆 4 件、其中成交 1 件（11/1）；b2b 寄 3 件（11/10）。業務乙：寄 1 件。"""
+    """業務甲：expo 來源寄 12 件、回覆 4 件、其中成案 1 件（11/1）；b2b 寄 3 件（11/10）。業務乙：寄 1 件。"""
     heads = {
         "s1": as_user("sales1@example.com"),
         "s2": as_user("sales2@example.com"),

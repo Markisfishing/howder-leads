@@ -116,7 +116,7 @@ describe("M3-11 案件頁", () => {
     fireEvent.change(screen.getByLabelText("結果"), { target: { value: "negotiating" } });
     fireEvent.change(screen.getByLabelText(/客戶說了什麼/), { target: { value: "  客戶要報價  " } });
     fireEvent.change(screen.getByLabelText(/下一次追蹤/), { target: { value: "2099-01-02" } });
-    expect(screen.queryByLabelText(/成交金額/)).not.toBeInTheDocument(); // 只有成交才填金額
+    expect(screen.queryByLabelText(/成案金額/)).not.toBeInTheDocument(); // 只有成案才填金額
     fireEvent.click(screen.getByRole("button", { name: "儲存紀錄" }));
     await waitFor(() => expect(posted(fn, "/api/v1/cases/7/updates")).toHaveLength(1));
     expect(JSON.parse(String(posted(fn, "/api/v1/cases/7/updates")[0]?.[1]?.body))).toEqual({
@@ -130,11 +130,11 @@ describe("M3-11 案件頁", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("test_f_case_2_won_shows_amount：選成交時顯示金額、隱藏下次追蹤日", async () => {
+  it("test_f_case_2_won_shows_amount：選成案時顯示金額、隱藏下次追蹤日", async () => {
     setup();
     fireEvent.click(await screen.findByRole("button", { name: "記錄聯絡結果" }));
     fireEvent.change(await screen.findByLabelText("結果"), { target: { value: "won" } });
-    expect(screen.getByLabelText(/成交金額/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/成案金額/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/下次追蹤日/)).not.toBeInTheDocument();
   });
 

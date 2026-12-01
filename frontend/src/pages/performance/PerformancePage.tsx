@@ -118,9 +118,9 @@ function PerfTableView({ first, rows, labelOf }: { first: string; rows: PerfRow[
             <th>寄出</th>
             <th>回覆</th>
             <th>回覆率</th>
-            <th>成交</th>
-            <th>成交率</th>
-            <th>成交金額</th>
+            <th>成案</th>
+            <th>成案率</th>
+            <th>成案金額</th>
           </tr>
         </thead>
         <tbody>
@@ -132,9 +132,9 @@ function PerfTableView({ first, rows, labelOf }: { first: string; rows: PerfRow[
               <td data-label="寄出">{r.sent} 件</td>
               <td data-label="回覆">{r.replied} 件</td>
               <td data-label="回覆率">{formatRate(r.reply_rate)}</td>
-              <td data-label="成交">{r.won} 件</td>
-              <td data-label="成交率">{formatRate(r.win_rate)}</td>
-              <td data-label="成交金額">{formatTwd(r.won_amount_twd)}</td>
+              <td data-label="成案">{r.won} 件</td>
+              <td data-label="成案率">{formatRate(r.win_rate)}</td>
+              <td data-label="成案金額">{formatTwd(r.won_amount_twd)}</td>
             </tr>
           ))}
         </tbody>

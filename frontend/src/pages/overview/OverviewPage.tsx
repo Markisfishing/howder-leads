@@ -263,8 +263,8 @@ function OverviewBody({ data, q }: { data: Overview; q: OverviewQuery }) {
   const primaryKpis = [
     { label: "已寄出", value: k.sent.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.sent_delta)}` : undefined, to: "/campaigns" },
     { label: "回覆率", value: formatRate(k.reply_rate), insight: `回覆 ${k.replied.toLocaleString("zh-TW")} 件${k.reply_rate === null ? " · 樣本不足，暫不計算" : ""}${rateDelta !== null ? ` · 較前期 ${formatSigned(rateDelta, "個百分點")}` : ""}${targetRate !== null && rateDelta !== null && Number(k.reply_rate ?? 0) < targetRate / 100 ? ` · 低於目標 ${targetRate}%` : ""}`, to: cases("replied") },
-    { label: "成交", value: k.won.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.won_delta)}` : undefined, to: cases("won") },
-    { label: "成交金額", value: formatTwd(k.won_amount_twd), insight: comparison ? `較前期 ${formatTwd(comparison.won_amount_delta_twd)}` : undefined, to: cases("won"), featured: Number(k.won_amount_twd) > 0 },
+    { label: "成案", value: k.won.toLocaleString("zh-TW"), insight: comparison ? `較前期 ${formatSigned(comparison.won_delta)}` : undefined, to: cases("won") },
+    { label: "成案金額", value: formatTwd(k.won_amount_twd), insight: comparison ? `較前期 ${formatTwd(comparison.won_amount_delta_twd)}` : undefined, to: cases("won"), featured: Number(k.won_amount_twd) > 0 },
   ];
   const inventoryKpis = [
     { label: "公司總數", value: k.companies, to: linkWith("/recommendations", { view: "list", ...pool }) },
