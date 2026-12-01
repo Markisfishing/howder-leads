@@ -181,6 +181,13 @@ function TemplateEditor({
   };
 
   const dmChanged = (dm?.attachment_id ?? null) !== (template?.dm?.attachment_id ?? null);
+  // 編輯既有模板且完全沒改：不用存檔（後端也不會新增版本）
+  const unchanged =
+    !!template &&
+    !dmChanged &&
+    name.trim() === displayTemplateName(template.name) &&
+    subject.trim() === template.subject.trim() &&
+    body.trim() === template.body_text.trim();
 
   const save = () => {
     const payload = { name: name.trim(), subject: subject.trim(), body_text: body, dm_attachment_id: dm?.attachment_id ?? null };
@@ -293,7 +300,7 @@ function TemplateEditor({
         <div className={styles.actions}>
           <Button
             variant="primary"
-            disabled={!name.trim() || !subject.trim() || !body.trim() || uploadDm.isPending}
+            disabled={!name.trim() || !subject.trim() || !body.trim() || uploadDm.isPending || unchanged}
             busy={mutation.isPending}
             onClick={save}
           >
