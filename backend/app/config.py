@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     # 公開 demo（ADR 0010）：一律寄信沙盒、要輸入 demo 密碼才能登入，避免把假登入或真信開在網路上
     public_demo: bool = False
     demo_password: str = ""
+    # 快速登入的假帳號（逗號分隔）：有設 DEMO_PASSWORD 時這幾個不用密碼，按一下就能登入；其他 email 一樣要密碼
+    demo_open_accounts: str = "admin@example.com,sales1@example.com,sales2@example.com"
     db_null_pool: bool = False  # 雲端函式（Vercel）每次請求都是新程序，不留連線池，改成用完即關
 
     # AI 寫信（ADR 0006）：預設用本機 Ollama（OpenAI 相容 API）；公司 GPU 主機確認後只改網址與模型名稱
@@ -121,6 +123,10 @@ class Settings(BaseSettings):
     @property
     def admin_emails(self) -> set[str]:
         return {e.strip().lower() for e in self.bootstrap_admin_emails.split(",") if e.strip()}
+
+    @property
+    def open_demo_emails(self) -> set[str]:
+        return {e.strip().lower() for e in self.demo_open_accounts.split(",") if e.strip()}
 
 
 @lru_cache

@@ -116,13 +116,18 @@ def test_m6_08_demo_password_gate_on_dev_login(client: TestClient) -> None:
     app = client.app
     app.dependency_overrides[get_settings] = lambda: get_settings().model_copy(update={"demo_password": "pw-demo"})  # type: ignore[attr-defined]
     try:
-        who = {"X-Dev-User": "sales1@example.com"}
+        who = {"X-Dev-User": "someone@example.com"}
         wrong = client.get("/api/v1/me", headers=who)
         assert wrong.status_code == 401 and wrong.json()["error"]["code"] == "DEMO_PASSWORD_WRONG"
         bad = client.get("/api/v1/me", headers={**who, "X-Demo-Password": "x"})
         assert bad.status_code == 401
         ok = client.get("/api/v1/me", headers={**who, "X-Demo-Password": "pw-demo"})
         assert ok.status_code == 200
+        # 快速登入的假帳號不用密碼（大小寫、空白不影響），帶錯的密碼也照樣能登入
+        quick = client.get("/api/v1/me", headers={"X-Dev-User": " Sales1@Example.com "})
+        assert quick.status_code == 200
+        quick_bad = client.get("/api/v1/me", headers={"X-Dev-User": "admin@example.com", "X-Demo-Password": "x"})
+        assert quick_bad.status_code == 200
     finally:
         app.dependency_overrides.clear()  # type: ignore[attr-defined]
 

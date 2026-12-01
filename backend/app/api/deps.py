@@ -23,9 +23,10 @@ def current_user(
     if settings.auth_mode == "dev":
         if not x_dev_user:
             raise AppError("UNAUTHORIZED", "請先登入", 401)
-        if settings.demo_password and not hmac.compare_digest(x_demo_password or "", settings.demo_password):
-            raise AppError("DEMO_PASSWORD_WRONG", "demo 密碼不對", 401)
         email = x_dev_user.strip().lower()
+        needs_password = settings.demo_password and email not in settings.open_demo_emails
+        if needs_password and not hmac.compare_digest(x_demo_password or "", settings.demo_password):
+            raise AppError("DEMO_PASSWORD_WRONG", "demo 密碼不對", 401)
         identity = Identity(email=email, display_name=email.split("@")[0])
     else:
         if not authorization or not authorization.lower().startswith("bearer "):
