@@ -105,6 +105,24 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     expect(screen.queryByRole("region", { name: "匯入預覽" })).not.toBeInTheDocument();
   });
 
+  it("test_f_imp_3_commit_error_shown_in_preview：確認匯入失敗時，錯誤顯示在預覽卡片裡（不是頁面最下方）", async () => {
+    setup((url, init) => {
+      if (url === "/api/v1/imports" && init.method === "POST") return Response.json(detail, { status: 201 });
+      if (url === "/api/v1/imports/7/commit")
+        return new Response("timeout", { status: 504, headers: { "x-vercel-error": "FUNCTION_INVOCATION_TIMEOUT" } });
+      return Response.json([]);
+    });
+    fireEvent.change(screen.getByLabelText(/檔案/), {
+      target: { files: [new File(["x"], "sample.csv", { type: "text/csv" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "上傳並預覽" }));
+    fireEvent.click(await screen.findByRole("button", { name: /略過錯誤列/ }));
+
+    const region = await screen.findByRole("region", { name: "匯入預覽" });
+    await waitFor(() => expect(within(region).getByText(/伺服器處理太久/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: /略過錯誤列/ })).toBeEnabled(); // 失敗後可以再按
+  });
+
   it("test_f_imp_3_all_rows_invalid_cannot_commit：全部列都有錯時不能確認匯入", async () => {
     setup((url, init) =>
       url === "/api/v1/imports" && init.method === "POST"

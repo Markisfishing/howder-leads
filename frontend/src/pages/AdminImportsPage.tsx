@@ -143,8 +143,18 @@ export function AdminImportsPage() {
       </section>}
 
       {/* 區塊：預覽 */}
-      {section === "import" && preview && <PreviewCard batch={preview} onCommit={doCommit} onCancel={doCancel} />}
-      <InlineError error={commit.error ?? cancel.error ?? open.error} />
+      {section === "import" && preview && (
+        <PreviewCard
+          batch={preview}
+          onCommit={doCommit}
+          onCancel={doCancel}
+          committing={commit.isPending}
+          cancelling={cancel.isPending}
+          error={commit.error ?? cancel.error}
+        />
+      )}
+      {/* 預覽卡片外的錯誤（匯入紀錄的「繼續／放棄」）；確認匯入的錯誤顯示在卡片裡，才看得到 */}
+      <InlineError error={section === "import" && preview ? open.error : (commit.error ?? cancel.error ?? open.error)} />
 
       {/* 區塊：審核結果匯出（內部備查） */}
       {section === "export" && <section className={styles.card}>
@@ -241,10 +251,16 @@ function PreviewCard({
   batch: b,
   onCommit,
   onCancel,
+  committing,
+  cancelling,
+  error,
 }: {
   batch: ImportBatchDetail;
   onCommit: () => void;
   onCancel: () => void;
+  committing: boolean;
+  cancelling: boolean;
+  error: unknown;
 }) {
   const hasErrors = b.errors.length > 0;
   // 有錯誤的列不會寫入（後端 commit 只寫通過檢查的列）；全部都有錯才不能匯入
@@ -261,12 +277,15 @@ function PreviewCard({
       <div className={styles.stickyBar}>
         <h2 className={styles.cardTitle}>預覽：{b.file_name}</h2>
         <div className={styles.actions}>
-          <Button onClick={onCancel}>取消</Button>
-          <Button variant="primary" disabled={!canCommit} onClick={onCommit}>
+          <Button onClick={onCancel} busy={cancelling} disabled={committing}>取消</Button>
+          <Button variant="primary" disabled={!canCommit || cancelling} busy={committing} onClick={onCommit}>
             {hasErrors ? `略過錯誤列，匯入 ${writable} 筆` : "確認匯入"}
           </Button>
         </div>
       </div>
+      {committing && <p className={styles.hint} role="status">匯入中，筆數多時可能要幾十秒，請不要關閉頁面。</p>}
+      <InlineError error={error} />
+      {!canCommit && <p className={styles.hint}>沒有可以匯入的資料（全部列都有錯誤，或內容都沒變）。</p>}
       <div className={styles.counts}>
         {[
           ["總列數", b.rows_total],
