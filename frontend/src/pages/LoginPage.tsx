@@ -5,7 +5,8 @@ import { Button } from "../components/Button";
 import { InlineError } from "../components/StateView";
 import styles from "./LoginPage.module.css";
 
-// dev 模式的快速登入帳號（假資料，對應後端 BOOTSTRAP_ADMIN_EMAILS 預設值）
+// dev 模式的快速登入帳號（假資料，對應後端 BOOTSTRAP_ADMIN_EMAILS 與 DEMO_OPEN_ACCOUNTS 預設值）
+// demo 模式這幾個不用密碼：按一下就登入
 const DEV_ACCOUNTS = [
   { email: "admin@example.com", label: "管理員" },
   { email: "sales1@example.com", label: "業務一" },
@@ -43,7 +44,7 @@ export function LoginPage() {
           </Button>
         ) : (
           <>
-            <p className={styles.notice}>{DEMO_GATE ? "Demo 模式：輸入 email 與 demo 密碼（信件只寫進資料庫，不會真的寄出）" : "開發模式：輸入 email 登入"}</p>
+            <p className={styles.notice}>{DEMO_GATE ? "Demo 模式：直接按下方快速登入，或輸入 email 與 demo 密碼（信件只寫進資料庫，不會真的寄出）" : "開發模式：輸入 email 登入"}</p>
             <form onSubmit={submit} className={styles.form}>
               <label className={styles.field}>
                 <span>Email</span>
@@ -75,7 +76,7 @@ export function LoginPage() {
             <div className={styles.quick}>
               <span>快速登入：</span>
               {DEV_ACCOUNTS.map((a) => (
-                <Button key={a.email} size="sm" onClick={() => void loginDev(a.email, demoPassword)}>
+                <Button key={a.email} size="sm" onClick={() => void loginDev(a.email, "")}>
                   {a.label}
                 </Button>
               ))}
