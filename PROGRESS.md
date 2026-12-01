@@ -6,8 +6,8 @@
 | 項目 | 狀態 |
 |---|---|
 | 最後更新 | 2026-12-01 |
-| 目前階段 | **M6：Demo 全放 Vercel**（ADR 0010）收尾；**Email 註冊／登入**（ADR 0011）已上線並實測通過 |
-| 下一個任務 | **M6-09**（Vercel 環境變數收尾後重新部署），之後 A-03 |
+| 目前階段 | M6 與 Email 註冊／登入都已上線；處理開發中發現的小問題、匯入批次刪除 |
+| 下一個任務 | 修 `db_check` 編碼、邀請信批次草稿區、L-09、匯入批次刪除，之後 A-03 |
 | 卡住 / 待確認 | 負責人：Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
 
 ---
@@ -16,10 +16,6 @@
 
 - 本機 LLM（Ollama，備用）：這台開發機的 `C:\Users\y7632\.ollama` 是指向不存在路徑的連結，`ollama serve` 要用 `USERPROFILE=C:\howder-wt\ollama-home OLLAMA_MODELS=D:\ollama\models` 啟動；模型 `qwen3:8b`、`qwen3:14b`。
 - `start-dev.ps1` 用 Docker 的 PostgreSQL（5432）；`.env` 裡的內嵌資料庫（`scripts.dev_db`）是另一個，兩者資料不同。
-
-## M6 Vercel Demo 上線（ADR 0010、`docs/deploy-vercel-demo.md`）
-
-- [ ] M6-09 Vercel 已上線並實測通過（`https://howder-leads.vercel.app`，Demo 密碼在 Vercel 的 `DEMO_PASSWORD`）；剩專案擁有人在 Vercel 後台收尾：刪除多匯入的 `SMTP_*`、`MAIL_TRANSPORT`、`IMPORT_API_KEY`；把 `DATABASE_URL`、`GROQ_API_KEY` 重建為 Sensitive、只勾 Production；完成後推一個 commit 重新部署
 
 ## 帳號註冊與登入（編號 A，ADR 0011、`docs/auth-setup.md`）
 

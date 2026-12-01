@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-01｜M6-09 Vercel 環境變數收尾
+
+**改了哪些檔案**
+- `PROGRESS.md`：刪除 M6-09（M6 階段全部完成），狀態表改成下一批小修正
+
+**解決了什麼問題**
+- Mark 在 Vercel 後台刪掉多匯入的 `SMTP_*`、`MAIL_TRANSPORT`、`IMPORT_API_KEY`，`DATABASE_URL`、`GROQ_API_KEY` 改成 Sensitive、只勾 Production；這個 commit push 後觸發重新部署，讓新設定生效
+
+**做了哪些決定**
+- 無
+
+**還沒處理的問題**
+- A-03 中文驗證信模板與自訂 SMTP
+
+**下一步**
+- `db_check` 編碼、批次草稿區、L-09、匯入批次刪除
+
+---
+
 ## 2026-12-01｜修正快速登入重新整理後 /me 呼叫兩次
 
 **改了哪些檔案**
