@@ -534,3 +534,30 @@ v_case_perf = Table(
     Column("template_version", Integer),
     info={"is_view": True},
 )
+
+# 0024：寄信紀錄（L-11b），一封寄出的信一列
+v_sent_mail = Table(
+    "v_sent_mail",
+    Base.metadata,
+    Column("message_id", BigInteger, primary_key=True),
+    Column("sent_at", DateTime(timezone=True)),
+    Column("sender_id", BigInteger),
+    Column("sender_name", Text),
+    Column("mail_mode", Text),
+    Column("transport", Text),
+    Column("to_email", Text),
+    Column("email_key", Text),
+    Column("to_name", Text),
+    Column("subject", Text),
+    Column("company_id", BigInteger),
+    Column("company_name", Text),
+    Column("company_status", company_status_enum),
+    Column("contact_id", BigInteger),
+    Column("unsubscribed", Boolean),
+    Column("campaign_id", BigInteger),
+    Column("campaign_name", Text),
+    Column("case_id", BigInteger),
+    Column("case_no", Text),
+    Column("case_status", Text),
+    info={"is_view": True},
+)

@@ -72,7 +72,7 @@ class GuardInput:
     owner: Ownership
     contact_exists: bool
     contact_unsubscribed: bool
-    last_sent_at: datetime | None  # 這家公司最近一次寄出的時間（任何業務寄的都算）
+    last_sent_at: datetime | None  # 這家公司或這個收件地址最近一次寄出的時間（任何業務寄的都算）
     contact_email: str | None = None  # 收件者，給白名單檢查用
     company_country: str = "TW"
     mail_language: str | None = None  # 這封信的語言（模板語言）；None = 還沒選模板，不檢查

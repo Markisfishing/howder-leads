@@ -5,15 +5,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from tests.test_cases import _send
 from tests.test_campaigns import World
+from tests.test_cases import _send
 
 
 def test_l_11a_send_stores_recipient_snapshot(world: World) -> None:
     _send(world)
-    row = world.db.execute(
-        text("SELECT to_email, to_name, subject, mail_mode, transport FROM email_message")
-    ).one()
+    row = world.db.execute(text("SELECT to_email, to_name, subject, mail_mode, transport FROM email_message")).one()
     assert row.to_email == "buyer0@example.com" and row.to_name == "窗口0"
     assert row.subject and row.mail_mode == "sandbox" and row.transport is None
 

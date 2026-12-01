@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -36,12 +36,18 @@ class Excluded:
     reasons: list[str]
 
 
-def last_sent_at(db: Session, company_id: int) -> datetime | None:
-    """這家公司最近一次寄出的時間（任何業務、任何批次都算）。"""
+def last_sent_at(db: Session, company_id: int, email: str | None = None) -> datetime | None:
+    """這家公司、或這個收件地址最近一次寄出的時間（任何業務、任何批次都算）。
+
+    同一個人可能掛在兩家公司底下，所以也比對寄出快照的收件地址（L-11b，不分大小寫）。
+    """
+    cond = EmailDraft.company_id == company_id
+    if email:
+        cond = or_(cond, func.lower(EmailMessage.to_email) == email.strip().lower())
     return db.scalar(
         select(func.max(EmailMessage.sent_at))
         .join(EmailDraft, EmailDraft.draft_id == EmailMessage.draft_id)
-        .where(EmailDraft.company_id == company_id)
+        .where(cond)
     )
 
 
@@ -53,7 +59,7 @@ def guard_input(
         owner=company_svc._ownership(company),
         contact_exists=contact is not None and contact.company_id == company.company_id,
         contact_unsubscribed=bool(contact and contact.unsubscribed),
-        last_sent_at=last_sent_at(db, company.company_id),
+        last_sent_at=last_sent_at(db, company.company_id, contact.email if contact else None),
         contact_email=contact.email if contact else None,
         company_country=company.country or "TW",
         mail_language=language,

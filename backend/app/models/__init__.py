@@ -35,6 +35,7 @@ from app.models.tables import (
     v_kpi_summary,
     v_recommendation,
     v_reject_reasons,
+    v_sent_mail,
 )
 
 __all__ = [
@@ -74,4 +75,5 @@ __all__ = [
     "v_recommendation",
     "v_case_perf",
     "v_reject_reasons",
+    "v_sent_mail",
 ]
