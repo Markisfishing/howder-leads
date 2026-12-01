@@ -2,22 +2,24 @@ import { useMemo, useState, type FormEvent } from "react";
 
 import { downloadReviewExport } from "../api/endpoints";
 import { useImportActions, useImportRows, useImports } from "../api/hooks";
-import type { ImportBatchDetail } from "../api/types";
+import type { ImportBatch, ImportBatchDetail } from "../api/types";
 import { Button } from "../components/Button";
 import { Empty, ErrorState, InlineError, Loading } from "../components/StateView";
 import { Tag } from "../components/Tag";
 import { Toast } from "../components/Toast";
 import { COUNTRY_LABELS, countryLabel, formatDateTime } from "../lib/labels";
 import styles from "./Page.module.css";
+import { RevertImportDialog } from "./RevertImportDialog";
 
 const ACTION_LABELS = { create: "新增", update: "更新", unchanged: "沒變", skip: "略過" } as const;
 const BATCH_STATUS = {
   previewed: { label: "預覽中", tone: "warning" },
   committed: { label: "已匯入", tone: "success" },
   cancelled: { label: "已取消", tone: "neutral" },
+  reverted: { label: "已撤銷", tone: "neutral" },
 } as const;
 
-/** 名單管理（SPEC 6.2 /admin/imports · F-IMP-1~6、M3-06b）：上傳 → 預覽差異 → 確認匯入；也可下載審核結果備查 */
+/** 名單管理（SPEC 6.2 /admin/imports · F-IMP-1~7、M3-06b）：上傳 → 預覽差異 → 確認匯入；匯錯可以撤銷；也可下載審核結果備查 */
 export function AdminImportsPage() {
   const { upload, commit, cancel, open } = useImportActions();
   const history = useImports();
@@ -27,6 +29,8 @@ export function AdminImportsPage() {
   const [notice, setNotice] = useState("");
   const [exportError, setExportError] = useState<unknown>(null);
   const [section, setSection] = useState<"import" | "history" | "export">("import");
+  // 要撤銷的批次（F-IMP-7）：打開對話框先看影響，再輸入確認字
+  const [reverting, setReverting] = useState<ImportBatch | null>(null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -215,6 +219,11 @@ export function AdminImportsPage() {
                         </Button>
                         </div>
                       )}
+                      {b.status === "committed" && (
+                        <Button size="sm" variant="danger" onClick={() => setReverting(b)}>
+                          撤銷
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -223,6 +232,7 @@ export function AdminImportsPage() {
           </div>
         )}
       </section>}
+      <RevertImportDialog batch={reverting} onClose={() => setReverting(null)} onDone={setNotice} />
     </>
   );
 }

@@ -105,6 +105,8 @@ const MESSAGES: Record<string, string> = {
   IMPORT_DECODE_FAILED: "無法讀取檔案編碼，請存成 UTF-8 或 Big5 的 CSV",
   IMPORT_NO_PRIORITY: "找不到含「優先級」欄位的工作表",
   IMPORT_NOT_PREVIEWED: "這個匯入批次已經確認或取消過了",
+  IMPORT_NOT_COMMITTED: "只有已確認匯入、還沒撤銷的批次可以撤銷",
+  IMPORT_REVERT_CONFIRM_REQUIRED: "請輸入確認字後再撤銷",
 };
 
 // 這些錯誤的後端訊息比較具體（會列出哪幾家公司、哪一列），直接顯示後端訊息

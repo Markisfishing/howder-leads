@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import type { ImportBatch, ImportBatchDetail } from "../api/types";
 import { AdminImportsPage } from "./AdminImportsPage";
@@ -191,5 +191,69 @@ describe("名單管理頁（F-IMP-1～4）", () => {
     expect(await screen.findByText("sample.csv")).toBeInTheDocument();
     expect(screen.getByText("已匯入")).toBeInTheDocument();
     expect(screen.getByText("#12")).toBeInTheDocument();
+  });
+  describe("F-IMP-7 撤銷匯入（刪除一律二次確認）", () => {
+    const committed = { ...batch, status: "committed" as const, run_id: 12 };
+    const revertPreview = {
+      batch_id: 7,
+      status: "committed",
+      companies_removed: 3,
+      companies_kept: 1,
+      kept: [{ company_id: 9, name: "保留公司", tax_id: "90000102", reasons: ["CLAIMED", "HAS_DRAFT"] }],
+      ratings_restored: 1,
+      contacts_removed: 2,
+      updated_not_restored: 1,
+      confirm_word: "撤銷",
+    };
+
+    function openRevert() {
+      const fn = setup((url, init) => {
+        if (url === "/api/v1/imports/7/revert-preview") return Response.json(revertPreview);
+        if (url === "/api/v1/imports/7/revert" && init.method === "POST")
+          return Response.json({ ...revertPreview, status: "reverted" });
+        return Response.json([committed]);
+      });
+      fireEvent.click(screen.getByRole("button", { name: "匯入紀錄" }));
+      return fn;
+    }
+
+    it("test_f_imp_7_preview_shows_impact：按撤銷先看影響範圍，還沒輸入確認字不能按", async () => {
+      const fn = openRevert();
+      fireEvent.click(await screen.findByRole("button", { name: "撤銷" }));
+      const dialog = await screen.findByRole("dialog", { name: "撤銷這次匯入" });
+      expect(await within(dialog).findByText("3 家")).toBeInTheDocument();
+      expect(within(dialog).getByText("保留公司（90000102）")).toBeInTheDocument();
+      expect(within(dialog).getByText("已有業務認領、有邀請信草稿")).toBeInTheDocument();
+      expect(within(dialog).getByText(/名稱、官網等欄位沒有保存舊值/)).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "撤銷匯入" })).toBeDisabled();
+      expect(fn.mock.calls.some(([u]) => u === "/api/v1/imports/7/revert")).toBe(false);
+    });
+
+    it("test_f_imp_7_needs_exact_word_then_posts：確認字打錯不能按，打對才送出並帶確認字", async () => {
+      const fn = openRevert();
+      fireEvent.click(await screen.findByRole("button", { name: "撤銷" }));
+      const dialog = await screen.findByRole("dialog", { name: "撤銷這次匯入" });
+      const input = await within(dialog).findByLabelText("請輸入「撤銷」確認");
+      const go = within(dialog).getByRole("button", { name: "撤銷匯入" });
+      fireEvent.change(input, { target: { value: "刪除" } });
+      expect(go).toBeDisabled();
+      fireEvent.change(input, { target: { value: "撤銷" } });
+      expect(go).toBeEnabled();
+      fireEvent.click(go);
+      await waitFor(() =>
+        expect(fn).toHaveBeenCalledWith(
+          "/api/v1/imports/7/revert",
+          expect.objectContaining({ method: "POST", body: JSON.stringify({ confirm: "撤銷" }) }),
+        ),
+      );
+      expect(await screen.findByText(/已撤銷：刪除 3 家公司/)).toBeInTheDocument();
+    });
+
+    it("test_f_imp_7_only_committed_batches：預覽中的批次沒有撤銷按鈕，已撤銷顯示標籤", async () => {
+      setup(() => Response.json([batch, { ...committed, batch_id: 8, status: "reverted" }]));
+      fireEvent.click(screen.getByRole("button", { name: "匯入紀錄" }));
+      expect(await screen.findByText("已撤銷")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "撤銷" })).not.toBeInTheDocument();
+    });
   });
 });

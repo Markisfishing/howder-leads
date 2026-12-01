@@ -22,6 +22,7 @@ import type {
   TemplateDm,
   ImportBatch,
   ImportBatchDetail,
+  ImportRevert,
   Kpis,
   Overview,
   PerfBreakdown,
@@ -188,6 +189,10 @@ export const getImport = (id: number, action?: string) =>
   api<ImportBatchDetail>(`/imports/${id}`, { query: { action } });
 export const commitImport = (id: number) => api<ImportBatchDetail>(`/imports/${id}/commit`, { method: "POST" });
 export const cancelImport = (id: number) => api<ImportBatchDetail>(`/imports/${id}/cancel`, { method: "POST" });
+export const previewRevertImport = (id: number) => api<ImportRevert>(`/imports/${id}/revert-preview`);
+/** 撤銷要帶確認字（二次確認），後端會再檢查一次 */
+export const revertImport = (id: number, confirm: string) =>
+  api<ImportRevert>(`/imports/${id}/revert`, { method: "POST", json: { confirm } });
 export const downloadReviewExport = () => apiBlob("/admin/reviews/export");
 
 // ---------- 郵件模板（M2-02）----------

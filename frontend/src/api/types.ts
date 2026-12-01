@@ -215,7 +215,7 @@ export interface ImportBatch {
   batch_id: number;
   file_name: string | null;
   source: string;
-  status: "previewed" | "committed" | "cancelled";
+  status: "previewed" | "committed" | "cancelled" | "reverted";
   model_name: string | null;
   run_id: number | null;
   rows_total: number;
@@ -224,6 +224,19 @@ export interface ImportBatch {
   rows_unchanged: number;
   rows_error: number;
   created_at: string;
+}
+
+/** 撤銷匯入批次的影響（F-IMP-7）：預覽與執行結果同一個格式 */
+export interface ImportRevert {
+  batch_id: number;
+  status: ImportBatch["status"];
+  companies_removed: number;
+  companies_kept: number;
+  kept: { company_id: number; name: string; tax_id: string; reasons: string[] }[];
+  ratings_restored: number;
+  contacts_removed: number;
+  updated_not_restored: number;
+  confirm_word: string;
 }
 
 export interface ImportContactSummary {

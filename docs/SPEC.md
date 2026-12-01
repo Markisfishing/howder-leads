@@ -97,6 +97,7 @@ imported → pending_review ─┬─► approved → drafted → draft_approved
 | F-IMP-2 | 匯入前先預覽 | 顯示「新增 X、更新 Y、錯誤 Z」和每一筆錯誤的原因；要按「確認匯入」才會寫入。有錯誤的列會略過、其餘照常寫入 |
 | F-IMP-3 | 用「國別＋編號」去重 | 同一份檔案匯入兩次，`company` 的筆數不會增加；不同國家編號相同的公司視為不同公司（0019） |
 | F-IMP-4 | 檢查欄位 | 台灣統編必須是 8 碼數字，其他國家的公司編號是英數字、最多 20 碼；產業和優先級必須是維度表裡有的值，否則列入錯誤 |
+| F-IMP-7 | 撤銷匯入批次（誤傳、資料錯） | 只能撤銷「已匯入」的批次；一律二次確認：先顯示會刪除／保留幾家公司、還原幾家評分，輸入確認字才能執行，後端也檢查確認字。這批新增、還沒有人動過（待審、沒認領、沒審核紀錄、沒草稿、沒案件、沒退訂聯絡人、沒被之後的匯入或人工修改）的公司真的刪除；其餘保留並列出原因。這批的評分刪除並還原成上一版（沒有上一版就保留）；這批加到保留公司、沒被使用的聯絡人刪除。名稱、官網等被覆蓋的欄位無法還原。批次標成「已撤銷」並寫 `activity_log`（`import_revert`）；之後重新匯入正確檔案就像第一次匯入 |
 
 ### 4.2 推薦清單（業務的首頁）
 | ID | 需求 | 驗收條件 |
@@ -279,6 +280,8 @@ backend/app/
 | GET | `/imports`、`/imports/{id}` | 匯入紀錄與預覽內容 |
 | POST | `/imports/{id}/cancel` | 取消預覽中的批次 |
 | POST | `/imports/{id}/commit` | 確認匯入 |
+| GET | `/imports/{id}/revert-preview` | 撤銷前的影響範圍（不寫入，F-IMP-7） |
+| POST | `/imports/{id}/revert` | 撤銷已匯入的批次，body 要帶確認字 `{ "confirm": "撤銷" }`（F-IMP-7） |
 | GET | `/templates`、`/templates/{id}`、`/templates/variables` | 使用中的模板與變數白名單（全部角色可讀） |
 | POST/PUT | `/templates`、`/templates/{id}` | 新增模板；修改會新增一個版本（admin） |
 | POST | `/templates/{id}/archive`、`/templates/preview` | 停用模板、用假資料預覽（admin） |
@@ -343,7 +346,7 @@ PostgreSQL 16，完整的 DDL 在 [`backend/db/schema.sql`](../backend/db/schema
 |---|---|---|
 | 使用者 | `app_user` | 業務、主管、管理員；`approved_at` 為空 = 自助註冊待開通（ADR 0011） |
 | 維度 | `dim_industry`、`dim_priority` | 18 類產業；A–D 優先級和星級的對照（取代 Excel 裡混在資料欄的圖例） |
-| 名單 | `import_batch`、`company` | 匯入批次（預覽時把解析好的資料暫存在 `payload`，確認後才寫入）；公司主檔（`country` + `tax_id` 唯一，0019）、目前狀態、負責業務、業務修正的產業 `industry_override_id`；0009 起加上國別 `country`、網址狀態 `url_status`、資料來源 `source` （0016 移除了沒在用的 `import_batch.funnel`；0019 起 `tax_id` 放寬到 VARCHAR(20)，`import_batch.contacts` 暫存 Excel 聯絡人工作表整理後的資料，確認匯入時才寫進 `contact`）|
+| 名單 | `import_batch`、`company` | 匯入批次（預覽時把解析好的資料暫存在 `payload`，確認後才寫入；`status`：previewed／committed／cancelled／reverted，reverted 是撤銷過的，F-IMP-7）；公司主檔（`country` + `tax_id` 唯一，0019）、目前狀態、負責業務、業務修正的產業 `industry_override_id`；0009 起加上國別 `country`、網址狀態 `url_status`、資料來源 `source` （0016 移除了沒在用的 `import_batch.funnel`；0019 起 `tax_id` 放寬到 VARCHAR(20)，`import_batch.contacts` 暫存 Excel 聯絡人工作表整理後的資料，確認匯入時才寫進 `contact`）|
 | 模型 | `model_run`、`classification` | 每次模型 run 都保留一份分類結果，`is_current` 標示目前生效的那一份；0009 起加上適合度星等 `fit_stars`（1.0～5.0）、產品類型 `product_type`、命中標籤 `tags` |
 | 回饋 | `review` | 業務審核（排除一定要有原因）；原本盲標用的 `gold_label` 表已在 0016 移除 |
 | 聯絡 | `contact` | 聯絡人、來源（website／business_card／referral／exhibition／manual）和退訂狀態；同一家公司 email 不重複 |

@@ -1,6 +1,7 @@
 """名單匯入 API（F-IMP-1 ~ F-IMP-4）。
 
-管理員上傳整理好的 CSV / XLSX：POST /imports（multipart）→ 預覽；POST /imports/{id}/commit 確認。
+管理員上傳整理好的 CSV / XLSX：POST /imports（multipart）→ 預覽；POST /imports/{id}/commit 確認；
+已確認的批次可以撤銷（F-IMP-7）：GET /imports/{id}/revert-preview 看影響、POST /imports/{id}/revert 執行。
 （F-IMP-5 API 匯入已在 2026-11-18 移除：沒有模型，名單一律從檔案匯入。）
 """
 
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
 from app.db import get_db
+from app.domain import import_rules
 from app.errors import AppError
 from app.models import AppUser, ImportBatch
 from app.services import importer
@@ -163,3 +165,58 @@ def commit_import(batch_id: int, user: AppUser = Depends(require_admin), db: Ses
 @router.post("/imports/{batch_id}/cancel", response_model=BatchDetail)
 def cancel_import(batch_id: int, _: AppUser = Depends(require_admin), db: Session = Depends(get_db)) -> BatchDetail:
     return _detail(importer.cancel_batch(db, _get_batch(db, batch_id)))
+
+
+# ---------- 撤銷匯入（F-IMP-7）----------
+class RevertKept(BaseModel):
+    company_id: int
+    name: str
+    tax_id: str
+    reasons: list[str]
+
+
+class RevertOut(BaseModel):
+    batch_id: int
+    status: str
+    companies_removed: int  # 這批新增、沒人動過，刪除
+    companies_kept: int  # 這批新增但已被使用，保留
+    kept: list[RevertKept]  # 保留的公司（最多 100 家）
+    ratings_restored: int  # 評分還原成上一版的公司數
+    contacts_removed: int  # 這批加到保留公司的聯絡人
+    updated_not_restored: int  # 這批更新過的既有公司：名稱、官網等無法還原
+    confirm_word: str
+
+
+class RevertBody(BaseModel):
+    confirm: str | None = None
+
+
+def _revert_out(batch: ImportBatch, plan: importer.RevertPlan) -> RevertOut:
+    return RevertOut(
+        batch_id=batch.batch_id,
+        status=batch.status,
+        companies_removed=len(plan.remove_ids),
+        companies_kept=len(plan.kept),
+        kept=[RevertKept(**k) for k in plan.kept[:100]],
+        ratings_restored=len(plan.restore_ids),
+        contacts_removed=len(plan.contact_ids),
+        updated_not_restored=plan.updated_kept,
+        confirm_word=import_rules.REVERT_CONFIRM_WORD,
+    )
+
+
+@router.get("/imports/{batch_id}/revert-preview", response_model=RevertOut)
+def preview_revert(batch_id: int, _: AppUser = Depends(require_admin), db: Session = Depends(get_db)) -> RevertOut:
+    """撤銷前先看影響範圍（不寫入）。"""
+    batch = _get_batch(db, batch_id)
+    return _revert_out(batch, importer.plan_revert(db, batch))
+
+
+@router.post("/imports/{batch_id}/revert", response_model=RevertOut)
+def revert_import(
+    batch_id: int, body: RevertBody, user: AppUser = Depends(require_admin), db: Session = Depends(get_db)
+) -> RevertOut:
+    """撤銷：body.confirm 要是確認字（二次確認）。"""
+    batch = _get_batch(db, batch_id)
+    plan = importer.revert_batch(db, batch, user, body.confirm)
+    return _revert_out(batch, plan)

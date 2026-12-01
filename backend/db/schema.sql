@@ -49,7 +49,7 @@ CREATE TABLE import_batch (
     error_report  JSONB,
     contacts      JSONB,                             -- 0019：Excel 聯絡人工作表整理後的資料
     imported_by   BIGINT REFERENCES app_user(user_id),
-    status        TEXT NOT NULL DEFAULT 'previewed', -- previewed | committed | cancelled
+    status        TEXT NOT NULL DEFAULT 'previewed', -- previewed | committed | cancelled | reverted（F-IMP-7 撤銷）
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

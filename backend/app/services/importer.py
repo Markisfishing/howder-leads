@@ -19,11 +19,25 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from app.domain import import_rules
 from app.errors import AppError
-from app.models import ActivityLog, AppUser, Classification, Company, Contact, DimIndustry, ImportBatch, ModelRun
+from app.models import (
+    ActivityLog,
+    AppUser,
+    Classification,
+    Company,
+    Contact,
+    DimIndustry,
+    EmailDraft,
+    ImportBatch,
+    Job,
+    ModelRun,
+    Review,
+    SalesCase,
+)
 from app.services import site_service
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -665,3 +679,188 @@ def cancel_batch(db: Session, batch: ImportBatch) -> ImportBatch:
     batch.payload = None
     db.commit()
     return batch
+
+
+# ---------- 5. 撤銷（F-IMP-7）----------
+_CHUNK = 5000
+
+
+@dataclass
+class RevertPlan:
+    """撤銷前先算好要做的事；預覽與實際撤銷用同一份計算。"""
+
+    remove_ids: list[int] = field(default_factory=list)  # 這批新增、沒人動過，要刪除的公司
+    kept: list[dict[str, Any]] = field(default_factory=list)  # 這批新增但已被動過，保留（含原因）
+    restore_ids: list[int] = field(default_factory=list)  # 保留的公司裡，評分還原成上一版的
+    drop_classification_ids: list[int] = field(default_factory=list)  # 要刪掉的這批評分（保留的公司）
+    contact_ids: list[int] = field(default_factory=list)  # 這批加到保留公司、沒被使用的聯絡人
+    updated_kept: int = 0  # 這批「更新」過的既有公司：名稱、官網等欄位無法還原
+
+
+def _chunks(ids: list[int]) -> list[list[int]]:
+    return [ids[i : i + _CHUNK] for i in range(0, len(ids), _CHUNK)]
+
+
+def _count_by_company(db: Session, model: Any, ids: list[int], *where: Any) -> dict[int, int]:
+    out: dict[int, int] = {}
+    for part in _chunks(ids):
+        stmt = (
+            select(model.company_id, func.count()).where(model.company_id.in_(part), *where).group_by(model.company_id)
+        )
+        out.update({int(cid): int(n) for cid, n in db.execute(stmt)})
+    return out
+
+
+def plan_revert(db: Session, batch: ImportBatch) -> RevertPlan:
+    if not import_rules.can_revert(batch.status):
+        raise AppError("IMPORT_NOT_COMMITTED", "只有已確認匯入、還沒撤銷的批次可以撤銷", 409)
+    plan = RevertPlan()
+    run_id = batch.run_id
+
+    created = list(db.scalars(select(Company).where(Company.first_batch_id == batch.batch_id)))
+    created_ids = [c.company_id for c in created]
+    if created_ids:
+        other_run_filter = [Classification.run_id != run_id] if run_id is not None else []
+        reviews = _count_by_company(db, Review, created_ids)
+        drafts = _count_by_company(db, EmailDraft, created_ids)
+        cases = _count_by_company(db, SalesCase, created_ids)
+        unsub = _count_by_company(db, Contact, created_ids, Contact.unsubscribed)
+        other_runs = _count_by_company(db, Classification, created_ids, *other_run_filter)
+        other_act = _count_by_company(db, ActivityLog, created_ids, ActivityLog.action != "import")
+        for c in created:
+            reasons = import_rules.keep_reasons(
+                import_rules.CompanyUsage(
+                    status=c.status,
+                    owner_id=c.owner_id,
+                    review_count=reviews.get(c.company_id, 0),
+                    draft_count=drafts.get(c.company_id, 0),
+                    case_count=cases.get(c.company_id, 0),
+                    unsubscribed_contacts=unsub.get(c.company_id, 0),
+                    other_run_classifications=other_runs.get(c.company_id, 0),
+                    other_activity=other_act.get(c.company_id, 0),
+                )
+            )
+            if reasons:
+                plan.kept.append({"company_id": c.company_id, "name": c.name, "tax_id": c.tax_id, "reasons": reasons})
+            else:
+                plan.remove_ids.append(c.company_id)
+
+    removing = set(plan.remove_ids)
+    if run_id is not None:
+        # 保留的公司（這批新增但被動過、或這批更新的既有公司）：有上一版評分才還原，否則留著這批的
+        this_run = [
+            cl
+            for cl in db.scalars(select(Classification).where(Classification.run_id == run_id))
+            if cl.company_id not in removing
+        ]
+        created_set = set(created_ids)
+        plan.updated_kept = sum(cl.company_id not in created_set for cl in this_run)
+        has_previous: set[int] = set()
+        for part in _chunks([cl.company_id for cl in this_run]):
+            has_previous.update(
+                db.scalars(
+                    select(Classification.company_id)
+                    .where(Classification.company_id.in_(part), Classification.run_id != run_id)
+                    .distinct()
+                )
+            )
+        for cl in this_run:
+            if cl.company_id in has_previous:
+                plan.drop_classification_ids.append(cl.classification_id)
+                if cl.is_current:
+                    plan.restore_ids.append(cl.company_id)
+
+    # 這批加到保留公司的聯絡人：批次建立之後才新增、沒退訂、沒被草稿或案件用到的才刪
+    items = (batch.contacts or {}).get("items") or []
+    if items and (batch.contacts or {}).get("created"):
+        wanted = {(i["country"], i["tax_id"], i["email"]) for i in items}
+        tax_ids = sorted({i["tax_id"] for i in items})
+        for start in range(0, len(tax_ids), _CHUNK):
+            rows = db.execute(
+                select(Contact.contact_id, Contact.company_id, Company.country, Company.tax_id, Contact.email)
+                .join(Company, Company.company_id == Contact.company_id)
+                .where(
+                    Company.tax_id.in_(tax_ids[start : start + _CHUNK]),
+                    Contact.created_at >= batch.created_at,
+                    Contact.unsubscribed.is_(False),
+                    ~select(EmailDraft.draft_id).where(EmailDraft.contact_id == Contact.contact_id).exists(),
+                    ~select(SalesCase.case_id).where(SalesCase.contact_id == Contact.contact_id).exists(),
+                )
+            )
+            plan.contact_ids.extend(
+                int(cid)
+                for cid, company_id, country, tax, email in rows
+                if company_id not in removing and (country, tax, email.lower()) in wanted
+            )
+    return plan
+
+
+def revert_batch(db: Session, batch: ImportBatch, user: AppUser | None, confirm: str | None) -> RevertPlan:
+    """撤銷一個已確認的匯入批次。confirm 要是確認字（二次確認），不對就什麼都不做。"""
+    if not import_rules.confirm_ok(confirm):
+        raise AppError("IMPORT_REVERT_CONFIRM_REQUIRED", f"請輸入「{import_rules.REVERT_CONFIRM_WORD}」確認", 422)
+    # 鎖住批次，避免兩個人同時撤銷
+    db.execute(select(ImportBatch.batch_id).where(ImportBatch.batch_id == batch.batch_id).with_for_update())
+    db.refresh(batch)
+    plan = plan_revert(db, batch)
+
+    for part in _chunks(plan.remove_ids):
+        # 還沒跑的官網摘要工作取消；活動紀錄保留，只拿掉公司關聯
+        db.execute(
+            update(Job)
+            .where(
+                Job.kind == site_service.KIND,
+                Job.status == "queued",
+                Job.payload["company_id"].as_integer().in_(part),
+            )
+            .values(status="failed", last_error="IMPORT_REVERTED")
+            .execution_options(synchronize_session=False)
+        )
+        db.execute(
+            update(ActivityLog)
+            .where(ActivityLog.company_id.in_(part))
+            .values(company_id=None)
+            .execution_options(synchronize_session=False)
+        )
+        # 評分、審核、官網摘要、聯絡人由資料庫 ON DELETE CASCADE 一起刪
+        db.execute(delete(Company).where(Company.company_id.in_(part)).execution_options(synchronize_session=False))
+
+    for part in _chunks(plan.drop_classification_ids):
+        db.execute(
+            delete(Classification)
+            .where(Classification.classification_id.in_(part))
+            .execution_options(synchronize_session=False)
+        )
+    for company_id in plan.restore_ids:
+        previous_id = db.scalar(
+            select(Classification.classification_id)
+            .where(Classification.company_id == company_id)
+            .order_by(Classification.classification_id.desc())
+            .limit(1)
+        )
+        if previous_id is not None:
+            db.execute(
+                update(Classification)
+                .where(Classification.classification_id == previous_id)
+                .values(is_current=True)
+                .execution_options(synchronize_session=False)
+            )
+    for part in _chunks(plan.contact_ids):
+        db.execute(delete(Contact).where(Contact.contact_id.in_(part)).execution_options(synchronize_session=False))
+
+    batch.status = "reverted"
+    db.add(
+        ActivityLog(
+            company_id=None,
+            user_id=user.user_id if user else None,
+            action="import_revert",
+            to_value=f"batch {batch.batch_id}",
+            note=(
+                f"刪除 {len(plan.remove_ids)} 家公司、保留 {len(plan.kept)} 家（已被使用）、"
+                f"還原評分 {len(plan.restore_ids)} 家、刪除聯絡人 {len(plan.contact_ids)} 筆"
+            ),
+        )
+    )
+    db.commit()
+    db.expire_all()
+    return plan

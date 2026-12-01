@@ -67,6 +67,14 @@ export const useDimensions = () =>
   useQuery({ queryKey: keys.dimensions, queryFn: ep.getDimensions, staleTime: 10 * 60 * 1000 });
 
 export const useImports = () => useQuery({ queryKey: keys.imports, queryFn: ep.listImports });
+/** 撤銷前的影響範圍；每次打開對話框都重新算（gcTime 0），不用舊結果 */
+export const useRevertPreview = (id: number | null) =>
+  useQuery({
+    queryKey: ["imports", id, "revert-preview"],
+    queryFn: () => ep.previewRevertImport(id!),
+    enabled: id !== null,
+    gcTime: 0,
+  });
 
 /** 會改到公司資料的操作，成功後讓清單、詳情、KPI 重新抓。 */
 function useCompanyMutation<TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>) {
@@ -123,6 +131,13 @@ export function useImportActions() {
     }),
     commit: useMutation({ mutationFn: ep.commitImport, onSuccess: refresh }),
     cancel: useMutation({ mutationFn: ep.cancelImport, onSuccess: refresh }),
+    revert: useMutation({
+      mutationFn: ({ id, confirm }: { id: number; confirm: string }) => ep.revertImport(id, confirm),
+      onSuccess: () => {
+        refresh();
+        void qc.invalidateQueries(); // 公司、案件、首頁統計都可能變，全部重抓
+      },
+    }),
     /** 從匯入紀錄重新打開還在預覽中的批次 */
     open: useMutation({ mutationFn: (id: number) => ep.getImport(id) }),
   };

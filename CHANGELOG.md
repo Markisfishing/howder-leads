@@ -5,6 +5,35 @@
 
 ---
 
+## 2026-12-01｜小修正三件、撤銷匯入批次（F-IMP-7）
+
+**改了哪些檔案**
+- `backend/scripts/db_check.py`、`backend/tests/test_db_check.py`：Windows 終端機（cp950）印 ✔／✘ 不再當掉
+- `frontend/src/pages/campaigns/CampaignReviewPage.tsx`（＋測試）：待審草稿清空後保留分頁與搜尋，依情況顯示「這個批次的草稿都處理完了」或「沒有待審核的草稿」；整批真的沒有草稿才顯示「這個批次沒有草稿」
+- `frontend/src/App.tsx`（＋`Auth.test.tsx`）：L-09，不是管理員停在 `/admin/*` 網址時帶回首頁
+- 撤銷匯入：`backend/app/domain/import_rules.py`（保留規則）、`backend/app/services/importer.py`（`plan_revert`、`revert_batch`）、`backend/app/api/v1/imports.py`（`GET /imports/{id}/revert-preview`、`POST /imports/{id}/revert`）、`backend/tests/test_import_revert.py`；`frontend/src/pages/RevertImportDialog.tsx`、`AdminImportsPage.tsx`（紀錄表加「撤銷」按鈕、「已撤銷」標籤）、`api/*`
+- `docs/SPEC.md`（F-IMP-7、API、資料表）、`docs/adr/0012-revert-import-batch.md`、`backend/db/schema.sql`（status 註解）；本機 `CLAUDE.md` 第 5 節加上例外與「刪除一律二次確認」（這個檔案沒進版控）
+
+**解決了什麼問題**
+- 匯錯檔案或資料錯時可以撤銷：這批新增、沒人動過的公司真的刪除，重新匯入正確檔案就像第一次；已被使用的公司保留並列出原因，評分還原成上一版
+- 待審草稿處理完後，原本整個草稿區（含分頁）被換成空狀態，看不到已核准、已寄出的草稿
+
+**做了哪些決定**
+- 撤銷用「真的刪除沒人動過的公司」（Mark 選擇），不用軟刪除；寫成 ADR 0012，CLAUDE.md 5.4 加例外
+- 所有刪除一律二次確認（Mark 要求）：先看影響範圍，再輸入確認字「撤銷」；後端也檢查確認字，錯誤代碼 `IMPORT_REVERT_CONFIRM_REQUIRED`（不跟「全部核准」共用 `CONFIRM_REQUIRED`）
+- 需求編號用 F-IMP-7：前端既有測試已經用了 `test_f_imp_6_*`，避免撞號
+- 退訂紀錄一定保留：有退訂聯絡人的公司不刪，避免重新匯入後又寄給已退訂的人
+
+**還沒處理的問題**
+- 這批「更新」既有公司時覆蓋的名稱、官網無法還原（舊值沒存）
+- `import_batch.status` 沒有 CHECK 約束，已加到 PROGRESS
+- 公司頁的「刪除聯絡人」是否符合二次確認，還沒檢查
+
+**下一步**
+- L-05 拆成小任務、A-03
+
+---
+
 ## 2026-12-01｜M6-09 Vercel 環境變數收尾
 
 **改了哪些檔案**
