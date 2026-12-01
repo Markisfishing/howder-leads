@@ -28,12 +28,19 @@ def reason_labels(recent_days: int = RECENT_DAYS) -> dict[str, str]:
     }
 
 
-def expected_language(country: str | None) -> str:
-    """公司國別 → 該寄哪種語言的信（L-05a）。
+# 公司國別 → 信件語言（L-05b，2026-12-01 Mark 決定）。沒列出的國家（越南、泰國、馬來西亞…）一律英文。
+COUNTRY_LANGUAGE: dict[str, str] = {
+    "TW": "zh-TW",
+    "JP": "ja",
+    "FR": "fr",
+}
+DEFAULT_FOREIGN_LANGUAGE = "en"
 
-    台灣用繁體中文；其他國家先一律英文。各國改用日文、法文等的對照表在 L-05b 決定後再細分。
-    """
-    return "zh-TW" if (country or "TW").strip().upper() == "TW" else "en"
+
+def expected_language(country: str | None) -> str:
+    """公司國別 → 該寄哪種語言的信。國別空白視為台灣（SPEC 8.4）。"""
+    code = (country or "").strip().upper() or "TW"
+    return COUNTRY_LANGUAGE.get(code, DEFAULT_FOREIGN_LANGUAGE)
 
 
 # 預設原因標籤，保留給純 domain 呼叫者使用。

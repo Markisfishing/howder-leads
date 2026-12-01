@@ -121,7 +121,7 @@ imported → pending_review ─┬─► approved → drafted → draft_approved
 | F-MAIL-4 | 預覽佇列 | 左邊是清單，右邊是預覽；可以逐封修改、重新生成、刪除、核准，也可以「全部核准」（要再按一次確認）。草稿全部處理完（沒有待審核的）時，批次狀態變成「待寄出」（`ready`），按寄出後才是「已排程」 |
 | F-MAIL-5 | 只有核准的才寄 | API 拒絕寄送任何不是 `approved` 狀態的草稿 |
 | F-MAIL-6 | 寄送 | 透過 Microsoft Graph `sendMail` 從業務本人的信箱寄出；支援排程；每人每天上限 N 封（預設 50 封，可以設定）。只在台灣時間 `SEND_DAY_START_HOUR`（預設 9 點）到 `SEND_DAY_END_HOUR`（預設 18 點）之間寄；超過下班時間的排到隔天開始時間 |
-| F-MAIL-7 | 防呆 | 已退訂、`do_not_contact`、被其他業務鎖定、或 14 天內已經寄過的對象，產生草稿時就自動排除，並告訴業務原因 |
+| F-MAIL-7 | 防呆 | 已退訂、`do_not_contact`、被其他業務鎖定、或 14 天內已經寄過的對象，產生草稿時就自動排除，並告訴業務原因；信件語言（模板語言）要和公司國別相符，否則排除（`LANGUAGE_MISMATCH`，L-05a），寄出前再檢查一次。國別 → 語言：台灣 zh-TW、日本 ja、法國 fr，其他國家（越南、泰國、馬來西亞…）en（L-05b） |
 | F-MAIL-9 | 公司 DM 附件 | 管理員可替每份模板上傳一份 PDF DM（3 MB 以內，用檔頭確認是 PDF），也可以不附；換 DM 會存成模板新版本。寄出時附上批次所用模板版本的 DM，Graph 與 SMTP 都支援 |
 | F-MAIL-8 | 記錄改稿幅度 | 核准時計算 `edit_ratio`，也就是業務改了 AI 原稿的比例 |
 

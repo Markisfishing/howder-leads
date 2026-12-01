@@ -258,11 +258,25 @@ def test_l_05a_foreign_company_blocked_from_chinese_mail() -> None:
 
 
 def test_l_05a_foreign_company_with_english_template_passes() -> None:
-    assert exclusions(_g(company_country="fr", mail_language="en"), ME, NOW, stage="draft") == []
+    assert exclusions(_g(company_country="vn", mail_language="en"), ME, NOW, stage="draft") == []
     # 台灣公司也不可以收到英文信
     assert exclusions(_g(company_country="TW", mail_language="en"), ME, NOW, stage="draft") == ["LANGUAGE_MISMATCH"]
 
 
 def test_l_05a_no_template_yet_skips_language_check() -> None:
     assert exclusions(_g(company_country="VN"), ME, NOW, stage="draft") == []
-    assert expected_language(None) == "zh-TW" and expected_language(" jp ") == "en"
+    assert expected_language(None) == "zh-TW" and expected_language("") == "zh-TW"
+
+
+@pytest.mark.parametrize(
+    ("country", "language"),
+    [("TW", "zh-TW"), (" jp ", "ja"), ("FR", "fr"), ("VN", "en"), ("TH", "en"), ("MY", "en"), ("DE", "en")],
+)
+def test_l_05b_country_language_mapping(country: str, language: str) -> None:
+    """Mark 決定：台灣中文、日本日文、法國法文，越南、泰國、馬來西亞等其他國家英文。"""
+    assert expected_language(country) == language
+
+
+def test_l_05b_japanese_company_needs_japanese_template() -> None:
+    assert exclusions(_g(company_country="JP", mail_language="en"), ME, NOW, stage="draft") == ["LANGUAGE_MISMATCH"]
+    assert exclusions(_g(company_country="JP", mail_language="ja"), ME, NOW, stage="draft") == []
