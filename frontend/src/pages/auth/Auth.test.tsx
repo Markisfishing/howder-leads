@@ -122,6 +122,24 @@ describe("ADR 0011 Email 註冊／登入（supabase 模式）", () => {
     await waitFor(() => expect(screen.queryByRole("heading", { name: "登入" })).not.toBeInTheDocument());
   });
 
+  it("test_f_auth_6_demo_reload_calls_me_once：快速登入後重新整理，Supabase 回報沒登入也不會再呼叫一次 /me", async () => {
+    localStorage.setItem("howder.devUser", "sales1@example.com");
+    // 進首頁後其他資料一律 404，頁面顯示錯誤狀態就好（這個測試只關心 /me 的次數）
+    fetchMock.mockImplementation(async (url: string) =>
+      url === "/api/v1/me" ? Response.json(ME) : Response.json({ error: { code: "NOT_FOUND", message: "x" } }, { status: 404 }),
+    );
+    try {
+      await renderApp("/", { VITE_DEMO_PASSWORD: "1" });
+      await waitFor(() => expect(sb.onUserChange).toHaveBeenCalled());
+      await waitFor(() => expect(meHeaders()["X-Dev-User"]).toBe("sales1@example.com"));
+      // 等 Supabase 的登入狀態（null）回報完，再確認 /me 只呼叫一次
+      await new Promise((r) => setTimeout(r, 50));
+      expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/me")).toHaveLength(1);
+    } finally {
+      localStorage.removeItem("howder.devUser");
+    }
+  });
+
   it("test_f_auth_1_signup_validates_and_sends：密碼太短不送出；成功後顯示驗證信說明與待開通提醒", async () => {
     await renderApp("/signup");
     expect(await screen.findByRole("heading", { name: "建立帳號" })).toBeInTheDocument();

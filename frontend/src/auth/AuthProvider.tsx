@@ -149,17 +149,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [queryClient]);
 
+  // 目前用哪個身分登入：快速登入優先，這時 Supabase 晚一步回報的狀態不影響，避免重複呼叫 /me
+  // undefined = 還在讀 Supabase 的登入狀態，null = 沒登入
+  const identity: string | null | undefined = devEmail
+    ? `dev:${devEmail}`
+    : AUTH_MODE === "supabase"
+      ? sbUserId && `sb:${sbUserId}`
+      : null;
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (AUTH_MODE === "dev") {
-        if (devEmail) await loadMe();
-        else setStatus("signedOut");
-        return;
-      }
-      if (AUTH_MODE === "supabase") {
-        if (devEmail || sbUserId) await loadMe();
-        else if (sbUserId === null) setStatus("signedOut"); // undefined：還在讀登入狀態
+      if (AUTH_MODE === "dev" || AUTH_MODE === "supabase") {
+        if (identity) await loadMe();
+        else if (identity === null) setStatus("signedOut");
         return;
       }
       const account = await loadMsal()
@@ -172,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [devEmail, sbUserId, loadMe]);
+  }, [identity, loadMe]);
 
   const value = useMemo<AuthState>(
     () => ({

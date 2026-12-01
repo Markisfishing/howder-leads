@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-12-01｜修正快速登入重新整理後 /me 呼叫兩次
+
+**改了哪些檔案**
+- `frontend/src/auth/AuthProvider.tsx`：載入使用者的 effect 改依「目前登入身分」（快速登入優先，其次 Supabase 登入者），不再直接依 `sbUserId`
+- `frontend/src/pages/auth/Auth.test.tsx`：新增 `test_f_auth_6_demo_reload_calls_me_once`
+
+**解決了什麼問題**
+- supabase 模式＋公開 demo 用快速登入後重新整理：先用 X-Dev-User 呼叫一次 `/me`，Supabase 晚一步回報「沒登入」（`sbUserId` 從 undefined 變 null）時 effect 重跑又呼叫一次。現在快速登入時 Supabase 的狀態不影響，`/me` 只呼叫一次
+
+**做了哪些決定**
+- 無
+
+**還沒處理的問題**
+- 同 2026-12-01 A-02 那則：A-03 中文模板與自訂 SMTP、`db_check` cp950
+
+**下一步**
+- M6-09 → A-03
+
+---
+
 ## 2026-12-01｜線上 demo 切換為 Email 註冊／登入並實測（A-02）
 
 **改了哪些檔案**
