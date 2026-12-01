@@ -2,11 +2,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import * as ep from "./endpoints";
-import type { Campaign, CaseUpdateInput, OverviewQuery, PerfBreakdown, Sentiment } from "./types";
+import type { Campaign, CaseUpdateInput, OverviewQuery, PerfBreakdown, Sentiment, UserPatch } from "./types";
 import type { ListFilters } from "../lib/filters";
 
 export const keys = {
   me: ["me"] as const,
+  users: ["users"] as const,
   companies: (f: ListFilters, excludeIds: number[] = []) => ["companies", f, excludeIds] as const,
   company: (id: number) => ["company", id] as const,
   kpis: ["kpis"] as const,
@@ -27,6 +28,16 @@ export const keys = {
   reminders: ["reminders"] as const,
   overview: (q: object) => ["overview", q] as const,
 };
+
+export const useUsers = () => useQuery({ queryKey: keys.users, queryFn: ep.listUsers });
+
+export function useUpdateUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: number; patch: UserPatch }) => ep.updateUser(id, patch),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.users }),
+  });
+}
 
 /** excludeIds：審核模式「稍後」的公司，由後端排除，佇列才會補上後面的待審公司 */
 export const useCompanies = (f: ListFilters, excludeIds: number[] = []) =>

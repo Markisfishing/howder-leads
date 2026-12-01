@@ -2,7 +2,18 @@
 // 只用來輔助辨識：旁邊一定有文字，所以一律 aria-hidden（螢幕閱讀器不念）。
 import styles from "./Icon.module.css";
 
-export type IconName = "home" | "review" | "mail" | "case" | "chart" | "upload" | "file" | "search";
+export type IconName =
+  | "home"
+  | "review"
+  | "mail"
+  | "case"
+  | "chart"
+  | "upload"
+  | "file"
+  | "search"
+  | "users"
+  | "eye"
+  | "eyeOff";
 
 const PATHS: Record<IconName, string> = {
   home: "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",
@@ -13,6 +24,9 @@ const PATHS: Record<IconName, string> = {
   upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
   file: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5",
+  users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  eyeOff: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 4l16 16",
 };
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {

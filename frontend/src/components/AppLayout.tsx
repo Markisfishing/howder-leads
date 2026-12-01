@@ -52,6 +52,7 @@ export function AppLayout() {
               <ul className={styles.list}>
                 <li><NavLink to="/admin/imports" className={linkClass}><Icon name="upload" className={styles.icon} />名單管理</NavLink></li>
                 <li><NavLink to="/admin/templates" className={linkClass}><Icon name="file" className={styles.icon} />郵件模板</NavLink></li>
+                <li><NavLink to="/admin/users" className={linkClass}><Icon name="users" className={styles.icon} />使用者</NavLink></li>
               </ul>
             </section>
           )}
@@ -76,6 +77,9 @@ export function AppLayout() {
                       </DropdownMenu.Item>
                       <DropdownMenu.Item asChild className={`${styles.logout} ${styles.menuAdmin}`}>
                         <Link to="/admin/templates">郵件模板</Link>
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item asChild className={`${styles.logout} ${styles.menuAdmin}`}>
+                        <Link to="/admin/users">使用者</Link>
                       </DropdownMenu.Item>
                       <DropdownMenu.Separator className={styles.menuAdmin} />
                     </>

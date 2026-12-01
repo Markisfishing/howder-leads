@@ -33,10 +33,15 @@ import type {
   SendResult,
   TemplateVariable,
   User,
+  UserPatch,
 } from "./types";
 import type { ListFilters } from "../lib/filters";
 
 export const getMe = () => api<User>("/me");
+// 使用者管理（F-AUTH-5）：開通自助註冊的帳號、改角色、停用
+export const listUsers = () => api<User[]>("/admin/users");
+export const updateUser = (id: number, patch: UserPatch) =>
+  api<User>(`/admin/users/${id}`, { method: "PATCH", json: patch });
 
 /** 沒有常駐 worker 時（ADR 0010）：就地做完到期的工作。mode=queue 代表有常駐 worker，不用呼叫。 */
 export interface JobRun {

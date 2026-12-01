@@ -1,5 +1,9 @@
-// 登入狀態。dev 模式把 email 存在 localStorage，每個請求帶 X-Dev-User；entra 模式帶 Bearer token。
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+// 登入狀態。
+// - dev 模式：把 email 存在 localStorage，每個請求帶 X-Dev-User。
+// - entra 模式：帶 MSAL 取得的 Bearer token。
+// - supabase 模式（ADR 0011）：Email＋密碼登入，帶 Supabase 的 Bearer token；公開 demo（DEMO_GATE）時，
+//   快速登入的假帳號仍走 X-Dev-User，兩種並存。
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -7,14 +11,20 @@ import { configureAuth } from "../api/client";
 import { kickJobs } from "../api/jobPump";
 import { getMe } from "../api/endpoints";
 import type { User } from "../api/types";
-export const AUTH_MODE = import.meta.env.VITE_AUTH_MODE === "entra" ? "entra" : "dev";
+
+const MODE = import.meta.env.VITE_AUTH_MODE;
+export const AUTH_MODE: "dev" | "entra" | "supabase" =
+  MODE === "entra" ? "entra" : MODE === "supabase" ? "supabase" : "dev";
 const DEV_KEY = "howder.devUser";
 const DEMO_KEY = "howder.demoPassword";
 // 公開 demo（ADR 0010）：登入要多輸入 demo 密碼，後端 DEMO_PASSWORD 有設才會檢查
 export const DEMO_GATE = import.meta.env.VITE_DEMO_PASSWORD === "1";
+// 重設密碼頁：驗證信連結帶來的登入狀態要留著，才能設定新密碼
+export const RESET_PATH = "/reset-password";
 
-// MSAL 很大，只有 entra 模式才下載（dev 模式完全不載入）
+// MSAL、supabase-js 都很大，只有用到的模式才下載
 const loadMsal = () => import("./msal");
+const loadSupabase = () => import("./supabase");
 
 type Status = "loading" | "signedOut" | "signedIn";
 
@@ -24,6 +34,8 @@ interface AuthState {
   error: string | null;
   loginDev: (email: string, demoPassword?: string) => Promise<void>;
   loginEntra: () => Promise<void>;
+  /** supabase 模式的 Email＋密碼登入；回傳錯誤訊息，成功回傳 null */
+  loginPassword: (email: string, password: string) => Promise<string | null>;
   logout: () => void;
   isManager: boolean;
   isAdmin: boolean;
@@ -58,31 +70,62 @@ function writeDevUser(email: string | null, demoPassword?: string): void {
   }
 }
 
+const usesDevLogin = AUTH_MODE === "dev" || (AUTH_MODE === "supabase" && DEMO_GATE);
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<Status>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [devEmail, setDevEmail] = useState<string | null>(() => (AUTH_MODE === "dev" ? readDevUser() : null));
+  const [devEmail, setDevEmail] = useState<string | null>(() => (usesDevLogin ? readDevUser() : null));
+  // supabase 的登入者：undefined = 還不知道（載入中），null = 沒登入
+  const [sbUserId, setSbUserId] = useState<string | null | undefined>(AUTH_MODE === "supabase" ? undefined : null);
+  const sbUserRef = useRef(sbUserId);
+  useEffect(() => {
+    sbUserRef.current = sbUserId;
+  }, [sbUserId]);
 
   const signOutLocal = useCallback(() => {
     writeDevUser(null);
     setDevEmail(null);
     setUser(null);
     setStatus("signedOut");
+    if (AUTH_MODE === "supabase") void loadSupabase().then((m) => m.signOut());
   }, []);
 
   // 告訴 API client 怎麼附上登入資訊
   useEffect(() => {
     configureAuth(async (): Promise<Record<string, string>> => {
-      if (AUTH_MODE === "dev") {
-        if (!devEmail) return {};
+      if (devEmail) {
         const password = DEMO_GATE ? readDemoPassword() : null;
         return password ? { "X-Dev-User": devEmail, "X-Demo-Password": password } : { "X-Dev-User": devEmail };
       }
-      return { Authorization: `Bearer ${await (await loadMsal()).entraToken()}` };
+      if (AUTH_MODE === "supabase") {
+        const token = await (await loadSupabase()).accessToken();
+        return token ? { Authorization: `Bearer ${token}` } : {};
+      }
+      if (AUTH_MODE === "entra") return { Authorization: `Bearer ${await (await loadMsal()).entraToken()}` };
+      return {};
     }, signOutLocal);
   }, [devEmail, signOutLocal]);
+
+  // supabase：訂閱登入狀態（驗證信、重設密碼信的連結回來時也會在這裡收到）
+  useEffect(() => {
+    if (AUTH_MODE !== "supabase") return;
+    let cancelled = false;
+    let unsubscribe = () => {};
+    loadSupabase()
+      .then((m) => {
+        if (!cancelled) unsubscribe = m.onUserChange((id) => setSbUserId(id));
+      })
+      .catch(() => {
+        if (!cancelled) setSbUserId(null); // 沒設定 Supabase 環境變數：當作沒登入，登入時再顯示錯誤
+      });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
 
   const loadMe = useCallback(async () => {
     try {
@@ -94,9 +137,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(err instanceof Error ? err.message : "登入失敗");
       setUser(null);
       // 清掉失敗的 dev 帳號：不然用同一個 email 再試一次時 devEmail 沒變，effect 不會重跑而卡在 loading
-      if (AUTH_MODE === "dev") {
+      if (usesDevLogin) {
         writeDevUser(null);
         setDevEmail(null);
+      }
+      // supabase：待開通、已停用的帳號登出，下次登入才會重新檢查；重設密碼頁除外（要用這個登入狀態改密碼）
+      if (AUTH_MODE === "supabase" && window.location.pathname !== RESET_PATH) {
+        void loadSupabase().then((m) => m.signOut());
       }
       setStatus("signedOut");
     }
@@ -110,6 +157,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         else setStatus("signedOut");
         return;
       }
+      if (AUTH_MODE === "supabase") {
+        if (devEmail || sbUserId) await loadMe();
+        else if (sbUserId === null) setStatus("signedOut"); // undefined：還在讀登入狀態
+        return;
+      }
       const account = await loadMsal()
         .then((m) => m.initEntra())
         .catch(() => null);
@@ -120,7 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [devEmail, loadMe]);
+  }, [devEmail, sbUserId, loadMe]);
 
   const value = useMemo<AuthState>(
     () => ({
@@ -135,6 +187,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setDevEmail(clean);
       },
       loginEntra: async () => (await loadMsal()).entraLogin(),
+      loginPassword: async (email: string, password: string) => {
+        let result: { userId?: string; error?: string };
+        try {
+          result = await (await loadSupabase()).signIn(email.trim(), password);
+        } catch {
+          return "登入服務還沒設定好，請聯絡管理員";
+        }
+        if (result.error) return result.error;
+        writeDevUser(null);
+        setDevEmail(null);
+        setError(null);
+        setStatus("loading");
+        // 同一個人重新登入時 userId 沒變，effect 不會重跑，直接檢查一次
+        if (result.userId && result.userId === sbUserRef.current) void loadMe();
+        else setSbUserId(result.userId ?? null);
+        return null;
+      },
       logout: () => {
         signOutLocal();
         if (AUTH_MODE === "entra") void loadMsal().then((m) => m.entraLogout());
@@ -142,7 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isManager: user?.role === "manager" || user?.role === "admin",
       isAdmin: user?.role === "admin",
     }),
-    [status, user, error, signOutLocal],
+    [status, user, error, signOutLocal, loadMe],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

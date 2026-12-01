@@ -1,16 +1,29 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { useAuth } from "./auth/AuthProvider";
+import { AUTH_MODE, RESET_PATH, useAuth } from "./auth/AuthProvider";
 import { AppLayout } from "./components/AppLayout";
 import { Empty, Loading } from "./components/StateView";
-import { LoginPage } from "./pages/LoginPage";
+import { LoginPage } from "./pages/auth/LoginPage";
 
 // 各頁面依路由切分，進到該頁才下載（M-perf：主 bundle 超過 500 kB）
 const AdminImportsPage = lazy(() =>
   import("./pages/AdminImportsPage").then((m) => ({
     default: m.AdminImportsPage,
   })),
+);
+const AdminUsersPage = lazy(() =>
+  import("./pages/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage })),
+);
+// 註冊、忘記密碼、重設密碼只有 supabase 模式用得到（ADR 0011）
+const SignupPage = lazy(() =>
+  import("./pages/auth/SignupPage").then((m) => ({ default: m.SignupPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import("./pages/auth/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import("./pages/auth/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })),
 );
 const AdminTemplatesPage = lazy(() =>
   import("./pages/AdminTemplatesPage").then((m) => ({
@@ -64,14 +77,35 @@ function RequireAdmin({ children }: { children: ReactNode }) {
   );
 }
 
+const SELF_SIGNUP = AUTH_MODE === "supabase";
+
+/** 沒登入時能看的頁面：登入；supabase 模式多了註冊、忘記密碼、重設密碼 */
+function SignedOutRoutes() {
+  return (
+    <Suspense fallback={<Loading label="載入頁面…" />}>
+      <Routes>
+        {SELF_SIGNUP && <Route path="signup" element={<SignupPage />} />}
+        {SELF_SIGNUP && <Route path="forgot-password" element={<ForgotPasswordPage />} />}
+        {SELF_SIGNUP && <Route path={RESET_PATH.slice(1)} element={<ResetPasswordPage />} />}
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
 export function App() {
   const { status } = useAuth();
   if (status === "loading") return <Loading label="登入中…" />;
-  if (status === "signedOut") return <LoginPage />;
+  if (status === "signedOut") return <SignedOutRoutes />;
 
   return (
     <Suspense fallback={<Loading label="載入頁面…" />}>
       <Routes>
+        {SELF_SIGNUP && <Route path={RESET_PATH.slice(1)} element={<ResetPasswordPage />} />}
+        {/* 登入後還停在登入相關網址（例如點驗證信連結回來）：帶回首頁 */}
+        {["login", "signup", "forgot-password"].map((p) => (
+          <Route key={p} path={p} element={<Navigate to="/" replace />} />
+        ))}
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/overview" replace />} />
           <Route
@@ -99,6 +133,14 @@ export function App() {
             element={
               <RequireAdmin>
                 <AdminTemplatesPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="admin/users"
+            element={
+              <RequireAdmin>
+                <AdminUsersPage />
               </RequireAdmin>
             }
           />

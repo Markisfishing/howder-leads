@@ -42,7 +42,9 @@
 | 主管 `manager` | 業務能做的全部，再加上看全團隊的績效、重新分派公司 |
 | 管理員 `admin` | 匯入名單（MLE 產生的 CSV）、管理模板、管理使用者、看名單品質報表 |
 
-登入方式：用公司的 Microsoft 帳號登入（Microsoft Entra ID 的 OIDC），**不另外建立帳號密碼**。
+登入方式（ADR 0011，2026-12-01 更新）：
+- 正式上線目標仍是公司的 Microsoft 帳號登入（Microsoft Entra ID 的 OIDC，`AUTH_MODE=entra`）。
+- 在公司 Microsoft 365 帳號確定前（第 11 節 11-4），可以用 **Email＋密碼自助註冊**（Supabase Auth，`AUTH_MODE=supabase`，需求見 4.8）。註冊後是「待開通」，**管理員開通並指定角色後才能使用**；公開 demo 時快速登入的假帳號照樣可用。
 
 ---
 
@@ -156,6 +158,17 @@ MLE 只負責產生名單 CSV，結果不回傳給 MLE；原本的 F-MLE-2 匯�
 | F-DASH-3 | 各來源回覆率 | 回覆數／寄信數，依資料來源排序；寄信少於 10 封的來源標示「樣本不足」 |
 | F-DASH-4 | 待辦提醒 | 逾期未回報、該追蹤了、新名單待審核、無回應建議拜訪，各顯示件數並可點進對應清單 |
 
+### 4.8 帳號註冊與登入（ADR 0011，`AUTH_MODE=supabase`）
+| ID | 需求 | 驗收條件 |
+|---|---|---|
+| F-AUTH-1 | Email 註冊 | 填姓名、Email、密碼（至少 8 碼，顯示強度與規則）；Supabase 寄驗證信，點連結才算完成；不論 Email 是否註冊過都顯示同一句話 |
+| F-AUTH-2 | Email 登入 | 帳號不存在和密碼錯誤顯示同一句「Email 或密碼錯誤」；未驗證、嘗試太多次有各自的說明 |
+| F-AUTH-3 | 忘記密碼 | 寄重設連結（不透露帳號是否存在）；從連結回來可設定新密碼；連結過期時請他重新申請 |
+| F-AUTH-4 | 待開通 | 自助註冊的帳號第一次登入時建立成「待開通」（停用、`approved_at` 為空），登入後只看到「等管理員開通」；`BOOTSTRAP_ADMIN_EMAILS` 的帳號直接是管理員 |
+| F-AUTH-5 | 使用者管理 | 管理員在 `/admin/users` 看待開通清單，選角色後開通；可改角色、停用、重新啟用；不能停用或降級自己；開通、改角色、停用都寫 `activity_log` |
+| F-AUTH-6 | 和 demo 並存 | `PUBLIC_DEMO=true` 時登入頁下面保留快速登入（X-Dev-User）；不是公開 demo 時後端不接受 X-Dev-User |
+| F-AUTH-7 | 後端驗證 | 後端驗 Supabase access token 的簽章（JWKS 或 HS256 密鑰）、audience `authenticated`、issuer、期限；不合格回 `INVALID_TOKEN` |
+
 ### 4.7 來源與產品標籤維護（延伸，主要在 MLE 端）
 | ID | 需求 | 驗收條件 |
 |---|---|---|
@@ -212,6 +225,8 @@ MLE 只負責產生名單 CSV，結果不回傳給 MLE；原本的 F-MLE-2 匯�
 | `/performance` | 績效：漏斗、各星級成交率、各來源／標籤／模板回覆率 | 全部（主管可看全團隊） |
 | `/admin/imports` | 匯入與預覽 | admin |
 | `/admin/templates` | 模板管理 | admin |
+| `/admin/users` | 使用者管理：開通自助註冊的帳號、改角色、停用（F-AUTH-5） | admin |
+| `/login`、`/signup`、`/forgot-password`、`/reset-password` | 登入、註冊、忘記密碼、設定新密碼（`AUTH_MODE=supabase` 才有後三頁，ADR 0011） | 未登入 |
 | `/admin/model` | 名單品質：各匯入批次的排除原因 | admin、主管 |
 | `/admin/sources`、`/admin/tags` | 來源管理、產品標籤（延伸） | admin |
 
@@ -246,7 +261,9 @@ backend/app/
 ### 7.3 API（REST，前綴 `/api/v1`）
 | 方法 | 路徑 | 說明 |
 |---|---|---|
-| GET | `/me` | 目前登入的使用者和角色 |
+| GET | `/me` | 目前登入的使用者和角色；自助註冊待開通回 403 `ACCOUNT_PENDING`、已停用回 403 `USER_DISABLED` |
+| GET | `/admin/users` | 使用者清單（含 `is_pending` 待開通） |
+| PATCH | `/admin/users/{id}` | 開通（`is_active=true`）、改角色、停用（F-AUTH-5） |
 | GET | `/companies?stars=&industry=&status=&owner=&q=&country=&source=&url_status=&product_type=&tag=&min_stars=&sort=&page=` | 推薦清單（讀 `v_recommendation`；`source=none` 是未標示來源；`/dimensions` 回傳名單裡出現過的國別、來源、標籤給下拉選單） |
 | GET | `/companies/{id}` | 詳情，包含分類、聯絡人、活動紀錄 |
 | PATCH | `/companies/{id}` | 修正官網、產業、加備註 |
@@ -324,7 +341,7 @@ PostgreSQL 16，完整的 DDL 在 [`backend/db/schema.sql`](../backend/db/schema
 ### 8.1 資料表一覽
 | 分組 | 資料表 | 用途 |
 |---|---|---|
-| 使用者 | `app_user` | 業務、主管、管理員 |
+| 使用者 | `app_user` | 業務、主管、管理員；`approved_at` 為空 = 自助註冊待開通（ADR 0011） |
 | 維度 | `dim_industry`、`dim_priority` | 18 類產業；A–D 優先級和星級的對照（取代 Excel 裡混在資料欄的圖例） |
 | 名單 | `import_batch`、`company` | 匯入批次（預覽時把解析好的資料暫存在 `payload`，確認後才寫入）；公司主檔（`country` + `tax_id` 唯一，0019）、目前狀態、負責業務、業務修正的產業 `industry_override_id`；0009 起加上國別 `country`、網址狀態 `url_status`、資料來源 `source` （0016 移除了沒在用的 `import_batch.funnel`；0019 起 `tax_id` 放寬到 VARCHAR(20)，`import_batch.contacts` 暫存 Excel 聯絡人工作表整理後的資料，確認匯入時才寫進 `contact`）|
 | 模型 | `model_run`、`classification` | 每次模型 run 都保留一份分類結果，`is_current` 標示目前生效的那一份；0009 起加上適合度星等 `fit_stars`（1.0～5.0）、產品類型 `product_type`、命中標籤 `tags` |
@@ -388,7 +405,7 @@ company 1─* activity_log
 | 類別 | 要求 |
 |---|---|
 | 效能 | 推薦清單 5,000 筆時，第一頁 < 1 秒；篩選 < 500 ms |
-| 安全 | 全站 HTTPS；用 SSO 登入；API 每次都檢查角色；Graph 權杖加密後存放；匯入 API 用 API key |
+| 安全 | 全站 HTTPS；用 SSO 登入（過渡期可用 Email＋密碼，帳號要管理員開通，ADR 0011）；API 每次都檢查角色；Graph 權杖加密後存放；匯入 API 用 API key |
 | 個資 | 聯絡人要記錄來源；提供刪除功能（連帶刪除郵件內容）；退訂必須生效 |
 | 稽核 | 狀態變更、寄信、匯入都寫進 `activity_log`，保留 3 年 |
 | 可用性 | 寄信失敗會自動重試 3 次（指數退避）；重試都失敗就標記 `failed`，並通知寄件的業務 |

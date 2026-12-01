@@ -1,4 +1,4 @@
-/* 登入頁 */
+/* 登入、註冊、忘記密碼、重設密碼共用；先寫手機版 */
 .page { min-height: 100vh; display: grid; place-items: center; padding: var(--space-4); }
 .card {
   width: 100%;
@@ -11,6 +11,8 @@
   padding: var(--space-5);
   box-shadow: var(--shadow-card);
 }
+
+/* 區塊：品牌標頭 */
 .brand { display: flex; align-items: center; gap: var(--space-3); }
 .mark {
   display: inline-grid;
@@ -23,8 +25,11 @@
   font-weight: var(--font-weight-bold);
   flex-shrink: 0;
 }
-.title { font-size: var(--text-lg); line-height: var(--line-height-tight); }
+.brandName { font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); }
 .sub { font-size: var(--text-sm); color: var(--color-text-muted); }
+.title { font-size: var(--text-lg); line-height: var(--line-height-tight); }
+
+/* 區塊：說明 */
 .notice {
   font-size: var(--text-sm);
   background: var(--color-info-bg);
@@ -32,6 +37,9 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
 }
+.hint { font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* 區塊：表單 */
 .form { display: grid; gap: var(--space-3); }
 .field { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); }
 .field input {
@@ -40,5 +48,21 @@
   border-radius: var(--radius);
   font-size: var(--text-base);
   color: var(--color-text);
+  background: var(--color-surface);
 }
+.field input[aria-invalid="true"] { border-color: var(--color-danger); }
+.forgot { justify-self: end; font-size: var(--text-sm); }
+.error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+/* 區塊：快速登入（demo）與頁尾 */
+.divider { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-xs); color: var(--color-text-muted); }
+.divider::before,
+.divider::after { content: ""; flex: 1; height: var(--border-width); background: var(--color-border); }
 .quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); }
+.footer { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); }

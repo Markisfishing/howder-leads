@@ -5,6 +5,40 @@
 
 ---
 
+## 2026-12-01｜Email 自助註冊／登入（Supabase Auth）與使用者管理
+
+**改了哪些檔案**
+- `backend/migrations/versions/0021_app_user_approved_at.py`、`backend/db/schema.sql`、`backend/app/models/tables.py`：`app_user.approved_at`（空 = 自助註冊待開通），CHECK 啟用中一定開通過
+- `backend/app/config.py`：`AUTH_MODE=supabase`、`SUPABASE_URL`、`SUPABASE_JWT_SECRET`；公開 demo 可配 supabase 模式
+- `backend/app/services/auth.py`：`verify_supabase_token`（JWKS 或 HS256）；自助註冊第一次登入建立成待開通，回 `ACCOUNT_PENDING`
+- `backend/app/api/deps.py`：supabase 模式驗 Bearer；X-Dev-User 只在公開 demo 時並存
+- `backend/app/api/v1/users.py`：回傳 `is_pending`、`created_at`；開通、改角色、停用寫 `activity_log`
+- `frontend/src/auth/`：`supabase.ts`（動態載入的 supabase-js 包裝）、`authErrors.ts`、`passwordRules.ts`、`AuthProvider.tsx`（supabase 模式＋demo 快速登入並存）
+- `frontend/src/pages/auth/`：登入頁搬進來，新增註冊、忘記密碼、設定新密碼頁與共用 `AuthCard`
+- `frontend/src/pages/AdminUsersPage.tsx`：使用者管理（待開通／全部、選角色開通、停用、重新啟用）；側欄與帳號選單加「使用者」
+- `frontend/src/components/PasswordField.tsx`：顯示／隱藏、強度條、規則清單；`Icon` 加 users、eye、eyeOff
+- 測試：`backend/tests/test_auth.py`、`test_schema_0021.py`；`frontend/src/auth/authRules.test.ts`、`pages/auth/Auth.test.tsx`、`pages/AdminUsersPage.test.tsx`
+- 文件：`docs/adr/0011-supabase-email-signup.md`、`docs/auth-setup.md`、`docs/SPEC.md`（第 2 節登入方式、4.8 F-AUTH-1～7、路由、API、資料表）、`docs/deploy-vercel-demo.md`、兩份 `.env.example`
+
+**解決了什麼問題**
+- 公司 Microsoft 365 帳號還沒確定，demo 只能用假帳號；現在可以參考 threads-analyzer 的方式自己用 Email 註冊、登入、忘記密碼
+
+**做了哪些決定**
+- Mark 決定：用 Supabase Auth；註冊後要管理員開通；demo 快速登入保留並存（ADR 0011）
+- SPEC 第 2 節原本寫「不另外建立帳號密碼」，改成過渡期可用 Email 註冊、正式目標仍是 Entra
+- 用新欄位 `approved_at` 分辨「待開通」與「已停用」，訊息與管理頁狀態才不會混在一起
+- 沒做 Google 登入（threads-analyzer 有），需要時再加
+
+**還沒處理的問題**
+- 線上 Supabase 還沒套 0021、後台與 Vercel 還沒設定（A-01、A-02）；**push 前一定要先做 A-01**
+- 本機 `backend/.env` 的 `DATABASE_URL` 指向線上 Supabase，本機開 API 就是直接讀寫線上 demo 資料；這次瀏覽器檢查改用暫時的內嵌資料庫
+- 實際收驗證信、重設信的流程只能在 A-02 設定好後測（自動化測試用假的 Supabase）
+
+**下一步**
+- A-01 → A-02 → M6-09
+
+---
+
 ## 2026-11-30｜績效頁來源中文化、手機點擊目標放大
 
 **改了哪些檔案**

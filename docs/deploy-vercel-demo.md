@@ -58,6 +58,9 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 | `VITE_AUTH_MODE` | `dev` |
 | `VITE_DEMO_PASSWORD` | `1`（登入頁會多一個 Demo 密碼欄位） |
 
+要開放 Email 自助註冊／登入（ADR 0011）時，`AUTH_MODE`、`VITE_AUTH_MODE` 改成 `supabase` 並加上 Supabase 的設定，步驟見 [auth-setup.md](auth-setup.md)。
+**有新的 migration 時，先對 Supabase 跑 `alembic upgrade head` 再 push**：`main` 一推就會自動部署，程式比資料庫新會整站登入失敗。
+
 ## 3. 部署
 
 1. 把專案推到 GitHub，在 Vercel 匯入。Root Directory 用專案根目錄（`vercel.json` 在這裡）。

@@ -31,6 +31,14 @@ export interface User {
   display_name: string;
   role: Role;
   is_active: boolean;
+  /** 自助註冊、還沒被管理員開通（ADR 0011） */
+  is_pending: boolean;
+  created_at: string;
+}
+
+export interface UserPatch {
+  role?: Role;
+  is_active?: boolean;
 }
 
 export interface CompanyRow {

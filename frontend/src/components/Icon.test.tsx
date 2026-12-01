@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 
 import { Icon, type IconName } from "./Icon";
 
-const NAMES: IconName[] = ["home", "review", "mail", "case", "chart", "upload", "file", "search"];
+const NAMES: IconName[] = ["home", "review", "mail", "case", "chart", "upload", "file", "search", "users", "eye", "eyeOff"];
 
 describe("Icon 圖示", () => {
   it("test_ux_icon_decorative：每個圖示都是裝飾用（aria-hidden），不影響螢幕閱讀器念的文字", () => {
