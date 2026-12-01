@@ -29,7 +29,9 @@ export const keys = {
   overview: (q: object) => ["overview", q] as const,
 };
 
-export const useUsers = () => useQuery({ queryKey: keys.users, queryFn: ep.listUsers });
+/** enabled：側欄只有管理員才查（算待開通數量），其他人不打這支 admin API */
+export const useUsers = (enabled = true) =>
+  useQuery({ queryKey: keys.users, queryFn: ep.listUsers, enabled, refetchInterval: enabled ? 5 * 60 * 1000 : false });
 
 export function useUpdateUser() {
   const qc = useQueryClient();

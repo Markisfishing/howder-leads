@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 
+import { useUsers } from "../api/hooks";
 import { useAuth } from "../auth/AuthProvider";
 import { Icon } from "./Icon";
 import { Loading } from "./StateView";
@@ -19,6 +20,15 @@ export function AppLayout() {
     navigate("/", { replace: true });
   };
   const linkClass = ({ isActive }: { isActive: boolean }) => `${styles.link} ${isActive ? styles.active : ""}`;
+  // 有人自助註冊時提醒管理員去開通（F-AUTH-5）：每 5 分鐘、切回分頁時更新
+  const users = useUsers(isAdmin);
+  const pendingCount = isAdmin ? (users.data ?? []).filter((u) => u.is_pending).length : 0;
+  const pendingBadge = pendingCount > 0 && (
+    <span className={styles.badge} data-testid="pending-badge">
+      <span aria-hidden="true">{pendingCount}</span>
+      <span className="visually-hidden">，{pendingCount} 個帳號待開通</span>
+    </span>
+  );
 
   return (
     <div className={styles.app}>
@@ -52,7 +62,7 @@ export function AppLayout() {
               <ul className={styles.list}>
                 <li><NavLink to="/admin/imports" className={linkClass}><Icon name="upload" className={styles.icon} />名單管理</NavLink></li>
                 <li><NavLink to="/admin/templates" className={linkClass}><Icon name="file" className={styles.icon} />郵件模板</NavLink></li>
-                <li><NavLink to="/admin/users" className={linkClass}><Icon name="users" className={styles.icon} />使用者</NavLink></li>
+                <li><NavLink to="/admin/users" className={linkClass}><Icon name="users" className={styles.icon} />使用者{pendingBadge}</NavLink></li>
               </ul>
             </section>
           )}
@@ -79,7 +89,7 @@ export function AppLayout() {
                         <Link to="/admin/templates">郵件模板</Link>
                       </DropdownMenu.Item>
                       <DropdownMenu.Item asChild className={`${styles.logout} ${styles.menuAdmin}`}>
-                        <Link to="/admin/users">使用者</Link>
+                        <Link to="/admin/users">使用者{pendingBadge}</Link>
                       </DropdownMenu.Item>
                       <DropdownMenu.Separator className={styles.menuAdmin} />
                     </>

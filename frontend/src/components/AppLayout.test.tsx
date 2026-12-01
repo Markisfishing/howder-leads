@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { AppLayout } from "./AppLayout";
@@ -17,16 +18,19 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 function renderLayout(path = "/overview") {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route path="/overview" element={<p>首頁內容</p>} />
-          <Route path="/admin/imports" element={<p>管理頁內容</p>} />
-        </Route>
-        <Route path="/" element={<p>登出後的首頁</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="/overview" element={<p>首頁內容</p>} />
+            <Route path="/admin/imports" element={<p>管理頁內容</p>} />
+          </Route>
+          <Route path="/" element={<p>登出後的首頁</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -97,5 +101,33 @@ describe("AppLayout 帳號選單", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "登出" }));
     expect(await screen.findByText("登出後的首頁")).toBeInTheDocument();
     expect(screen.queryByText("管理頁內容")).not.toBeInTheDocument();
+  });
+});
+
+describe("AppLayout 待開通數量（ADR 0011 · F-AUTH-5）", () => {
+  afterEach(() => {
+    admin = false;
+    vi.unstubAllGlobals();
+  });
+
+  it("test_f_auth_5_pending_badge：管理員側欄的「使用者」旁顯示待開通數量，螢幕閱讀器念得出來", async () => {
+    admin = true;
+    const users = [
+      { user_id: 1, is_pending: false },
+      { user_id: 2, is_pending: true },
+      { user_id: 3, is_pending: true },
+    ];
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(users)));
+    renderLayout();
+    const link = await screen.findByRole("link", { name: "使用者，2 個帳號待開通" });
+    expect(within(link).getByTestId("pending-badge")).toHaveTextContent("2");
+  });
+
+  it("test_f_auth_5_no_badge_for_sales：不是管理員就不查使用者清單、不顯示數量", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    renderLayout();
+    expect(screen.queryByTestId("pending-badge")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
