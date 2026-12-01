@@ -123,6 +123,7 @@ class SendOut(BaseModel):
 # ---------- 請求 ----------
 class TargetIn(BaseModel):
     company_id: int
+    email: str | None = Field(default=None, max_length=254)
     contact_id: int | None = None
 
 
@@ -283,7 +284,7 @@ def create_campaign(
         name=body.name,
         template_id=body.template_id,
         gen_mode=body.gen_mode,
-        targets=[campaign_service.Target(t.company_id, t.contact_id) for t in body.targets],
+        targets=[campaign_service.Target(t.company_id, t.email, t.contact_id) for t in body.targets],
         now=_now(),
         settings=settings,
     )

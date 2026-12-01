@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings, get_settings
 from app.db import get_engine
 from app.domain import send_limits, template_rules
-from app.models import AppUser, Company, EmailDraft, EmailMessage, Job
+from app.models import AppUser, Company, Contact, EmailDraft, EmailMessage, Job
 from app.services.llm import FakeLlmClient
 from app.services.mailer import MailAuthError, MailSendError, OutgoingMail, SandboxMailer, SendResult
 from app.services.site_fetcher import FakeSiteFetcher
@@ -155,17 +155,47 @@ def test_f_mail_1_create_campaign_returns_job_and_marks_drafted(world: World) ->
     assert world.db.scalar(select(func.count()).select_from(Job).where(Job.kind == "generate_drafts")) == 1
 
 
-def test_m2_03b_missing_contact_id_uses_default_contact(world: World) -> None:
-    """bug（M2-13 發現）：API 允許 contact_id 不填，應該用該公司第一位沒退訂的聯絡人，不是判成「沒有聯絡人」。"""
+def test_m2_03b_target_without_recipient_is_excluded(world: World) -> None:
+    """收件者一律由業務自己填：沒填 email 也沒指定聯絡人，就算公司有聯絡人也不會自動帶。"""
     a = world.ids["10000001"]
     res = world.client.post(
         "/api/v1/campaigns",
         json={"name": "x", "template_id": world.template_id, "targets": [{"company_id": a}]},
         headers=world.sales1,
     )
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "NO_ELIGIBLE_TARGETS"
+
+
+def test_m2_03b_typed_email_creates_manual_contact(world: World) -> None:
+    """業務自己填的 email：公司沒有這位聯絡人就自動建立（來源手動），已經有就直接用。"""
+    a = world.ids["10000001"]
+    res = world.client.post(
+        "/api/v1/campaigns",
+        json={
+            "name": "x",
+            "template_id": world.template_id,
+            "targets": [{"company_id": a, "email": "  New.Buyer@Example.com "}],
+        },
+        headers=world.sales1,
+    )
     assert res.status_code == 201, res.text
     world.worker()
-    assert [d["contact_id"] for d in world.drafts(res.json()["campaign"]["campaign_id"])] == [world.contacts[a]]
+    draft = world.drafts(res.json()["campaign"]["campaign_id"])[0]
+    assert draft["contact_email"] == "new.buyer@example.com"
+    assert draft["contact_id"] != world.contacts[a]
+    world.db.expire_all()
+    assert world.db.get(Contact, draft["contact_id"]).source == "manual"  # type: ignore[union-attr]
+
+
+def test_m2_03b_invalid_typed_email_is_rejected(world: World) -> None:
+    res = world.client.post(
+        "/api/v1/campaigns",
+        json={"name": "x", "template_id": world.template_id, "targets": [{"company_id": world.ids["10000001"], "email": "abc"}]},
+        headers=world.sales1,
+    )
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "INVALID_EMAIL"
 
 
 def test_f_mail_1_pending_company_is_excluded_with_reason(world: World) -> None:
@@ -250,7 +280,7 @@ def test_m2_18_allowlist_excludes_at_create(world: World) -> None:
     a, b = world.ids["10000001"], world.ids["10000002"]
     _use_settings(world, mail_allowed_recipients="buyer0@example.com")
     rows = {r["company_id"]: r for r in world.client.get("/api/v1/campaigns/candidates", headers=world.sales1).json()}
-    assert rows[a]["reasons"] == [] and rows[b]["reasons"] == ["RECIPIENT_NOT_ALLOWED"]
+    assert rows[a]["reasons"] == [] and rows[b]["reasons"] == []  # 收件者建立時才檢查（業務自己填）
     out = world.create([a, b])
     assert {e["company_id"]: e["reasons"] for e in out["excluded"]} == {b: ["RECIPIENT_NOT_ALLOWED"]}
 

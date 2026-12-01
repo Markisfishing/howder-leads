@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.domain import send_guard
+from app.domain import contact_rules, send_guard
 from app.domain.company_rules import DomainError
 from app.models import AppUser, Campaign, Company, Contact, EmailDraft, EmailMessage, EmailTemplate, v_recommendation
 from app.services import company_service as company_svc
@@ -25,7 +25,8 @@ MAX_TARGETS = 200
 @dataclass(frozen=True)
 class Target:
     company_id: int
-    contact_id: int | None
+    email: str | None = None  # 業務自己填的收件者；有填就以它為準（沒有這個 email 的聯絡人會自動建立）
+    contact_id: int | None = None  # 舊寫法：指定既有聯絡人（email 沒填時才用）
 
 
 @dataclass(frozen=True)
@@ -150,7 +151,12 @@ def candidates(
     for c in companies:
         cts = contacts.get(c.company_id, [])
         default = default_contact(cts)
-        reasons = exclusions_for(db, c, default, user.user_id, now, settings, stage="draft")
+        # 收件者由業務自己填，所以有沒有聯絡人、聯絡人 email 是否在白名單，都不影響能不能選這家公司
+        reasons = [
+            r
+            for r in exclusions_for(db, c, None, user.user_id, now, settings, stage="draft")
+            if r != "NO_CONTACT"
+        ]
         r = rec.get(c.company_id)
         out.append(
             {
@@ -211,10 +217,17 @@ def create_campaign(
         company = companies.get(t.company_id)
         if company is None:
             raise DomainError("COMPANY_NOT_FOUND", f"找不到公司 #{t.company_id}", 404)
-        if t.contact_id:
+        new_contact: Contact | None = None
+        if t.email and t.email.strip():
+            email = contact_rules.normalize_email(t.email)
+            contact = db.scalar(select(Contact).where(Contact.company_id == company.company_id, Contact.email == email))
+            if contact is None:
+                # 業務自己填的收件者：先不寫入，通過防呆才建立（來源記為手動）
+                contact = new_contact = Contact(company_id=company.company_id, email=email, source="manual")
+        elif t.contact_id:
             contact = db.get(Contact, t.contact_id)
         else:
-            contact = default_contact(list(db.scalars(select(Contact).where(Contact.company_id == company.company_id))))
+            contact = None
         reasons = exclusions_for(
             db, company, contact, user.user_id, now, settings, stage="draft", language=template.language
         )
@@ -224,6 +237,10 @@ def create_campaign(
             excluded.append(Excluded(company.company_id, company.name, reasons))
         else:
             assert contact is not None
+            if new_contact is not None:
+                db.add(new_contact)
+                db.flush()
+                company_svc.log(db, company, user, "contact_add", to_value=str(new_contact.contact_id), note="manual")
             included.append((company, contact))
     if not included:
         db.rollback()

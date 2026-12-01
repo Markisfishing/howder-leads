@@ -17,7 +17,7 @@ def reason_labels(recent_days: int = RECENT_DAYS) -> dict[str, str]:
     """原因代碼 → 給業務看的中文；最近寄送天數跟著設定更新。"""
     return {
         "NOT_APPROVED": "公司還沒審核通過",
-        "NO_CONTACT": "沒有聯絡人",
+        "NO_CONTACT": "沒有填收件者",
         "CONTACT_NOT_IN_COMPANY": "聯絡人不屬於這家公司",
         "UNSUBSCRIBED": "聯絡人已退訂",
         "DO_NOT_CONTACT": "公司已設為不再聯絡",
