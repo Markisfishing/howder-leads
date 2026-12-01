@@ -93,6 +93,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "登入失敗");
       setUser(null);
+      // 清掉失敗的 dev 帳號：不然用同一個 email 再試一次時 devEmail 沒變，effect 不會重跑而卡在 loading
+      if (AUTH_MODE === "dev") {
+        writeDevUser(null);
+        setDevEmail(null);
+      }
       setStatus("signedOut");
     }
   }, [queryClient]);
@@ -125,6 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginDev: async (email: string, demoPassword?: string) => {
         const clean = email.trim().toLowerCase();
         writeDevUser(clean, demoPassword);
+        setError(null);
         setStatus("loading");
         setDevEmail(clean);
       },
