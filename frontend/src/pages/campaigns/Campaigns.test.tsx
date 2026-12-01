@@ -215,6 +215,7 @@ describe("M2-03d 建立批次", () => {
     await screen.findByRole("option", { name: /邀請信（第 2 版）/ });
     // 收件者要自己填；公司聯絡人只列在旁邊參考
     expect(screen.getByRole("button", { name: "a@example.com" })).toBeInTheDocument();
+    expect(screen.getByText("匯入資料中的聯絡資訊")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "產生 1 封草稿" })).toBeDisabled();
     fireEvent.change(screen.getByPlaceholderText("自己填寫收件者 Email"), { target: { value: "buyer@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "產生 1 封草稿" }));

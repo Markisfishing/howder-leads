@@ -254,7 +254,30 @@ export function CampaignNewPage() {
                     <span className={styles.hint}>{cand.industry ?? "產業未分類"}</span>
                   </label>
                   {checked && (
-                    <div className={c.contactSelect}>
+                    <div className={c.recipientRow}>
+                      {/* 左：匯入檔／資料庫裡這家公司有的聯絡資訊，只供參考，點聯絡人才會填入右邊 */}
+                      <div className={c.reference}>
+                        <span className={styles.label}>匯入資料中的聯絡資訊</span>
+                        {contacts.length === 0 && !cand.website_url && <span className={styles.hint}>這家公司沒有聯絡人資料</span>}
+                        {contacts.map((ct) => (
+                          <button
+                            key={ct.contact_id}
+                            type="button"
+                            className={c.contactChip}
+                            title="點一下填入右邊的收件者欄位"
+                            onClick={() => setSelected(new Map(selected).set(cand.company_id, ct.email))}
+                          >
+                            {[ct.name, ct.title].filter(Boolean).join(" · ")}
+                            {(ct.name || ct.title) && <br />}
+                            {ct.email}
+                          </button>
+                        ))}
+                        {cand.website_url && (
+                          <a href={cand.website_url} target="_blank" rel="noreferrer" className={styles.hint}>
+                            官網：{cand.website_url}
+                          </a>
+                        )}
+                      </div>
                       <label className={styles.field}>
                         <span className={styles.label}>寄給（收件者 Email）</span>
                         <input
@@ -266,21 +289,6 @@ export function CampaignNewPage() {
                           onChange={(e) => setSelected(new Map(selected).set(cand.company_id, e.target.value))}
                         />
                       </label>
-                      {contacts.length > 0 && (
-                        <span className={styles.hint}>
-                          公司聯絡人（參考）：
-                          {contacts.map((ct) => (
-                            <button
-                              key={ct.contact_id}
-                              type="button"
-                              className={c.contactChip}
-                              onClick={() => setSelected(new Map(selected).set(cand.company_id, ct.email))}
-                            >
-                              {ct.name ? `${ct.name} · ` : ""}{ct.email}
-                            </button>
-                          ))}
-                        </span>
-                      )}
                     </div>
                   )}
                 </li>

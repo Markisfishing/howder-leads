@@ -329,6 +329,7 @@ export interface Campaign {
 export interface CandidateContact {
   contact_id: number;
   name: string | null;
+  title?: string | null;
   email: string;
   unsubscribed: boolean;
 }
@@ -340,6 +341,7 @@ export interface Candidate {
   priority: string | null;
   industry: string | null;
   owner_name: string | null;
+  website_url?: string | null;
   contacts: CandidateContact[];
   default_contact_id: number | null;
   reasons: string[];
