@@ -33,7 +33,8 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 |---|---|---|
 | `ENV` | `development` | 公開 demo 用 dev 登入，所以不能設 production（會擋） |
 | `PUBLIC_DEMO` | `true` | 開了之後：一定要 `MAIL_MODE=sandbox`、一定要 `DEMO_PASSWORD` |
-| `DEMO_PASSWORD` | 自己訂一組 | 登入時要輸入；只給要看 demo 的人 |
+| `DEMO_PASSWORD` | 自己訂一組 | 輸入其他 email 登入時要填；只給要看 demo 的人 |
+| `DEMO_OPEN_ACCOUNTS` | 不用設 | 預設 `admin@example.com,sales1@example.com,sales2@example.com`：登入頁「快速登入」這三個按一下就進去、不用密碼。設成空字串 = 全部都要密碼 |
 | `AUTH_MODE` | `dev` | |
 | `MAIL_MODE` | `sandbox` | **信只寫進資料庫，不會真的寄出**（CLAUDE.md 第 6 節） |
 | `JOB_MODE` | `inline` | 背景工作由前端呼叫 `/jobs/run` 就地做 |
@@ -64,7 +65,8 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 
 ## 4. Demo 檢查表
 
-- [ ] 沒有密碼、或密碼錯誤，登入被擋（「Demo 密碼不對」）
+- [ ] 按「快速登入」的管理員／業務一／業務二，不用密碼直接進去
+- [ ] 輸入其他 email 時，沒有密碼、或密碼錯誤，登入被擋（「Demo 密碼不對」）
 - [ ] 推薦清單、公司詳情、審核（通過／排除）正常
 - [ ] 公司詳情按「立刻抓取」→ 顯示「已排到最前面」→ 摘要自動出現（Groq 有金鑰才會成功；沒有金鑰會顯示失敗原因）
 - [ ] 建立邀請信批次 → 草稿一批一批出現（每次幾封）→ 全部產生完
