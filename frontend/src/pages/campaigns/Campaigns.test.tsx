@@ -462,7 +462,7 @@ describe("邀請信批次草稿區的空狀態", () => {
   }
 
   it("test_m6_batch_done_keeps_tabs：全部寄完時說明處理完了，分頁還在，可以切去看已寄出的", async () => {
-    const done = { ...campaign, status: "sent" as const, progress: { ...progress, pending_review: 0, sent: 2 } };
+    const done = { ...campaign, status: "done" as const, progress: { ...progress, pending_review: 0, sent: 2 } };
     openWith(done, { sent: 2 });
     expect(await screen.findByText("這個批次的草稿都處理完了")).toBeInTheDocument();
     expect(screen.queryByText("這個批次沒有草稿")).not.toBeInTheDocument();
