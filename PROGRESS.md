@@ -6,9 +6,9 @@
 | 項目 | 狀態 |
 |---|---|
 | 最後更新 | 2026-12-01 |
-| 目前階段 | **M6：Demo 全放 Vercel**（ADR 0010）收尾；**Email 註冊／登入**（ADR 0011）程式完成，待線上設定 |
-| 下一個任務 | **A-01**（對 Supabase 套 migration 0021，**做完才能 push**），接著 A-02、M6-09 |
-| 卡住 / 待確認 | A-01、A-02 要 Mark 操作線上資料庫與 Supabase／Vercel 後台；負責人：Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
+| 目前階段 | **M6：Demo 全放 Vercel**（ADR 0010）收尾；**Email 註冊／登入**（ADR 0011）已上線程式碼，待 Supabase／Vercel 設定 |
+| 下一個任務 | **A-02**（Supabase URL 設定、Vercel 切換 supabase 模式並實測），接著 M6-09 |
+| 卡住 / 待確認 | A-02 由 Mark 用 Chrome 擴充功能操作後台（Supabase 後台在自動化下載入很慢）；負責人：Excel 第 44 列缺統編；待決：優先級 C 的定義（SPEC 11-1）、公司 Microsoft 365 帳號（SPEC 11-4，之後再說）、「稍後」要不要存進資料庫（L-10） |
 
 ---
 
@@ -23,7 +23,6 @@
 
 ## 帳號註冊與登入（編號 A，ADR 0011、`docs/auth-setup.md`）
 
-- [ ] A-01 對線上 Supabase 跑 `alembic upgrade head`（migration 0021：`app_user.approved_at`）。**一定要在 push 之前做**：`main` 會自動部署到 Vercel，新版程式讀不到這個欄位時整站登入失敗（0021 對舊版程式相容，可以先套）
 - [ ] A-02 Supabase 後台開 Email 登入＋Confirm email、最短密碼 8、Redirect URLs；Vercel 設 `AUTH_MODE=supabase`、`SUPABASE_URL`、`VITE_AUTH_MODE=supabase`、`VITE_SUPABASE_URL`、`VITE_SUPABASE_PUBLISHABLE_KEY` 後重新部署，照 `docs/auth-setup.md` 的檢查表實測（真的收驗證信、重設信）
 - [ ] A-03 驗證信、重設密碼信改成中文模板；正式使用前改用自己的 SMTP（Supabase 內建寄信每小時額度很少）
 
@@ -41,4 +40,5 @@
 - [ ] 有真實案件與批次後，用 1024×768 再量一次「案件詳情」「批次審核」的版面（開發資料庫沒有資料，沒親眼看過），順便確認績效、匯入紀錄、模板清單有資料時的高度
 - [ ] 邀請信批次全部寄完後，草稿區顯示「這個批次沒有草稿」，應改成「全部處理完了」之類的說明（M6 實跑時發現）
 - [ ] 手機實機尺寸還沒測：目前只用瀏覽器 viewport 模擬（375px）
+- [ ] `scripts.db_check` 在 Windows 終端機（cp950）印 ✔ 會當掉，要加 `PYTHONIOENCODING=utf-8` 才能跑；改成啟動時 `sys.stdout.reconfigure(encoding="utf-8")`
 - [ ] 原始 Excel 第 44 列缺統編，匯入時會被略過；請整理 Excel 的人補上

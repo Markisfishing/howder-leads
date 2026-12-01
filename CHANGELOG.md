@@ -5,6 +5,30 @@
 
 ---
 
+## 2026-12-01｜線上資料庫套用 0021、側欄待開通數量
+
+**改了哪些檔案**
+- `frontend/src/components/AppLayout.tsx`、`AppLayout.module.css`、`AppLayout.test.tsx`、`frontend/src/api/hooks.ts`：管理員側欄與帳號選單的「使用者」旁顯示待開通數量（每 5 分鐘、切回分頁時更新）
+- `PROGRESS.md`：刪除 A-01，狀態表改成 A-02
+
+**解決了什麼問題**
+- 有人自助註冊時管理員看不到，要自己進使用者頁（F-AUTH-5）
+- A-01：線上 Supabase 已從 0020 升到 0021（`db_check` 前後檢查都通過；既有 3 個帳號都是已開通），舊版 demo 的 `/me` 仍回 200
+
+**做了哪些決定**
+- Mark 同意改完直接 push；新版在 `AUTH_MODE=dev` 下行為不變，切換到 supabase 模式等 Vercel 環境變數改好再重新部署
+- Supabase 後台在 Claude in Chrome 下載入太慢、操作一直逾時，改成給 Mark 一段 prompt 用擴充功能操作（A-02）
+- Supabase 的 Allow signups、Confirm email、Email provider 已經是開的（Mark 截圖確認）
+
+**還沒處理的問題**
+- 最短密碼 8、URL Configuration、Vercel 環境變數與實測（A-02）
+- `scripts.db_check` 的 cp950 輸出問題（已列進 PROGRESS）
+
+**下一步**
+- A-02 → M6-09
+
+---
+
 ## 2026-12-01｜Email 自助註冊／登入（Supabase Auth）與使用者管理
 
 **改了哪些檔案**
