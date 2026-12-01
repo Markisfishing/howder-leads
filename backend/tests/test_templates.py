@@ -134,6 +134,19 @@ def test_m2_02a_update_creates_new_version(client: TestClient, admin: dict[str, 
     assert res.json()["error"]["code"] == "TEMPLATE_NOT_ACTIVE"
 
 
+def test_m2_02a_update_without_change_keeps_version(client: TestClient, admin: dict[str, str]) -> None:
+    v1 = _create(client, admin)
+    res = client.put(
+        f"/api/v1/templates/{v1['template_id']}",
+        json={"name": v1["name"], "subject": v1["subject"], "body_text": v1["body_text"]},
+        headers=admin,
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["template_id"] == v1["template_id"] and res.json()["version"] == 1
+    versions = client.get(f"/api/v1/templates/{v1['template_id']}/versions", headers=admin).json()
+    assert [t["version"] for t in versions] == [1]
+
+
 def test_m2_02a_archive(client: TestClient, admin: dict[str, str]) -> None:
     t = _create(client, admin)
     assert client.post(f"/api/v1/templates/{t['template_id']}/archive", headers=admin).json()["is_active"] is False
@@ -210,7 +223,9 @@ def test_dm_attached_to_template_and_kept_across_versions(client: TestClient, ad
 
     base = {"name": "邀請信", "subject": "{{company_name}} 合作邀請", "body_text": BODY}
     # 沒帶 dm_attachment_id → 沿用
-    v2 = client.put(f"/api/v1/templates/{v1['template_id']}", json=base, headers=admin).json()
+    v2 = client.put(
+        f"/api/v1/templates/{v1['template_id']}", json={**base, "subject": "改過的主旨 {{company_name}}"}, headers=admin
+    ).json()
     assert v2["version"] == 2 and v2["dm"] == dm
     # 換一份 DM → 新版本用新的，舊版本不變
     dm2 = _upload(client, admin, name="新型錄.pdf")

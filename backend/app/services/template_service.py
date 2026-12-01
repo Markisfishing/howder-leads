@@ -139,6 +139,13 @@ def new_version(
         dm_id = current.dm_attachment_id
     else:
         dm_id = _dm_id(db, dm_attachment_id if isinstance(dm_attachment_id, int) else None)
+    if (
+        name.strip() == current.name
+        and subject.strip() == current.subject
+        and body_text.strip() == current.body_text
+        and dm_id == current.dm_attachment_id
+    ):
+        return current  # 內容完全沒變：不新增版本，避免版本號憑空往上跳
     latest = db.scalar(select(func.max(EmailTemplate.version)).where(EmailTemplate.family_id == current.family_id))
     current.is_active = False
     db.flush()  # 先停用舊版，部分唯一索引才不會衝突
