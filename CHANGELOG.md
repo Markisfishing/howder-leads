@@ -5,6 +5,36 @@
 
 ---
 
+## 2026-12-01｜寄信紀錄：記下寄過信的對象（F-MAIL-10，L-11a～d）
+
+**改了哪些檔案**
+- `backend/migrations/versions/0023_email_message_snapshot.py`：`email_message` 加 `to_email`、`to_name`、`subject`、`mail_mode`（sandbox／live）、`transport` 快照與 `lower(to_email)` 索引；舊資料從草稿與聯絡人回填，`sandbox-` 開頭的 id 視為 sandbox
+- `backend/migrations/versions/0024_sent_mail_view.py`：`v_sent_mail`，一封寄出的信一列（收件快照、公司、批次、案件）
+- `backend/app/services/send_service.py`：寄出時寫入快照與寄送模式
+- `backend/app/services/campaign_service.py`：「14 天內寄過」也比對同一個收件 email（同一人掛在兩家公司）；候選清單帶 `last_sent_at`、`sent_count`
+- `backend/app/services/sent_mail_service.py`、`app/api/v1/sent_mail.py`：`GET /sent-mail`（依收件地址彙整、分頁、篩選）、`GET /sent-mail/{message_id}/history`
+- `backend/tests/test_schema_0023.py`、`test_sent_mail.py`：`test_l_11a_*`、`test_l_11b_*`、`test_l_11d_*`
+- `frontend/src/pages/sentMail/`：寄信紀錄頁（手機卡片、桌機欄位、展開每一封、四種狀態）；側欄加「寄信紀錄」
+- `frontend/src/pages/campaigns/CampaignNewPage.tsx`、`lib/labels.ts`：候選公司標示「已寄過 N 封（最近 X 天前）」
+- `docs/SPEC.md`、`backend/db/schema.sql`：F-MAIL-10、F-MAIL-7、路由、API、資料表與 view
+
+**解決了什麼問題**
+- 以前只能一家一家點進公司或案件，才知道寄過誰；聯絡人 email 改掉或測試信混在一起時，查不出「當時真的寄給誰」
+- 同一個人掛在兩家公司底下時，14 天防呆擋不到
+
+**做了哪些決定**
+- 不另外建「寄信對象」表：寄出的信本身就是紀錄，加快照欄位就好，避免兩份資料對不起來
+- 寄信紀錄不提供 CSV 匯出：沿用案件匯出「不含 email」的個資原則
+- 單一收件者明細用 `message_id` 查，email 不放進網址（避免出現在存取 log）
+- 個資刪除會連同信件刪掉（依草稿的聯絡人），快照不會留下已刪除的人
+
+**還沒處理的問題**
+- 線上 Supabase 已經是 0023（不是這次對話執行的，原因不明）；Vercel 還是舊版，舊版寄信沒有填 `to_email` 會失敗，要盡快部署並套用 0024（L-12）
+- 預覽畫面是用本機暫時資料庫與 @example.com 假資料看的（375px、1280px），線上資料還沒看過
+
+**下一步**
+- L-12 部署；之後 L-06、L-05c
+
 ## 2026-12-01｜開放寄信：公開 demo 可以真的寄信、不強制白名單、SMTP（Gmail）不限開發環境
 
 **改了哪些檔案**

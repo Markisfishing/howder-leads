@@ -121,8 +121,9 @@ imported → pending_review ─┬─► approved → drafted → draft_approved
 | F-MAIL-4 | 預覽佇列 | 左邊是清單，右邊是預覽；可以逐封修改、重新生成、刪除、核准，也可以「全部核准」（要再按一次確認）。草稿全部處理完（沒有待審核的）時，批次狀態變成「待寄出」（`ready`），按寄出後才是「已排程」 |
 | F-MAIL-5 | 只有核准的才寄 | API 拒絕寄送任何不是 `approved` 狀態的草稿 |
 | F-MAIL-6 | 寄送 | 透過 Microsoft Graph `sendMail` 從業務本人的信箱寄出；支援排程；每人每天上限 N 封（預設 50 封，可以設定）。只在台灣時間 `SEND_DAY_START_HOUR`（預設 9 點）到 `SEND_DAY_END_HOUR`（預設 18 點）之間寄；超過下班時間的排到隔天開始時間 |
-| F-MAIL-7 | 防呆 | 已退訂、`do_not_contact`、被其他業務鎖定、或 14 天內已經寄過的對象，產生草稿時就自動排除，並告訴業務原因；信件語言（模板語言）要和公司國別相符，否則排除（`LANGUAGE_MISMATCH`，L-05a），寄出前再檢查一次。國別 → 語言：台灣 zh-TW、日本 ja、法國 fr，其他國家（越南、泰國、馬來西亞…）en（L-05b） |
+| F-MAIL-7 | 防呆 | 已退訂、`do_not_contact`、被其他業務鎖定、或 14 天內已經寄過的對象（同一家公司，或同一個收件 email，不分大小寫，L-11b），產生草稿時就自動排除，並告訴業務原因；信件語言（模板語言）要和公司國別相符，否則排除（`LANGUAGE_MISMATCH`，L-05a），寄出前再檢查一次。國別 → 語言：台灣 zh-TW、日本 ja、法國 fr，其他國家（越南、泰國、馬來西亞…）en（L-05b） |
 | F-MAIL-9 | 公司 DM 附件 | 管理員可替每份模板上傳一份 PDF DM（3 MB 以內，用檔頭確認是 PDF），也可以不附；換 DM 會存成模板新版本。寄出時附上批次所用模板版本的 DM，Graph 與 SMTP 都支援 |
+| F-MAIL-10 | 寄信紀錄 | `/sent-mail` 列出寄過信的對象，一個收件地址一列：收件者、公司、寄過幾封、最近寄出、寄件業務、案件狀態，可展開看每一封；sandbox 寄出的標「測試・未寄出」。業務只看自己寄的，主管看全部、可依業務篩選。建立批次的候選清單標示「已寄過 N 封（最近 X 天前）」（L-11） |
 | F-MAIL-8 | 記錄改稿幅度 | 核准時計算 `edit_ratio`，也就是業務改了 AI 原稿的比例 |
 
 ### 4.4 案件追蹤與催辦（第一版人工回填，ADR 0004）
@@ -221,6 +222,7 @@ MLE 只負責產生名單 CSV，結果不回傳給 MLE；原本的 F-MLE-2 匯�
 | `/campaigns/new` | 建立 campaign：選對象 → 選模板和生成模式 | 全部 |
 | `/campaigns/:id` | 預覽佇列（產生進度、逐封審核、寄出） | 全部 |
 | `/overview` | 總覽：KPI、名單漏斗、各來源回覆率、待辦提醒 | 全部（主管可看全團隊） |
+| `/sent-mail` | 寄信紀錄：寄過信的對象，可展開每一封（F-MAIL-10） | 全部（業務看自己寄的，主管看全部） |
 | `/cases` | 案件追蹤：案件列表、時間軸、人工回填 | 全部（業務看自己的，主管看全部） |
 | `/cases/:id` | 案件詳情（可以直接連結） | 全部 |
 | `/performance` | 績效：漏斗、各星級成交率、各來源／標籤／模板回覆率 | 全部（主管可看全團隊） |
@@ -303,6 +305,8 @@ backend/app/
 | POST | `/cases` | 批次「加入追蹤」`{company_ids[]}`（只限已通過的公司，整批檢查；沒人負責時順便認領） |
 | POST | `/cases/{id}/updates` | 人工回填一筆紀錄 |
 | POST | `/cases/{id}/unsubscribe` | 客戶要求退訂：聯絡人退訂；整家公司不要聯絡（`whole_company`）或已沒有其他聯絡人時，公司改 `do_not_contact`、案件結案為失敗（F-CASE-5） |
+| GET | `/sent-mail?q=&sender=&mode=sandbox\|live&sent_from=&sent_to=&page=` | 寄信紀錄：依收件地址彙整（讀 `v_sent_mail`）；業務只看自己寄的，`sender` 只有主管能用（F-MAIL-10） |
+| GET | `/sent-mail/{message_id}/history` | 這封信的收件地址寄過的每一封（用 message_id 查，email 不放進網址） |
 | GET | `/reminders` | 目前使用者的待辦提醒件數（讀 `v_case_reminder`）＋新名單待審核 |
 | GET | `/metrics/win-rate?by=stars\|source\|tag&from=&to=&owner=` | 績效：各星級／資料來源／產品標籤的回覆率與成交率（讀 `v_case_perf`）；寄出少於 10 件標「樣本不足」不算比例；業務只看自己，`owner` 只有主管能指定（M4-01b） |
 | GET | `/metrics/templates`、`/metrics/reps` | 各模板（含版本）的回覆率與成交率；業務排行（業務只會看到自己那一列，主管看全團隊）。參數同上 |
@@ -355,7 +359,7 @@ PostgreSQL 16，完整的 DDL 在 [`backend/db/schema.sql`](../backend/db/schema
 | 成果 | `sales_case`、`case_update`、`activity_log` | 案件（編號 `case_no` C-0001；來源 `email`／`tracking`；狀態 sent／tracking／replied／negotiating／no_response／won／lost；下次追蹤日、成交金額；同一家公司同時只有一件未結案）→ 回填紀錄（管道、結果、備註、下次追蹤日、金額、客戶態度 `sentiment`／來源 `sentiment_source`〔ai 判斷或業務手動修正，0014〕；系統事件管道為 `system`）；所有變更的稽核紀錄。原 `opportunity` 在 0006 移除 |
 | 背景工作 | `job` | PostgreSQL 佇列（ADR 0003）：`kind`、`status`、`run_after`（排程與重試）、`attempts`；新增時 `NOTIFY job_queued` |
 | 寄信權杖 | `user_mail_credential` | 每位業務一筆 Fernet 加密的 MSAL 權杖快取與連結狀態（ADR 0005） |
-| 指標 | `v_recommendation`（0009 起含 `fit_stars`，沒給時用優先級星等）、`v_case_fact`（每件案件一列：是否寄出、回覆、成交、金額，0010）、`v_company_fact`（每家公司一列，名單漏斗，0010）、`v_kpi_summary`（0010 起回覆率 = 已寄出且有回覆的案件 ÷ 已寄出的案件，不讀 `email_event`）、`v_case_perf`（績效頁：每件案件一列，建在 `v_case_fact` 之上，帶負責業務、星等、標籤、寄出用的模板版本，0013）、`v_case_reminder`（待辦提醒，0007）、`v_funnel`、`v_win_rate_by_priority`、`v_reject_reasons`（0013 起含各原因占比 `share`） | **KPI 只在這些 view 定義一次** |
+| 指標 | `v_recommendation`（0009 起含 `fit_stars`，沒給時用優先級星等）、`v_case_fact`（每件案件一列：是否寄出、回覆、成交、金額，0010）、`v_company_fact`（每家公司一列，名單漏斗，0010）、`v_kpi_summary`（0010 起回覆率 = 已寄出且有回覆的案件 ÷ 已寄出的案件，不讀 `email_event`）、`v_case_perf`（績效頁：每件案件一列，建在 `v_case_fact` 之上，帶負責業務、星等、標籤、寄出用的模板版本，0013）、`v_case_reminder`（待辦提醒，0007）、`v_sent_mail`（寄信紀錄：一封寄出的信一列，帶收件快照、公司、批次、案件，0024）、`v_funnel`、`v_win_rate_by_priority`、`v_reject_reasons`（0013 起含各原因占比 `share`） | **KPI 只在這些 view 定義一次** |
 
 ### 8.2 ER 關係（簡化）
 ```

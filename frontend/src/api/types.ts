@@ -345,6 +345,9 @@ export interface Candidate {
   contacts: CandidateContact[];
   default_contact_id: number | null;
   reasons: string[];
+  /** 這家公司最近一次寄出時間與寄過幾封（L-11d；舊後端沒有這兩欄） */
+  last_sent_at?: string | null;
+  sent_count?: number;
 }
 
 export interface ExcludedCompany {

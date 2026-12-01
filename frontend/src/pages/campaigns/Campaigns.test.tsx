@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import type { Campaign, Candidate, Draft } from "../../api/types";
-import { draftErrorText } from "../../lib/labels";
+import { draftErrorText, sentBefore } from "../../lib/labels";
 import { CampaignNewPage } from "./CampaignNewPage";
 import { CampaignReviewPage, nextToReview } from "./CampaignReviewPage";
 import { CampaignsPage, needsAction, progressText } from "./CampaignsPage";
@@ -478,5 +478,37 @@ describe("邀請信批次草稿區的空狀態", () => {
   it("test_m6_batch_really_empty：整個批次一封草稿都沒有才顯示「這個批次沒有草稿」", async () => {
     openWith({ ...campaign, progress: { ...progress, total: 0, pending_review: 0 } }, {});
     expect(await screen.findByText("這個批次沒有草稿")).toBeInTheDocument();
+  });
+});
+
+describe("L-11d 候選清單標示已寄過", () => {
+  it("test_l_11d_candidate_shows_sent_before：寄過的公司顯示封數與距今天數", async () => {
+    const cand: Candidate = {
+      company_id: 20,
+      name: "寄過公司",
+      stars: 4,
+      priority: "B",
+      industry: "電子",
+      owner_name: null,
+      contacts: [],
+      default_contact_id: null,
+      reasons: [],
+      last_sent_at: "2026-10-01T02:00:00Z",
+      sent_count: 2,
+    };
+    mockFetch((url) => {
+      if (url === "/api/v1/campaigns/candidates") return [cand, { ...cand, company_id: 21, name: "沒寄過", last_sent_at: null, sent_count: 0 }];
+      if (url === "/api/v1/dimensions") return { industries: [], priorities: [] };
+      if (url === "/api/v1/templates") return [];
+      if (url === "/api/v1/campaigns/exclusion-reasons") return reasons;
+      return {};
+    });
+    renderAt("/campaigns/new", <CampaignNewPage />, "/campaigns/new");
+    expect(await screen.findByText(/已寄過 2 封（最近/)).toBeInTheDocument();
+    expect(screen.getAllByText(/已寄過/)).toHaveLength(1);
+  });
+
+  it("test_l_11d_sent_before_text", () => {
+    expect(sentBefore("2026-11-21T02:00:00Z", 3, new Date("2026-12-01T04:00:00Z"))).toBe("已寄過 3 封（最近 10 天前）");
   });
 });

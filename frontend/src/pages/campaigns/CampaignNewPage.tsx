@@ -8,7 +8,7 @@ import { Button } from "../../components/Button";
 import { Stars } from "../../components/Stars";
 import { Empty, ErrorState, InlineError, Loading } from "../../components/StateView";
 import { Tag } from "../../components/Tag";
-import { displayTemplateName } from "../../lib/labels";
+import { displayTemplateName, sentBefore } from "../../lib/labels";
 import { STAR_OPTIONS } from "../recommendations/FilterBar";
 import styles from "../Page.module.css";
 import c from "./Campaigns.module.css";
@@ -250,6 +250,7 @@ export function CampaignNewPage() {
                     <span className={c.candidateName}>
                       {cand.name}
                       {cand.stars != null && <Stars stars={cand.stars} priority={cand.priority} />}
+                      {cand.last_sent_at && <Tag tone="info">{sentBefore(cand.last_sent_at, cand.sent_count ?? 0)}</Tag>}
                     </span>
                     <span className={styles.hint}>{cand.industry ?? "產業未分類"}</span>
                   </label>
@@ -328,3 +329,4 @@ export function CampaignNewPage() {
     </div>
   );
 }
+

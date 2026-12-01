@@ -87,3 +87,12 @@ def test_l_11b_same_email_at_other_company_recently_sent_is_excluded(world: Worl
     assert res.status_code == 422, res.text
     assert "天內已經寄過" in res.json()["error"]["message"]
 
+
+def test_l_11d_candidates_show_last_sent(world: World) -> None:
+    [company] = _send(world)
+    _reapprove(world, company, days_ago=30)
+    rows = {r["company_id"]: r for r in world.client.get("/api/v1/campaigns/candidates", headers=world.sales1).json()}
+    assert rows[company]["sent_count"] == 1 and rows[company]["last_sent_at"] is not None
+    assert rows[company]["reasons"] == []  # 超過 14 天，可以再寄，只是標示寄過
+    other = world.ids["10000002"]
+    assert rows[other]["sent_count"] == 0 and rows[other]["last_sent_at"] is None

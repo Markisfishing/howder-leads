@@ -73,6 +73,8 @@ class Candidate(BaseModel):
     contacts: list[ContactOption]
     default_contact_id: int | None
     reasons: list[str]
+    last_sent_at: datetime | None = None  # 這家公司最近一次寄出（L-11d）
+    sent_count: int = 0
 
 
 class ExcludedOut(BaseModel):

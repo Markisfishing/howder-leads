@@ -51,6 +51,19 @@ def last_sent_at(db: Session, company_id: int, email: str | None = None) -> date
     )
 
 
+def sent_summary(db: Session, company_ids: list[int]) -> dict[int, tuple[datetime, int]]:
+    """每家公司最近一次寄出時間與寄過幾封（候選清單顯示「已寄過」，L-11d）。"""
+    if not company_ids:
+        return {}
+    rows = db.execute(
+        select(EmailDraft.company_id, func.max(EmailMessage.sent_at), func.count())
+        .join(EmailDraft, EmailDraft.draft_id == EmailMessage.draft_id)
+        .where(EmailDraft.company_id.in_(company_ids))
+        .group_by(EmailDraft.company_id)
+    )
+    return {cid: (last, int(n)) for cid, last, n in rows}
+
+
 def guard_input(
     db: Session, company: Company, contact: Contact | None, language: str | None = None
 ) -> send_guard.GuardInput:
@@ -153,6 +166,7 @@ def candidates(
     contacts: dict[int, list[Contact]] = {}
     for ct in db.scalars(select(Contact).where(Contact.company_id.in_(ids)).order_by(Contact.contact_id)):
         contacts.setdefault(ct.company_id, []).append(ct)
+    sent = sent_summary(db, ids)
     out: list[dict[str, object]] = []
     for c in companies:
         cts = contacts.get(c.company_id, [])
@@ -185,6 +199,8 @@ def candidates(
                 ],
                 "default_contact_id": default.contact_id if default else None,
                 "reasons": reasons,
+                "last_sent_at": sent[c.company_id][0] if c.company_id in sent else None,
+                "sent_count": sent[c.company_id][1] if c.company_id in sent else 0,
             }
         )
     # 可以寄的排前面，再依星級

@@ -277,3 +277,8 @@ export function daysAgo(iso: string, now: Date = new Date()): string {
   if (diff === 1) return "昨天";
   return `${diff} 天前`;
 }
+
+/** 候選清單的「已寄過」標籤（L-11d）：超過防呆天數可以再寄，但讓業務知道之前寄過 */
+export function sentBefore(lastSentAt: string, count: number, now: Date = new Date()): string {
+  return `已寄過 ${count} 封（最近 ${daysAgo(lastSentAt, now)}）`;
+}
