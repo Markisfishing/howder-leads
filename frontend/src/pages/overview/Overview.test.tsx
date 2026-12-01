@@ -120,14 +120,10 @@ describe("M3-12b 總覽頁", () => {
     expect(screen.getByRole("link", { name: /名單池.*新名單待審核/ })).toBeInTheDocument();
   });
 
-  it("test_ux_overview_won_amount_featured_only_with_amount：成案金額是 0 時不強調（粉紅色像警示）", async () => {
-    setup("/overview", { ...data, kpis: { ...data.kpis, won_amount_twd: "0" } });
-    expect((await screen.findByRole("link", { name: /成案金額/ })).className).not.toMatch(/featuredKpi/);
-  });
-
-  it("test_ux_overview_won_amount_featured_when_positive：有成案金額時才強調", async () => {
+  it("test_ux_overview_no_amount_kpi：首頁只看成案件數，不顯示金額", async () => {
     setup();
-    expect((await screen.findByRole("link", { name: /成案金額/ })).className).toMatch(/featuredKpi/);
+    expect(await screen.findByRole("link", { name: /^成案/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /金額/ })).not.toBeInTheDocument();
   });
 
   it("test_ux_overview_inventory_explains_when_all_pending：公司都還沒審核時，待審核卡片說明「全部都還沒審核」", async () => {

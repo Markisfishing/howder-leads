@@ -81,7 +81,7 @@ export function CasePanel({ caseId }: { caseId: number }) {
 
     <div className={c.detailLayout}>
       <section className={styles.card} aria-labelledby="timeline-title"><div className={c.sectionHeading}><h2 id="timeline-title" className={styles.cardTitle}>往來紀錄</h2><span className={styles.hint}>{data.timeline.length + 1} 筆活動</span></div><ActivityTimeline data={data} /></section>
-      <aside className={c.infoCard} aria-labelledby="case-info-title"><h2 id="case-info-title" className={styles.cardTitle}>案件資訊</h2><dl className={c.infoList}><Info label="聯絡人">{data.contact_name ?? data.contact_email ?? "未指定"}</Info><Info label="負責業務">{data.owner_name ?? "未指定"}</Info><Info label="開案日">{formatDate(data.opened_at)}</Info><Info label={closed ? "結案日" : "下一次追蹤"}>{closed ? formatDate(data.closed_at) : data.next_follow_up ? formatDate(data.next_follow_up) : "尚未設定"}</Info>{data.status === "won" && <Info label="成案金額">{formatTwd(data.amount_twd)}</Info>}</dl><div className={c.infoActions}><Link className={c.actionLink} to={`/companies/${data.company_id}`}>查看公司資料</Link>{!closed && <MoreActions data={data} />}</div></aside>
+      <aside className={c.infoCard} aria-labelledby="case-info-title"><h2 id="case-info-title" className={styles.cardTitle}>案件資訊</h2><dl className={c.infoList}><Info label="聯絡人">{data.contact_name ?? data.contact_email ?? "未指定"}</Info><Info label="負責業務">{data.owner_name ?? "未指定"}</Info><Info label="開案日">{formatDate(data.opened_at)}</Info><Info label={closed ? "結案日" : "下一次追蹤"}>{closed ? formatDate(data.closed_at) : data.next_follow_up ? formatDate(data.next_follow_up) : "尚未設定"}</Info></dl><div className={c.infoActions}><Link className={c.actionLink} to={`/companies/${data.company_id}`}>查看公司資料</Link>{!closed && <MoreActions data={data} />}</div></aside>
     </div>
 
     {closed && <p className={styles.hint}>這件案件已結案。</p>}
@@ -165,18 +165,17 @@ function UpdateForm({ data, open, onOpenChange }: { data: CaseDetail; open: bool
   const [contactId, setContactId] = useState<number | null>(data.contact_id);
   const [note, setNote] = useState("");
   const [followUp, setFollowUp] = useState("");
-  const [amount, setAmount] = useState("");
   const closing = result === "won" || result === "lost";
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    mutation.mutate({ id: data.case_id, body: { channel, result, contact_id: contactId, note: note.trim() || null, next_follow_up: closing ? null : followUp || null, amount_twd: result === "won" && amount ? Number(amount) : null } }, { onSuccess: () => { setNote(""); setFollowUp(""); setAmount(""); onOpenChange(false); } });
+    mutation.mutate({ id: data.case_id, body: { channel, result, contact_id: contactId, note: note.trim() || null, next_follow_up: closing ? null : followUp || null, amount_twd: null } }, { onSuccess: () => { setNote(""); setFollowUp(""); onOpenChange(false); } });
   };
 
   return <Modal open={open} onOpenChange={onOpenChange} title="記錄聯絡結果"><form className={c.form} onSubmit={submit}>
     <div className={c.formRow}><label className={styles.field}><span className={styles.label}>管道</span><select className={styles.input} value={channel} onChange={(event) => setChannel(event.target.value as Channel)}>{CHANNELS.map((item) => <option key={item} value={item}>{CASE_CHANNEL_LABELS[item]}</option>)}</select></label><label className={styles.field}><span className={styles.label}>結果</span><select className={styles.input} value={result} onChange={(event) => setResult(event.target.value as Result)}>{results.map((item) => <option key={item} value={item}>{CASE_RESULT_LABELS[item]}</option>)}</select></label><label className={styles.field}><span className={styles.label}>聯絡人</span><select className={styles.input} value={contactId ?? ""} onChange={(event) => setContactId(event.target.value ? Number(event.target.value) : null)}><option value="">（未指定）</option>{data.contacts.map((contact) => <option key={contact.contact_id} value={contact.contact_id}>{contact.name ?? contact.email}</option>)}</select></label></div>
     <label className={styles.field}><span className={styles.label}>客戶說了什麼？</span><textarea className={`${styles.input} ${c.note}`} rows={4} maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} /></label>
-    <div className={c.formRow}>{!closing && <label className={styles.field}><span className={styles.label}>下一次追蹤</span><input type="date" className={styles.input} min={taipeiToday()} value={followUp} onChange={(event) => setFollowUp(event.target.value)} /></label>}{result === "won" && <label className={styles.field}><span className={styles.label}>成案金額（新台幣，選填）</span><input type="number" inputMode="numeric" min={0} step={1} className={styles.input} value={amount} onChange={(event) => setAmount(event.target.value)} /></label>}</div>
+    <div className={c.formRow}>{!closing && <label className={styles.field}><span className={styles.label}>下一次追蹤</span><input type="date" className={styles.input} min={taipeiToday()} value={followUp} onChange={(event) => setFollowUp(event.target.value)} /></label>}</div>
     <div className={c.modalActions}><Button onClick={() => onOpenChange(false)}>取消</Button><Button type="submit" variant="primary" busy={mutation.isPending}>儲存紀錄</Button></div><InlineError error={mutation.error} />
   </form></Modal>;
 }
