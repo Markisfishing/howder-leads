@@ -26,6 +26,8 @@ export const keys = {
   cases: (q: object) => ["cases", q] as const,
   case: (id: number) => ["case", id] as const,
   reminders: ["reminders"] as const,
+  sentMail: (q: object) => ["sentMail", q] as const,
+  sentHistory: (id: number) => ["sentMail", "history", id] as const,
   overview: (q: object) => ["overview", q] as const,
 };
 
@@ -270,3 +272,14 @@ export const useAddTracking = () => useCaseMutation(ep.addTracking);
 /** 預覽名單依動作篩選（後端篩，涵蓋整批不只前 500 列） */
 export const useImportRows = (id: number, action: string) =>
   useQuery({ queryKey: ["import-rows", id, action], queryFn: () => ep.getImport(id, action), enabled: action !== "all" });
+
+// ---------- 寄信紀錄（L-11c）----------
+export const useSentRecipients = (q: ep.SentMailQuery) =>
+  useQuery({ queryKey: keys.sentMail(q), queryFn: () => ep.listSentRecipients(q), placeholderData: keepPreviousData });
+/** messageId 為 null 時不查（沒有展開任何一列） */
+export const useSentHistory = (messageId: number | null) =>
+  useQuery({
+    queryKey: keys.sentHistory(messageId ?? 0),
+    queryFn: () => ep.getSentHistory(messageId as number),
+    enabled: messageId !== null,
+  });

@@ -1,0 +1,53 @@
+/* 寄信紀錄（L-11c）：手機一個收件者一張卡；平板以上變成表格欄位。 */
+.page { display: grid; gap: var(--space-5); min-width: 0; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-2); padding: var(--space-2); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface-muted); }
+.searchField { display: flex; flex: 1 1 16rem; align-items: center; gap: var(--space-2); min-width: 12rem; padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text-muted); }
+.searchField input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; }
+/* 搜尋框的輸入欄沒有外框，改由外層在鍵盤聚焦時顯示焦點框 */
+.searchField:focus-within { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--focus-width); }
+.compactField { display: flex; flex: 1 1 10rem; }
+.compactField select { width: 100%; padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.dateField { display: flex; flex: 1 1 10rem; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+.dateField input { flex: 1; min-width: 0; padding: var(--space-2); border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
+
+.listCard { display: grid; gap: var(--space-3); min-width: 0; }
+.listHeader { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); }
+.summary { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.header { display: none; }
+.list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.item { border: var(--border-width) solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-3); }
+/* 手機：收件者與「每一封」按鈕同一行；公司、寄過各佔一行；寄件業務與案件同一行 */
+.row > :nth-child(1) { grid-column: 1; grid-row: 1; }
+.row > :nth-child(6) { grid-column: 2; grid-row: 1; align-self: start; }
+.row > :nth-child(2), .row > :nth-child(3) { grid-column: 1 / -1; }
+.row > :nth-child(5) { justify-self: end; }
+
+.recipient, .sent { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.recipient strong { overflow-wrap: anywhere; }
+.recipient small, .sent small, .muted { color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.recipient small { flex-basis: 100%; }
+.company { min-width: 0; overflow-wrap: anywhere; }
+.caseLink { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); color: inherit; text-decoration: none; }
+.caseLink:hover .caseNo { text-decoration: underline; }
+.caseNo { color: var(--color-accent-hover); font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--font-weight-bold); }
+.toggle { justify-self: end; }
+.toggle button { min-width: 5rem; }
+
+.history { padding: var(--space-3); border-top: var(--border-width) solid var(--color-border); background: var(--color-surface-muted); }
+.historyList { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.historyItem { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--color-surface); }
+.subject { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; font-weight: var(--font-weight-bold); }
+
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+
+@media (min-width: 1024px) {
+  .header, .row { grid-template-columns: minmax(12rem, 1.6fr) minmax(10rem, 1.4fr) minmax(11rem, 1.4fr) minmax(6rem, 0.8fr) minmax(8rem, 1fr) 5.5rem; gap: var(--space-3); }
+  .header { display: grid; padding: 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: var(--font-weight-bold); }
+  .row > :nth-child(n) { grid-column: auto; grid-row: auto; }
+  .row > :nth-child(5) { justify-self: start; }
+  .row > :nth-child(6) { align-self: center; }
+  .sent { display: grid; justify-items: start; gap: var(--space-1); }
+}

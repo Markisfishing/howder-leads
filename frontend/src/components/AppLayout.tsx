@@ -52,6 +52,7 @@ export function AppLayout() {
             <ul className={styles.list}>
               <li><NavLink to="/recommendations" className={linkClass}><Icon name="review" className={styles.icon} />今日審核</NavLink></li>
               <li><NavLink to="/campaigns" className={linkClass}><Icon name="mail" className={styles.icon} />邀請信</NavLink></li>
+              <li><NavLink to="/sent-mail" className={linkClass}><Icon name="send" className={styles.icon} />寄信紀錄</NavLink></li>
               <li><NavLink to="/cases" className={linkClass}><Icon name="case" className={styles.icon} />案件</NavLink></li>
               <li><NavLink to="/performance" className={linkClass}><Icon name="chart" className={styles.icon} />績效</NavLink></li>
             </ul>

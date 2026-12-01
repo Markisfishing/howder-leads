@@ -30,8 +30,11 @@ import type {
   OverviewQuery,
   MailConnection,
   RejectReason,
+  MailMode,
   RenderedMail,
   SendResult,
+  SentMail,
+  SentRecipientList,
   TemplateVariable,
   User,
   UserPatch,
@@ -302,3 +305,17 @@ export const unsubscribeCase = (id: number, contactId?: number | null, wholeComp
     json: { contact_id: contactId ?? null, whole_company: wholeCompany },
   });
 export const getReminders = () => api<ReminderItem[]>("/reminders");
+
+// ---------- 寄信紀錄（L-11b、L-11c）----------
+export interface SentMailQuery {
+  q?: string | null;
+  sender?: number | null;
+  mode?: MailMode | null;
+  sent_from?: string | null;
+  sent_to?: string | null;
+  page?: number;
+  page_size?: number;
+}
+export const listSentRecipients = (q: SentMailQuery) => api<SentRecipientList>("/sent-mail", { query: { ...q } });
+/** 這封信的收件者所有寄過的信（用 message_id 查，email 不放進網址） */
+export const getSentHistory = (messageId: number) => api<SentMail[]>(`/sent-mail/${messageId}/history`);

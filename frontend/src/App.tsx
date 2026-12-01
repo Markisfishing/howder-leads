@@ -30,6 +30,9 @@ const AdminTemplatesPage = lazy(() =>
     default: m.AdminTemplatesPage,
   })),
 );
+const SentMailPage = lazy(() =>
+  import("./pages/sentMail/SentMailPage").then((m) => ({ default: m.SentMailPage })),
+);
 const CasesPage = lazy(() =>
   import("./pages/cases/CasesPage").then((m) => ({ default: m.CasesPage })),
 );
@@ -117,6 +120,7 @@ export function App() {
           <Route path="campaigns/:id" element={<CampaignReviewPage />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route path="performance" element={<PerformancePage />} />
+          <Route path="sent-mail" element={<SentMailPage />} />
           <Route path="cases" element={<CasesPage />} />
           <Route path="cases/:id" element={<CasesPage />} />
           <Route

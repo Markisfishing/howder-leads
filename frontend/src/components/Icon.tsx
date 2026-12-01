@@ -13,7 +13,8 @@ export type IconName =
   | "search"
   | "users"
   | "eye"
-  | "eyeOff";
+  | "eyeOff"
+  | "send";
 
 const PATHS: Record<IconName, string> = {
   home: "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",
@@ -27,6 +28,7 @@ const PATHS: Record<IconName, string> = {
   users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6",
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   eyeOff: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4 4l16 16",
+  send: "M22 2L11 13M22 2l-7 20-4-9-9-4z",
 };
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {

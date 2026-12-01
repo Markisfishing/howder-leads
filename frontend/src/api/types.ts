@@ -495,3 +495,42 @@ export interface PerfTable {
 }
 
 export type PerfBreakdown = "stars" | "source" | "tag" | "template" | "rep";
+
+// ---------- 寄信紀錄（L-11b、L-11c）----------
+export type MailMode = "sandbox" | "live";
+
+export interface SentMail {
+  message_id: number;
+  sent_at: string;
+  sender_id: number;
+  sender_name: string | null;
+  mail_mode: MailMode;
+  transport: "graph" | "smtp" | null;
+  to_email: string;
+  to_name: string | null;
+  subject: string;
+  company_id: number;
+  company_name: string;
+  contact_id: number | null;
+  unsubscribed: boolean;
+  campaign_id: number;
+  campaign_name: string;
+  case_id: number | null;
+  case_no: string | null;
+  case_status: CaseStatus | null;
+}
+
+/** 一個收件地址一列：最近一封信的資料，加上寄過幾封 */
+export interface SentRecipient extends SentMail {
+  send_count: number;
+  first_sent_at: string;
+  last_sent_at: string;
+}
+
+export interface SentRecipientList {
+  items: SentRecipient[];
+  total: number;
+  messages: number;
+  page: number;
+  page_size: number;
+}
