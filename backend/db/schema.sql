@@ -9,11 +9,13 @@ CREATE TYPE user_role AS ENUM ('sales', 'manager', 'admin');
 
 CREATE TABLE app_user (
     user_id       BIGSERIAL PRIMARY KEY,
-    email         TEXT NOT NULL UNIQUE,              -- 公司 Microsoft 帳號
+    email         TEXT NOT NULL UNIQUE,              -- 公司 Microsoft 帳號或自助註冊的 email（ADR 0011）
     display_name  TEXT NOT NULL,
     role          user_role NOT NULL DEFAULT 'sales',
     is_active     BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    approved_at   TIMESTAMPTZ DEFAULT now(),         -- 開通時間；自助註冊待開通時是 NULL（ADR 0011）
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT ck_app_user_active_approved CHECK (NOT is_active OR approved_at IS NOT NULL)
 );
 
 -- ---------- 維度表 ----------
