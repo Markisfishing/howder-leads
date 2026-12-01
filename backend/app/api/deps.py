@@ -10,7 +10,7 @@ from app.config import Settings, get_settings
 from app.db import get_db
 from app.errors import AppError
 from app.models import AppUser
-from app.services.auth import Identity, get_or_create_user, verify_entra_token
+from app.services.auth import Identity, get_or_create_user, verify_entra_token, verify_supabase_token
 
 
 def current_user(
@@ -20,7 +20,9 @@ def current_user(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> AppUser:
-    if settings.auth_mode == "dev":
+    has_bearer = bool(authorization and authorization.lower().startswith("bearer "))
+    # demo 假登入（X-Dev-User）：dev 模式一律用；supabase 模式只在公開 demo 時和 Email 登入並存（ADR 0011）
+    if settings.demo_login_enabled and (settings.auth_mode == "dev" or (x_dev_user and not has_bearer)):
         if not x_dev_user:
             raise AppError("UNAUTHORIZED", "請先登入", 401)
         email = x_dev_user.strip().lower()
@@ -29,9 +31,13 @@ def current_user(
             raise AppError("DEMO_PASSWORD_WRONG", "demo 密碼不對", 401)
         identity = Identity(email=email, display_name=email.split("@")[0])
     else:
-        if not authorization or not authorization.lower().startswith("bearer "):
+        if not authorization or not has_bearer:
             raise AppError("UNAUTHORIZED", "請先登入", 401)
-        identity = verify_entra_token(authorization[7:], settings)
+        token = authorization[7:]
+        if settings.auth_mode == "supabase":
+            identity = verify_supabase_token(token, settings)
+        else:
+            identity = verify_entra_token(token, settings)
     return get_or_create_user(db, identity, settings)
 
 

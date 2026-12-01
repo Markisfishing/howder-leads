@@ -68,6 +68,11 @@ class AppUser(Base):
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    @property
+    def is_pending(self) -> bool:
+        """自助註冊、還沒被管理員開通。"""
+        return not self.is_active and self.approved_at is None
+
 
 class DimIndustry(Base):
     __tablename__ = "dim_industry"

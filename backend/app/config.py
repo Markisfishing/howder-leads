@@ -16,9 +16,13 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://postgres@127.0.0.1:5432/howder"
 
     # 登入：dev 模式用 X-Dev-User header 模擬登入，只能在非正式環境使用
-    auth_mode: Literal["dev", "entra"] = "dev"
+    # supabase = Email 註冊／登入（Supabase Auth，ADR 0011），註冊後要管理員開通
+    auth_mode: Literal["dev", "entra", "supabase"] = "dev"
     entra_tenant_id: str = ""
     entra_client_id: str = ""
+    # Supabase Auth（ADR 0011）：專案網址（驗 issuer、取 JWKS）；舊專案用 HS256 共用密鑰時才填 SUPABASE_JWT_SECRET
+    supabase_url: str = ""
+    supabase_jwt_secret: str = ""
     bootstrap_admin_emails: str = ""  # 逗號分隔；第一次登入就給 admin 角色
 
     # 寄信：sandbox 不會真的寄出（CLAUDE.md 第 6 節）
@@ -106,15 +110,22 @@ class Settings(BaseSettings):
                 raise ValueError("PUBLIC_DEMO=true 一律要 MAIL_MODE=sandbox（demo 不可以真的寄信）")
             if not self.demo_password:
                 raise ValueError("PUBLIC_DEMO=true 需要 DEMO_PASSWORD（沒有密碼不可以把假登入開在網路上）")
-            if self.auth_mode != "dev":
-                raise ValueError("PUBLIC_DEMO=true 是給 AUTH_MODE=dev 用的")
+            if self.auth_mode == "entra":
+                raise ValueError("PUBLIC_DEMO=true 是給 AUTH_MODE=dev 或 supabase 用的")
         if self.llm_concurrency < 1 or self.llm_timeout_seconds <= 0:
             raise ValueError("LLM_CONCURRENCY 必須大於 0，LLM_TIMEOUT_SECONDS 必須大於 0")
         if self.daily_send_limit < 1 or self.send_per_minute < 1:
             raise ValueError("DAILY_SEND_LIMIT 與 SEND_PER_MINUTE 必須大於 0")
         if self.auth_mode == "entra" and not (self.entra_tenant_id and self.entra_client_id):
             raise ValueError("AUTH_MODE=entra 需要 ENTRA_TENANT_ID 與 ENTRA_CLIENT_ID")
+        if self.auth_mode == "supabase" and not self.supabase_url.startswith("https://"):
+            raise ValueError("AUTH_MODE=supabase 需要 SUPABASE_URL（https://xxx.supabase.co）")
         return self
+
+    @property
+    def demo_login_enabled(self) -> bool:
+        """X-Dev-User 假登入能不能用：dev 模式一律可以；supabase 模式只在公開 demo（有 demo 密碼）時並存。"""
+        return self.auth_mode == "dev" or (self.auth_mode == "supabase" and self.public_demo)
 
     @property
     def allowlist(self) -> tuple[str, ...]:
