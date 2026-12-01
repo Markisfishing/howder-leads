@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.orm import Session
 
 from app.domain import import_rules
@@ -443,13 +443,22 @@ def industry_lookup(db: Session) -> dict[str, int]:
 
 
 # ---------- 3. 預覽 ----------
+_IN_CHUNK = 5000  # IN 清單每次最多幾個（psycopg 參數上限 65535）
+
+
 def _current_state(db: Session, tax_ids: list[str]) -> dict[tuple[str, str], dict[str, Any]]:
+    state: dict[tuple[str, str], dict[str, Any]] = {}
+    for start in range(0, len(tax_ids), _IN_CHUNK):
+        _fill_state(db, tax_ids[start : start + _IN_CHUNK], state)
+    return state
+
+
+def _fill_state(db: Session, tax_ids: list[str], state: dict[tuple[str, str], dict[str, Any]]) -> None:
     stmt = (
         select(Company, Classification)
         .outerjoin(Classification, (Classification.company_id == Company.company_id) & Classification.is_current)
         .where(Company.tax_id.in_(tax_ids))
     )
-    state: dict[tuple[str, str], dict[str, Any]] = {}
     for company, cl in db.execute(stmt):
         state[(company.country, company.tax_id)] = {
             "name": company.name,
@@ -470,7 +479,6 @@ def _current_state(db: Session, tax_ids: list[str]) -> dict[tuple[str, str], dic
             "tags": sorted(cl.tags or []) if cl else [],
             "website_verified": company.website_verified,
         }
-    return state
 
 
 def build_preview(db: Session, parsed: ParsedFile) -> list[dict[str, Any]]:
@@ -544,10 +552,16 @@ def commit_batch(db: Session, batch: ImportBatch, user: AppUser | None) -> Impor
         db.add(run)
         db.flush()
 
-    existing = {
-        (c.country, c.tax_id): c
-        for c in db.scalars(select(Company).where(Company.tax_id.in_([r["tax_id"] for r in to_write])))
-    }
+    # 整批寫入（L-06）：線上版 Vercel 函式最多 60 秒，逐列 flush 一萬多列會逾時。
+    # 公司用 ORM 一次 flush（psycopg 會合併成多列 INSERT … RETURNING），分類與紀錄用整批 INSERT。
+    existing: dict[tuple[str, str], Company] = {}
+    write_ids = list({r["tax_id"] for r in to_write})
+    for start in range(0, len(write_ids), _IN_CHUNK):
+        for c in db.scalars(select(Company).where(Company.tax_id.in_(write_ids[start : start + _IN_CHUNK]))):
+            existing[(c.country, c.tax_id)] = c
+
+    written: list[tuple[Company, dict[str, Any], str]] = []
+    updated_ids: list[int] = []
     for r in to_write:
         company = existing.get((r["country"], r["tax_id"]))
         if company is None:
@@ -563,10 +577,10 @@ def commit_batch(db: Session, batch: ImportBatch, user: AppUser | None) -> Impor
                 first_batch_id=batch.batch_id,
             )
             db.add(company)
-            db.flush()
+            existing[(r["country"], r["tax_id"])] = company  # 同一個檔案重複的統編只建一家
             note = "匯入新增"
         else:
-            if company.website_url != r["website_url"]:
+            if company.company_id is not None and company.website_url != r["website_url"]:
                 site_service.invalidate(db, company.company_id)  # 官網換了，舊摘要不再可信
             company.name = r["name"]
             company.website_url = r["website_url"]
@@ -574,44 +588,65 @@ def commit_batch(db: Session, batch: ImportBatch, user: AppUser | None) -> Impor
             company.country = r["country"]
             company.url_status = r["url_status"]
             company.source = r["source"]
-            for old_cl in db.scalars(
-                select(Classification).where(Classification.company_id == company.company_id, Classification.is_current)
-            ):
-                old_cl.is_current = False
-            db.flush()
+            if company.company_id is not None:
+                updated_ids.append(company.company_id)
             note = f"匯入更新：{', '.join(r['changed_fields'])}"
+        written.append((company, r, note))
+    db.flush()  # 取得新公司的 company_id
+
+    # 舊的分類改成不是最新（整批一條 UPDATE），再整批寫入新分類
+    for start in range(0, len(updated_ids), _IN_CHUNK):
+        db.execute(
+            update(Classification)
+            .where(Classification.company_id.in_(updated_ids[start : start + _IN_CHUNK]), Classification.is_current)
+            .values(is_current=False)
+            .execution_options(synchronize_session=False)
+        )
+    if written:
         assert run is not None
-        db.add(
-            Classification(
-                company_id=company.company_id,
-                run_id=run.run_id,
-                industry_id=r["industry_id"],
-                customer_type=r["customer_type"],
-                likelihood=r["likelihood"],
-                is_competitor=r["is_competitor"],
-                priority=r["priority"],
-                score=r["score"],
-                reason=r["reason"],
-                fit_stars=r["fit_stars"],
-                product_type=r["product_type"],
-                tags=r["tags"],
-                is_current=True,
-            )
+        user_id = user.user_id if user else None
+        db.execute(
+            insert(Classification),
+            [
+                {
+                    "company_id": company.company_id,
+                    "run_id": run.run_id,
+                    "industry_id": r["industry_id"],
+                    "customer_type": r["customer_type"],
+                    "likelihood": r["likelihood"],
+                    "is_competitor": r["is_competitor"],
+                    "priority": r["priority"],
+                    "score": r["score"],
+                    "reason": r["reason"],
+                    "fit_stars": r["fit_stars"],
+                    "product_type": r["product_type"],
+                    "tags": r["tags"],
+                    "is_current": True,
+                }
+                for company, r, _ in written
+            ],
         )
-        db.add(
-            ActivityLog(
-                company_id=company.company_id,
-                user_id=user.user_id if user else None,
-                action="import",
-                to_value=f"batch {batch.batch_id}",
-                note=note,
-            )
+        db.execute(
+            insert(ActivityLog),
+            [
+                {
+                    "company_id": company.company_id,
+                    "user_id": user_id,
+                    "action": "import",
+                    "to_value": f"batch {batch.batch_id}",
+                    "note": note,
+                }
+                for company, _, note in written
+            ],
         )
-        db.flush()
         # E：只替已通過，或正在審核佇列（pending_review 的 A/B/C）排官網摘要；
         # D 級之後被通過或業務手動抓取時才會排，已排除的公司不因重新匯入再次佔用佇列。
-        if company.status == "approved" or (company.status == "pending_review" and r["priority"] in ("A", "B", "C")):
-            site_service.schedule_if_needed(db, company, user.user_id if user else None, bulk=True)
+        wants_summary = [
+            company
+            for company, r, _ in written
+            if company.status == "approved" or (company.status == "pending_review" and r["priority"] in ("A", "B", "C"))
+        ]
+        site_service.schedule_many(db, wants_summary, user_id)
 
     contacts_created = _write_contacts(db, batch)
     if batch.contacts is not None:

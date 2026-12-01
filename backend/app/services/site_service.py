@@ -98,16 +98,11 @@ def invalidate(db: Session, company_id: int) -> None:
         db.delete(row)
 
 
-def schedule_if_needed(
-    db: Session, company: Company, user_id: int | None = None, *, bulk: bool = False, front: bool = False
-) -> bool:
-    """有官網、而且還沒有成功的摘要（或網址變了）才排。回傳有沒有排。
+def schedule_if_needed(db: Session, company: Company, user_id: int | None = None, *, front: bool = False) -> bool:
+    """有官網、而且還沒有成功的摘要（或網址變了）才排。回傳有沒有排。匯入的整批排程用 schedule_many。
 
-    inline 模式（ADR 0010）沒有常駐 worker：匯入這種一次上千家的 bulk 排程不做，改成「用到才抓」。
     front：排到最前面（例如 AI 批次寫信前，要先抓完摘要再寫）。
     """
-    if bulk and get_settings().job_mode == "inline":
-        return False
     if not company.website_url:
         return False
     row = get_summary(db, company.company_id)
@@ -115,6 +110,49 @@ def schedule_if_needed(
         return False
     queued = enqueue_now(db, company.company_id, user_id) if front else enqueue(db, company.company_id, user_id)
     return queued is not None
+
+
+def schedule_many(db: Session, companies: list[Company], user_id: int | None = None) -> int:
+    """匯入用的整批排程：規則和 schedule_if_needed 一樣，但查詢與新增都整批做（L-06）。
+
+    逐家查摘要、查佇列、再新增，一萬家就是好幾萬次資料庫往返；這裡固定幾條 SQL。回傳排了幾家。
+    inline 模式（ADR 0010）沒有常駐 worker：一次上千家的匯入排程不做，改成「用到才抓」。
+    """
+    if get_settings().job_mode == "inline":
+        return 0
+    ids = list(dict.fromkeys(c.company_id for c in companies if c.website_url))
+    if not ids:
+        return 0
+    skip: set[int] = set()
+    for start in range(0, len(ids), _CHUNK):
+        chunk = ids[start : start + _CHUNK]
+        skip.update(
+            db.scalars(
+                select(CompanySiteSummary.company_id).where(
+                    CompanySiteSummary.company_id.in_(chunk), CompanySiteSummary.status == "ok"
+                )
+            )
+        )
+        skip.update(
+            db.scalars(
+                select(Job.payload["company_id"].as_integer()).where(
+                    Job.kind == KIND,
+                    Job.status.in_(("queued", "running")),
+                    Job.payload["company_id"].as_integer().in_(chunk),
+                )
+            )
+        )
+    new_jobs = [
+        Job(kind=KIND, payload={"company_id": cid}, created_by=user_id, max_attempts=2)
+        for cid in ids
+        if cid not in skip
+    ]
+    db.add_all(new_jobs)
+    db.flush()
+    return len(new_jobs)
+
+
+_CHUNK = 5000  # IN 清單每次最多幾個（psycopg 參數上限 65535）
 
 
 # ---------- worker ----------

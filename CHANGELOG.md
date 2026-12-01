@@ -5,6 +5,32 @@
 
 ---
 
+## 2026-12-01｜線上版匯入大檔案出現「發生未預期錯誤」：確認匯入改整批寫入、平台錯誤頁給中文訊息
+
+**改了哪些檔案**
+- `frontend/src/api/client.ts`、`errorMessages.ts`（＋`client.test.ts`）：回應不是 JSON（Vercel 或代理伺服器自己的錯誤頁）時，依 `x-vercel-error` header 或狀態碼轉成 `SERVER_TIMEOUT`（504）、`PAYLOAD_TOO_LARGE`（413）、`SERVER_ERROR`（其他 5xx），顯示明確中文
+- `backend/app/services/importer.py`：`commit_batch` 改整批寫入（公司一次 flush、舊分類一條 UPDATE、新分類與 activity_log 整批 INSERT）；預覽與確認的 `IN` 查詢每 5,000 筆分段
+- `backend/app/services/site_service.py`：新增 `schedule_many`（匯入整批排官網摘要）；`schedule_if_needed` 拿掉不再使用的 `bulk` 參數
+- `backend/tests/test_import_bulk.py`：`test_l_06_*`（確認匯入的 SQL 數量不隨列數成長、更新時只留一筆最新分類）
+- `PROGRESS.md`：L-06 註記進行中
+
+**解決了什麼問題**
+- Mark 本機匯入正常，別人在線上版（`howder-leads.vercel.app`）匯入 `統一格式_公司名單.xlsx` 出現「發生未預期的錯誤」。原因：確認匯入逐列寫資料庫（300 列要 1,806 條 SQL），台灣 1.3 萬列在本機要 52 秒、全部 3.9 萬列要 95 秒，線上版經網路連 Supabase 更慢，超過 Vercel 函式 60 秒上限被中斷；Vercel 回的是純文字錯誤頁、HTTP/2 沒有 statusText，前端只能顯示最籠統的訊息
+- 改完後本機台灣 1.3 萬列確認匯入約 6.5 秒；300 列的 SQL 數量從 1,806 條降到和 5 列差不多
+
+**做了哪些決定**
+- 先加速、不改成背景工作：線上版是 inline 模式（ADR 0010）沒有常駐 worker，整批寫入就夠的話不用多一套分批流程
+- Vercel 免費方案的執行紀錄只保留 1 小時，查不到當時那次請求；「逾時」是依本機量測推算，修正後請對方再匯入一次確認
+
+**還沒處理的問題**
+- 線上版還沒實測；上傳＋預覽整份檔案在本機要 13～29 秒（主要是解析 3.9 萬列），線上可能接近上限
+- 檔案 4.4 MB，很接近 Vercel 請求大小上限 4.5 MB，檔案再大就會被平台擋下（現在至少會顯示「檔案太大」）
+
+**下一步**
+- L-06：部署後在線上版實際匯入（台灣、全部各一次），不夠快再改成分批確認；之後 L-05c
+
+---
+
 ## 2026-12-01｜L-05b 國別 → 信件語言對照
 
 **改了哪些檔案**
