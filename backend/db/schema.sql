@@ -239,9 +239,15 @@ CREATE TABLE email_message (                        -- 實際寄出的信
     sender_id         BIGINT NOT NULL REFERENCES app_user(user_id),
     graph_message_id  TEXT,                          -- Microsoft Graph 的 id
     conversation_id   TEXT,                          -- 用來比對回覆
-    sent_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+    sent_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    to_email          TEXT NOT NULL,                 -- 0023：寄出當下的收件地址（快照，L-11a）
+    to_name           TEXT,                          -- 0023
+    subject           TEXT NOT NULL,                 -- 0023
+    mail_mode         TEXT NOT NULL CONSTRAINT ck_message_mail_mode CHECK (mail_mode IN ('sandbox','live')),  -- 0023
+    transport         TEXT CONSTRAINT ck_message_transport CHECK (transport IS NULL OR transport IN ('graph','smtp'))  -- 0023；sandbox 為空
 );
 CREATE INDEX idx_message_sender_sent ON email_message(sender_id, sent_at);  -- 0003：每日上限
+CREATE INDEX ix_message_to_email_sent ON email_message(lower(to_email), sent_at);  -- 0023：依收件者查寄信紀錄
 
 CREATE TABLE email_event (
     event_id      BIGSERIAL PRIMARY KEY,

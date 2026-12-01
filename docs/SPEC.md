@@ -351,7 +351,7 @@ PostgreSQL 16，完整的 DDL 在 [`backend/db/schema.sql`](../backend/db/schema
 | 回饋 | `review` | 業務審核（排除一定要有原因）；原本盲標用的 `gold_label` 表已在 0016 移除 |
 | 聯絡 | `contact` | 聯絡人、來源（website／business_card／referral／exhibition／manual）和退訂狀態；同一家公司 email 不重複 |
 | 官網摘要 | `company_site_summary` | 每家公司一筆：官網網址、摘要、狀態（ok／failed）、錯誤代碼、抓取時間（M4-08、0015）；只存產品與產業描述，不存人名、email、電話 |
-| 郵件 | `mail_attachment`、`email_template`、`campaign`、`email_draft`、`email_message`、`email_event` | 模板（`family_id` 串起各版本，修改就新增版本；`dm_attachment_id` 指向公司 DM，0018）→ 批次 → 草稿（業務編輯純文字 `body_text`，系統轉成 `body_html`；含原稿、排程時間、寄送嘗試次數、最後錯誤、產生方式／模型／prompt 版本）→ 實際寄出 → 事件 |
+| 郵件 | `mail_attachment`、`email_template`、`campaign`、`email_draft`、`email_message`、`email_event` | 模板（`family_id` 串起各版本，修改就新增版本；`dm_attachment_id` 指向公司 DM，0018）→ 批次 → 草稿（業務編輯純文字 `body_text`，系統轉成 `body_html`；含原稿、排程時間、寄送嘗試次數、最後錯誤、產生方式／模型／prompt 版本）→ 實際寄出（存寄出當下的收件地址、收件人、主旨與寄送模式 sandbox／live 快照，0023）→ 事件 |
 | 成果 | `sales_case`、`case_update`、`activity_log` | 案件（編號 `case_no` C-0001；來源 `email`／`tracking`；狀態 sent／tracking／replied／negotiating／no_response／won／lost；下次追蹤日、成交金額；同一家公司同時只有一件未結案）→ 回填紀錄（管道、結果、備註、下次追蹤日、金額、客戶態度 `sentiment`／來源 `sentiment_source`〔ai 判斷或業務手動修正，0014〕；系統事件管道為 `system`）；所有變更的稽核紀錄。原 `opportunity` 在 0006 移除 |
 | 背景工作 | `job` | PostgreSQL 佇列（ADR 0003）：`kind`、`status`、`run_after`（排程與重試）、`attempts`；新增時 `NOTIFY job_queued` |
 | 寄信權杖 | `user_mail_credential` | 每位業務一筆 Fernet 加密的 MSAL 權杖快取與連結狀態（ADR 0005） |
