@@ -35,7 +35,7 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 | `PUBLIC_DEMO` | `true` | 開了之後：一定要 `MAIL_MODE=sandbox`、一定要 `DEMO_PASSWORD` |
 | `DEMO_PASSWORD` | 自己訂一組 | 輸入其他 email 登入時要填；只給要看 demo 的人 |
 | `DEMO_OPEN_ACCOUNTS` | 不用設 | 預設 `admin@example.com,sales1@example.com,sales2@example.com`：登入頁「快速登入」這三個按一下就進去、不用密碼。設成空字串 = 全部都要密碼 |
-| `AUTH_MODE` | `dev` | |
+| `AUTH_MODE` | `supabase` | 2026-12-01 起改用 Email 註冊／登入（ADR 0011），快速登入仍保留；設定見 [auth-setup.md](auth-setup.md) |
 | `MAIL_MODE` | `sandbox` | **信只寫進資料庫，不會真的寄出**（CLAUDE.md 第 6 節） |
 | `JOB_MODE` | `inline` | 背景工作由前端呼叫 `/jobs/run` 就地做 |
 | `DB_NULL_POOL` | `true` | 函式用完即關，不佔資料庫連線 |
@@ -55,7 +55,7 @@ Project Settings → Environment Variables（Production）。**這些值只放 V
 
 | 變數 | 值 |
 |---|---|
-| `VITE_AUTH_MODE` | `dev` |
+| `VITE_AUTH_MODE` | `supabase`（另需 `VITE_SUPABASE_URL`、`VITE_SUPABASE_PUBLISHABLE_KEY`） |
 | `VITE_DEMO_PASSWORD` | `1`（登入頁會多一個 Demo 密碼欄位） |
 
 要開放 Email 自助註冊／登入（ADR 0011）時，`AUTH_MODE`、`VITE_AUTH_MODE` 改成 `supabase` 並加上 Supabase 的設定，步驟見 [auth-setup.md](auth-setup.md)。

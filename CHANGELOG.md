@@ -5,6 +5,30 @@
 
 ---
 
+## 2026-12-01｜線上 demo 切換為 Email 註冊／登入並實測（A-02）
+
+**改了哪些檔案**
+- `PROGRESS.md`：刪除 A-02，狀態表改回 M6-09
+- `docs/deploy-vercel-demo.md`：環境變數表改成 `AUTH_MODE=supabase`、`VITE_AUTH_MODE=supabase`
+- `docs/adr/0011-supabase-email-signup.md`：狀態改為已上線
+
+**解決了什麼問題**
+- Supabase：最短密碼 8、Site URL 與 Redirect URLs（Allow signups、Confirm email 原本就開著）；Vercel：`AUTH_MODE`、`VITE_AUTH_MODE` 改 supabase，新增 `SUPABASE_URL`、`VITE_SUPABASE_URL`、`VITE_SUPABASE_PUBLISHABLE_KEY` 並重新部署（Mark 用 Chrome 擴充功能操作）
+- 正式站實測全部通過：註冊 → 收驗證信、點連結後顯示「等管理員開通」→ demo 管理員側欄出現待開通 1 → 開通（角色業務）→ 測試帳號登入進首頁、沒有管理選單 → 錯密碼與不存在帳號都顯示「Email 或密碼錯誤」→ 忘記密碼收信、設定新密碼後直接進首頁
+
+**做了哪些決定**
+- 測試帳號用 Mark 提供的信箱，保留為業務角色；測試密碼只放在暫存檔，Mark 重設密碼後已刪除
+
+**還沒處理的問題**
+- 用 demo 快速登入後重新整理，`/me` 會呼叫兩次（Supabase 的登入狀態晚一步回報），沒有錯誤，只是多一次請求
+- Supabase 後台在 Claude in Chrome 下操作一直逾時，之後後台設定改給 Mark prompt 操作
+- 驗證信、重設信仍是 Supabase 英文預設模板與內建寄信（A-03）
+
+**下一步**
+- M6-09 → A-03
+
+---
+
 ## 2026-12-01｜線上資料庫套用 0021、側欄待開通數量
 
 **改了哪些檔案**

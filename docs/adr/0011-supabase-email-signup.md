@@ -1,7 +1,7 @@
 # 0011 Email 自助註冊／登入改用 Supabase Auth，註冊後由管理員開通
 
 - 日期：2026-12-01
-- 狀態：已實作（`AUTH_MODE=supabase`、migration 0021、`/admin/users`）；Supabase 後台與 Vercel 環境變數還沒設定，線上 demo 仍是 `AUTH_MODE=dev`
+- 狀態：已上線（2026-12-01 線上 demo 改為 `AUTH_MODE=supabase`，註冊、驗證信、開通、登入、忘記密碼都實測通過）
 - 相關：ADR 0007（個人 Microsoft 帳號）、0009／0010（Supabase、Vercel demo）；參考 `D:\project\threads-analyzer` 的註冊登入設計；SPEC 2、4.8
 
 ## 背景
