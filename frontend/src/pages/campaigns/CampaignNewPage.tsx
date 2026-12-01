@@ -3,24 +3,17 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { NO_CANDIDATE_FILTERS } from "../../api/endpoints";
 import { useCandidates, useCreateCampaign, useDimensions, useExclusionReasons, useTemplates } from "../../api/hooks";
-import type { Candidate, GenMode } from "../../api/types";
+import type { Candidate } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Stars } from "../../components/Stars";
 import { Empty, ErrorState, InlineError, Loading } from "../../components/StateView";
 import { Tag } from "../../components/Tag";
-import { displayTemplateName, GEN_MODE_LABELS } from "../../lib/labels";
+import { displayTemplateName } from "../../lib/labels";
 import { STAR_OPTIONS } from "../recommendations/FilterBar";
 import styles from "../Page.module.css";
 import c from "./Campaigns.module.css";
 
 const MAX_TARGETS = 200;
-const GEN_MODES: GenMode[] = ["template_only", "template_ai", "full_ai"];
-/** 每種生成方式一行白話說明，選的時候才知道差在哪 */
-const GEN_MODE_HELP: Record<GenMode, string> = {
-  template_only: "每封都是模板原文，只代入公司名稱與聯絡人。最快、最穩定。",
-  template_ai: "模板原文不變，另外由 AI 依公司資料寫一段開頭。核准前請核對。",
-  full_ai: "整封信由 AI 依公司資料撰寫，花的時間較長。一定要核對事實再核准。",
-};
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s.]+$/;
 const AI_PARAGRAPH = "{{ai_paragraph}}";
 
@@ -47,7 +40,6 @@ export function CampaignNewPage() {
 
   const [name, setName] = useState(`${today()} 邀請信`);
   const [templateId, setTemplateId] = useState<number | null>(null);
-  const [genMode, setGenMode] = useState<GenMode>("template_only");
   // 勾選的公司 → 業務自己填的收件者 email（公司有聯絡人時只列在旁邊參考，不會自動帶入）
   const [selected, setSelected] = useState<Map<number, string>>(new Map());
 
@@ -56,7 +48,7 @@ export function CampaignNewPage() {
   const tplId = templateId ?? templates.data?.[0]?.template_id ?? null;
   const currentTemplate = templates.data?.find((t) => t.template_id === tplId);
   // 「模板＋AI 段落」要求模板內文有 {{ai_paragraph}}，不然 AI 寫的段落不會出現在信裡（後端也會擋）
-  const templateLacksAiParagraph = genMode === "template_ai" && !!currentTemplate && !currentTemplate.body_text.includes(AI_PARAGRAPH);
+  const templateLacksAiParagraph = !!currentTemplate && !currentTemplate.body_text.includes(AI_PARAGRAPH);
 
   const toggle = (cand: Candidate) => {
     const next = new Map(selected);
@@ -79,7 +71,7 @@ export function CampaignNewPage() {
       {
         name: name.trim(),
         template_id: tplId,
-        gen_mode: genMode,
+        gen_mode: "template_ai",
         targets: [...selected].map(([company_id, email]) => ({ company_id, email: email.trim() })),
       },
       {
@@ -150,38 +142,14 @@ export function CampaignNewPage() {
             <span className={styles.hint}>還沒有模板</span>
           )}
         </label>
-        <fieldset className={styles.field}>
-          <legend className={styles.label}>生成方式</legend>
-          <div className={c.modeList}>
-            {GEN_MODES.map((m) => (
-              <div key={m} className={c.modeOption}>
-                <label className={c.radio}>
-                  <input
-                    type="radio"
-                    name="gen_mode"
-                    checked={genMode === m}
-                    aria-describedby={`gen-mode-help-${m}`}
-                    onChange={() => setGenMode(m)}
-                  />{" "}
-                  {GEN_MODE_LABELS[m]}
-                </label>
-                <small id={`gen-mode-help-${m}`} className={styles.hint}>
-                  {GEN_MODE_HELP[m]}
-                </small>
-              </div>
-            ))}
-          </div>
-          {genMode !== "template_only" && (
-            <span className={styles.hint}>
-              AI 稿件請核對事實後再核准。
-            </span>
-          )}
+        <div className={styles.field}>
+          <span className={styles.hint}>每封信：模板原文不變，另由 AI 依公司資料寫一段開頭（{AI_PARAGRAPH}）。請核對事實後再核准。</span>
           {templateLacksAiParagraph && (
             <span className={c.error} role="alert">
               這份模板沒有 {AI_PARAGRAPH}，請換一份模板。
             </span>
           )}
-        </fieldset>
+        </div>
       </section>
 
       {/* 區塊：選擇對象 */}

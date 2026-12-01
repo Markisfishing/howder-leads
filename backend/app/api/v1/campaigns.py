@@ -130,7 +130,7 @@ class TargetIn(BaseModel):
 class CampaignCreate(BaseModel):
     name: str = Field(max_length=100)
     template_id: int
-    gen_mode: Literal["template_only", "template_ai", "full_ai"] = "template_only"
+    gen_mode: Literal["template_ai"] = "template_ai"  # 一律「模板＋AI 段落」（舊的另兩種只留在歷史批次）
     targets: list[TargetIn] = Field(max_length=campaign_service.MAX_TARGETS)
 
 

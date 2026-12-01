@@ -155,7 +155,7 @@ describe("建立批次的說明與引導", () => {
     mockFetch((url) => {
       if (url === "/api/v1/campaigns/candidates") return candidates;
       if (url === "/api/v1/dimensions") return { industries: [], priorities: [] };
-      if (url === "/api/v1/templates") return [{ template_id: 1, name: "邀請信", version: 2 }];
+      if (url === "/api/v1/templates") return [{ template_id: 1, name: "邀請信", version: 2, body_text: "{{ai_paragraph}}{{unsubscribe}}", subject: "s", is_active: true }];
       if (url === "/api/v1/campaigns/exclusion-reasons") return reasons;
       return {};
     });
@@ -163,12 +163,10 @@ describe("建立批次的說明與引導", () => {
   }
   afterEach(() => vi.unstubAllGlobals());
 
-  it("test_ux_new_gen_mode_descriptions：三種生成方式各有一行說明，選項本身用 aria-describedby 關聯", async () => {
+  it("test_ux_new_only_template_ai：不再有生成方式選項，固定模板 + AI 段落並提醒核對事實", async () => {
     mountNew([]);
-    const onlyTemplate = await screen.findByRole("radio", { name: "只用模板" });
-    expect(onlyTemplate).toHaveAccessibleDescription(/模板原文/);
-    expect(screen.getByRole("radio", { name: "模板 + AI 段落" })).toHaveAccessibleDescription(/AI.*開頭|開頭.*AI/);
-    expect(screen.getByRole("radio", { name: "整封 AI 撰寫" })).toHaveAccessibleDescription(/核對事實/);
+    expect(await screen.findByText(/請核對事實後再核准/)).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("test_ux_new_empty_state_links_to_review：沒有可寄的公司時，給「前往今日審核」連結", async () => {
@@ -200,7 +198,7 @@ describe("M2-03d 建立批次", () => {
     const fn = mockFetch((url, init) => {
       if (url === "/api/v1/campaigns/candidates") return [ok, blocked];
       if (url === "/api/v1/dimensions") return { industries: [], priorities: [] };
-      if (url === "/api/v1/templates") return [{ template_id: 1, name: "邀請信", version: 2 }];
+      if (url === "/api/v1/templates") return [{ template_id: 1, name: "邀請信", version: 2, body_text: "{{ai_paragraph}}{{unsubscribe}}", subject: "s", is_active: true }];
       if (url === "/api/v1/campaigns/exclusion-reasons") return reasons;
       if (url === "/api/v1/campaigns" && init.method === "POST")
         return Response.json({ campaign, job_id: 1, excluded: [] }, { status: 201 });
@@ -210,7 +208,6 @@ describe("M2-03d 建立批次", () => {
 
     expect(await screen.findByText("原因：聯絡人已退訂")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "退訂公司（不能選）" })).toBeDisabled();
-    expect(screen.getByRole("radio", { name: /整封 AI 撰寫/ })).toBeEnabled(); // M4-06k 開放
 
     const submit = screen.getByRole("button", { name: "產生 0 封草稿" });
     expect(submit).toBeDisabled();
@@ -224,7 +221,7 @@ describe("M2-03d 建立批次", () => {
 
     expect(await screen.findByText("到了批次頁")).toBeInTheDocument();
     const body = JSON.parse(String(calls(fn, "POST", "/api/v1/campaigns")[0]?.[1]?.body));
-    expect(body).toMatchObject({ template_id: 1, gen_mode: "template_only", targets: [{ company_id: 10, email: "buyer@example.com" }] });
+    expect(body).toMatchObject({ template_id: 1, gen_mode: "template_ai", targets: [{ company_id: 10, email: "buyer@example.com" }] });
   });
 
   it("test_m3_16_filter_candidates：搜尋、產業、星級會帶進網址，已勾選的公司不會因篩選消失", async () => {
@@ -233,7 +230,7 @@ describe("M2-03d 建立批次", () => {
       if (url.startsWith("/api/v1/campaigns/candidates?q=%E5%8F%A6%E4%B8%80")) return [other];
       if (url === "/api/v1/campaigns/candidates") return [ok];
       if (url === "/api/v1/dimensions") return { industries: [{ industry_id: 3, name: "電子" }], priorities: [] };
-      if (url === "/api/v1/templates") return [{ template_id: 1, name: "邀請信", version: 2 }];
+      if (url === "/api/v1/templates") return [{ template_id: 1, name: "邀請信", version: 2, body_text: "{{ai_paragraph}}{{unsubscribe}}", subject: "s", is_active: true }];
       if (url === "/api/v1/campaigns/exclusion-reasons") return reasons;
       return {};
     });
@@ -293,20 +290,17 @@ describe("M4-06k AI 生成方式", () => {
     return fn;
   }
 
-  it("test_m4_06k_full_ai_sends_gen_mode：選整封 AI 撰寫，建立時送 gen_mode=full_ai 並提醒核對事實", async () => {
-    const fn = setup("{{unsubscribe}}");
-    fireEvent.click(await screen.findByRole("radio", { name: /整封 AI 撰寫/ }));
-    expect(screen.getByText(/請核對事實後再核准/)).toBeInTheDocument();
+  it("test_m4_06k_sends_template_ai：建立時固定送 gen_mode=template_ai", async () => {
+    const fn = setup("{{ai_paragraph}}{{unsubscribe}}");
     fireEvent.click(await screen.findByRole("checkbox", { name: /可寄公司/ }));
     fireEvent.change(screen.getByPlaceholderText("自己填寫收件者 Email"), { target: { value: "buyer@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "產生 1 封草稿" }));
     await waitFor(() => expect(calls(fn, "POST", "/api/v1/campaigns")).toHaveLength(1));
-    expect(JSON.parse(String(calls(fn, "POST", "/api/v1/campaigns")[0]?.[1]?.body))).toMatchObject({ gen_mode: "full_ai" });
+    expect(JSON.parse(String(calls(fn, "POST", "/api/v1/campaigns")[0]?.[1]?.body))).toMatchObject({ gen_mode: "template_ai" });
   });
 
   it("test_m4_06k_template_ai_needs_ai_paragraph：模板沒有 ai_paragraph 時擋下並說明", async () => {
     setup("{{contact_name}} 您好" + String.fromCharCode(10) + "{{unsubscribe}}");
-    fireEvent.click(await screen.findByRole("radio", { name: /模板 \+ AI 段落/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("請換一份模板");
     fireEvent.click(await screen.findByRole("checkbox", { name: /可寄公司/ }));
     expect(screen.getByRole("button", { name: "產生 1 封草稿" })).toBeDisabled();
@@ -314,7 +308,6 @@ describe("M4-06k AI 生成方式", () => {
 
   it("test_m4_06k_template_ai_ok_with_variable：模板有 ai_paragraph 就可以建立", async () => {
     setup("{{ai_paragraph}}" + String.fromCharCode(10) + "{{unsubscribe}}");
-    fireEvent.click(await screen.findByRole("radio", { name: /模板 \+ AI 段落/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: /可寄公司/ }));
     fireEvent.change(screen.getByPlaceholderText("自己填寫收件者 Email"), { target: { value: "buyer@example.com" } });
     expect(screen.getByRole("button", { name: "產生 1 封草稿" })).toBeEnabled();

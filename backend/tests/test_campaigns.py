@@ -12,13 +12,13 @@ from decimal import Decimal
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings, get_settings
 from app.db import get_engine
 from app.domain import send_limits, template_rules
-from app.models import AppUser, Company, Contact, EmailDraft, EmailMessage, Job
+from app.models import AppUser, Campaign, Company, Contact, EmailDraft, EmailMessage, Job
 from app.services.llm import FakeLlmClient
 from app.services.mailer import MailAuthError, MailSendError, OutgoingMail, SandboxMailer, SendResult
 from app.services.site_fetcher import FakeSiteFetcher
@@ -73,6 +73,8 @@ class World:
         return n
 
     def create(self, company_ids: list[int], headers: dict[str, str] | None = None, **extra: object) -> dict:  # type: ignore[type-arg]
+        # API 只收 template_ai（新批次一律「模板＋AI 段落」）；測試要驗證舊模式的產生流程時，建立後直接改資料庫的 gen_mode
+        mode = str(extra.pop("gen_mode", "template_only"))
         body = {
             "name": "測試批次",
             "template_id": self.template_id,
@@ -81,7 +83,13 @@ class World:
         }
         res = self.client.post("/api/v1/campaigns", json=body, headers=headers or self.sales1)
         assert res.status_code == 201, res.text
-        return dict(res.json())
+        out = dict(res.json())
+        if mode != "template_ai":
+            self.db.execute(update(Campaign).where(Campaign.campaign_id == out["campaign"]["campaign_id"]).values(gen_mode=mode))
+            if mode == "template_only":  # inline 模式為 AI 寫信排的「補抓官網摘要」，純模板用不到
+                self.db.execute(delete(Job).where(Job.kind == "fetch_site", Job.status == "queued"))
+            self.db.commit()
+        return out
 
     def drafts(self, campaign_id: int) -> list[dict]:  # type: ignore[type-arg]
         return list(self.client.get(f"/api/v1/campaigns/{campaign_id}/drafts", headers=self.sales1).json()["items"])

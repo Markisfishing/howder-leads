@@ -18,7 +18,7 @@ from app.models import AppUser, Campaign, Company, Contact, EmailDraft, EmailMes
 from app.services import company_service as company_svc
 from app.services import jobs, site_service
 
-AVAILABLE_MODES = frozenset({"template_only", "template_ai", "full_ai"})  # AI 模式見 ADR 0006
+AVAILABLE_MODES = frozenset({"template_ai"})  # 新批次一律「模板＋AI 段落」（ADR 0006）；舊批次的 template_only／full_ai 仍可重新產生
 MAX_TARGETS = 200
 
 
