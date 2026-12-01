@@ -140,6 +140,16 @@ describe("ADR 0011 Email 註冊／登入（supabase 模式）", () => {
     }
   });
 
+  it("test_l_09_non_admin_on_admin_url_goes_home：停在管理員頁登入過期、換業務登入後，回首頁而不是「沒有權限」", async () => {
+    sb.userId = "u-sales"; // 業務登入後網址還是 /admin/users
+    fetchMock.mockImplementation(async (url: string) =>
+      url === "/api/v1/me" ? Response.json(ME) : Response.json({ error: { code: "NOT_FOUND", message: "x" } }, { status: 404 }),
+    );
+    await renderApp("/admin/users");
+    expect(await screen.findByRole("heading", { name: "首頁" })).toBeInTheDocument();
+    expect(screen.queryByText("沒有權限使用這個頁面")).not.toBeInTheDocument();
+  });
+
   it("test_f_auth_1_signup_validates_and_sends：密碼太短不送出；成功後顯示驗證信說明與待開通提醒", async () => {
     await renderApp("/signup");
     expect(await screen.findByRole("heading", { name: "建立帳號" })).toBeInTheDocument();

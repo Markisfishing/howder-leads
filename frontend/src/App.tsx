@@ -67,14 +67,13 @@ const RecommendationsPage = lazy(() =>
   })),
 );
 
-/** 路由守衛：沒登入看登入頁；/admin/* 只有管理員能進（後端也會再檢查一次） */
+/**
+ * 路由守衛：沒登入看登入頁；/admin/* 只有管理員能進（後端也會再檢查一次）。
+ * 不是管理員就帶回首頁：例如管理員停在管理頁時登入過期，換業務登入，網址還留在 /admin（L-09）。
+ */
 function RequireAdmin({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();
-  return isAdmin ? (
-    children
-  ) : (
-    <Empty title="沒有權限使用這個頁面" />
-  );
+  return isAdmin ? children : <Navigate to="/" replace />;
 }
 
 const SELF_SIGNUP = AUTH_MODE === "supabase";
