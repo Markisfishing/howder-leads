@@ -229,6 +229,19 @@ class UserMailCredential(Base):
         return f"UserMailCredential(user_id={self.user_id}, status={self.status!r})"
 
 
+class InboundEmail(Base):
+    """已處理過的客戶回信（用信件的 Message-ID 去重，同一封不會記兩次）。"""
+
+    __tablename__ = "inbound_email"
+    inbound_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    rfc_message_id: Mapped[str] = mapped_column(Text, unique=True)
+    case_id: Mapped[int | None] = mapped_column(ForeignKey("sales_case.case_id"))
+    from_email: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str | None] = mapped_column(Text)
+    outcome: Mapped[str] = mapped_column(Text)  # recorded／ignored／unmatched／case_closed
+    processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Job(Base):
     """背景工作（ADR 0003）。worker 用 SELECT … FOR UPDATE SKIP LOCKED 領取。"""
 

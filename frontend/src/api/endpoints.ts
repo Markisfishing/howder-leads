@@ -286,6 +286,8 @@ export interface CaseQuery {
 const caseQuery = (q: CaseQuery) => ({ ...q, overdue: q.overdue ? true : null });
 export const listCases = (q: CaseQuery) => api<CaseList>("/cases", { query: caseQuery(q) });
 export const downloadCases = (q: CaseQuery) => apiBlob("/cases/export", caseQuery(q));
+/** 檢查共用信箱的客戶回信，記到案件並更新狀態（沒開啟或剛檢查過時 checked 為 false） */
+export const syncCaseReplies = () => api<{ checked: boolean; recorded: number }>("/cases/sync-replies", { method: "POST" });
 export const getCase = (id: number) => api<CaseDetail>(`/cases/${id}`);
 export const addTracking = (companyIds: number[]) =>
   api<SalesCase[]>("/cases", { method: "POST", json: { company_ids: companyIds } });

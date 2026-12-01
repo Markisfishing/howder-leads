@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     smtp_password: str = ""  # 只放 .env，不 commit、不印進 log
     smtp_from_name: str = "厚達電子"
     smtp_timeout_seconds: float = 30.0
+    # 讀共用信箱的回信（IMAP，帳號密碼沿用 SMTP 的；Gmail 要先開啟 IMAP）。只有 live＋smtp 才會檢查
+    imap_host: str = "imap.gmail.com"
+    imap_port: int = 993
+    reply_lookback_days: int = 7
     # 寄送限制（F-MAIL-6、F-MAIL-7）；「一天」以台灣時間計算
     daily_send_limit: int = 50
     send_per_minute: int = 10

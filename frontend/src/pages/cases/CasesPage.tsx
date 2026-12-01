@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
-import { downloadCases, type CaseQuery } from "../../api/endpoints";
+import { downloadCases, syncCaseReplies, type CaseQuery } from "../../api/endpoints";
 import { useCases, useDimensions } from "../../api/hooks";
 import type { CaseStatus } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
@@ -52,6 +53,13 @@ function CasesQueuePage() {
   const query: CaseQuery = { ...rawQuery, queue: effectiveQueue };
   const { data, isLoading, error, refetch } = useCases(query);
   const dims = useDimensions();
+  const queryClient = useQueryClient();
+  // 開啟案件頁時順便檢查客戶回信；有新回信才重新整理列表（失敗不打擾使用者）
+  useEffect(() => {
+    syncCaseReplies()
+      .then((r) => (r.recorded > 0 ? queryClient.invalidateQueries() : undefined))
+      .catch(() => undefined);
+  }, [queryClient]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [exportError, setExportError] = useState<unknown>(null);

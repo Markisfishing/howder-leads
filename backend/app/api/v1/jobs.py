@@ -17,7 +17,7 @@ from app.config import Settings, get_settings
 from app.db import get_engine
 from app.errors import AppError
 from app.models import AppUser
-from app.services import reminder_service
+from app.services import reminder_service, reply_service
 from app.workers.runner import WorkerDeps, build_mailer, run_inline
 
 router = APIRouter()
@@ -62,5 +62,6 @@ def cron_run(
     factory = sessionmaker(bind=get_engine(), expire_on_commit=False)
     with factory() as db:
         reminder_service.ensure_daily_job(db, deps.now())  # 每日催辦（M3-10b）
+        reply_service.sync_replies(db, settings, deps.now(), force=True)  # 客戶回信記到案件（F-TRK-1）
     result = run_inline(factory, deps, settings.inline_job_budget_seconds)
     return JobRunOut(mode=settings.job_mode, ran=result.ran, pending=result.pending)

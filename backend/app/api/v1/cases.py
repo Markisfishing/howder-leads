@@ -18,7 +18,7 @@ from app.db import get_db
 from app.domain import case_rules
 from app.domain.company_rules import DomainError
 from app.models import AppUser, CaseUpdate, Company, Contact, SalesCase
-from app.services import case_service, contact_service, reminder_service, sentiment_service
+from app.services import case_service, contact_service, reminder_service, reply_service, sentiment_service
 
 router = APIRouter()
 
@@ -206,6 +206,28 @@ def _filter(
         page=page,
         page_size=page_size,
     )
+
+
+class ReplySyncOut(BaseModel):
+    checked: bool  # 沒開啟（非 live＋smtp）或剛檢查過就是 False
+    recorded: int = 0
+
+
+def get_reply_fetcher() -> reply_service.Fetcher:
+    """測試會換成假的信箱。"""
+    return reply_service.fetch_imap
+
+
+@router.post("/cases/sync-replies", response_model=ReplySyncOut)
+def sync_replies(
+    _: AppUser = Depends(current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    fetcher: reply_service.Fetcher = Depends(get_reply_fetcher),
+) -> ReplySyncOut:
+    """檢查共用信箱的客戶回信，記到案件並更新狀態（F-TRK-1）。案件頁開啟時呼叫；1 分鐘內重複呼叫不會再讀信箱。"""
+    counts = reply_service.sync_replies(db, settings, _now(), fetcher)
+    return ReplySyncOut(checked=counts is not None, recorded=(counts or {}).get("recorded", 0))
 
 
 @router.get("/cases", response_model=CaseList)

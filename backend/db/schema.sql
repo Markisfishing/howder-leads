@@ -321,6 +321,18 @@ CREATE TABLE user_mail_credential (
     last_error    TEXT
 );
 
+-- ---------- 客戶回信（0022）：用信件 Message-ID 去重，同一封不會記兩次 ----------
+CREATE TABLE inbound_email (
+    inbound_id     BIGSERIAL PRIMARY KEY,
+    rfc_message_id TEXT NOT NULL UNIQUE,
+    case_id        BIGINT REFERENCES sales_case(case_id),
+    from_email     TEXT NOT NULL,
+    subject        TEXT,
+    outcome        TEXT NOT NULL CHECK (outcome IN ('recorded', 'ignored', 'unmatched', 'case_closed')),
+    processed_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_inbound_email_case ON inbound_email (case_id);
+
 -- ---------- 背景工作佇列（0003，ADR 0003）----------
 CREATE TABLE job (
     job_id        BIGSERIAL PRIMARY KEY,
