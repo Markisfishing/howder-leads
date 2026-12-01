@@ -166,8 +166,15 @@ def candidates(
                 "priority": r.priority if r else None,
                 "industry": r.industry if r else None,
                 "owner_name": r.owner_name if r else None,
+                "website_url": c.website_url,
                 "contacts": [
-                    {"contact_id": ct.contact_id, "name": ct.name, "email": ct.email, "unsubscribed": ct.unsubscribed}
+                    {
+                        "contact_id": ct.contact_id,
+                        "name": ct.name,
+                        "title": ct.title,
+                        "email": ct.email,
+                        "unsubscribed": ct.unsubscribed,
+                    }
                     for ct in cts
                 ],
                 "default_contact_id": default.contact_id if default else None,

@@ -57,6 +57,7 @@ class CampaignOut(BaseModel):
 class ContactOption(BaseModel):
     contact_id: int
     name: str | None
+    title: str | None = None
     email: str
     unsubscribed: bool
 
@@ -68,6 +69,7 @@ class Candidate(BaseModel):
     priority: str | None
     industry: str | None
     owner_name: str | None
+    website_url: str | None = None
     contacts: list[ContactOption]
     default_contact_id: int | None
     reasons: list[str]
