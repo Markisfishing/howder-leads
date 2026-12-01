@@ -52,7 +52,7 @@ def test_m4_01b_reps_sales_only_see_themselves_manager_sees_all(client: TestClie
     assert len(mine["items"]) == 1 and mine["items"][0]["sent"] == 15 and mine["scope_owner_id"] is not None
     team = _get(client, seeded["mgr"], "reps")
     assert team["scope_owner_id"] is None
-    assert [(r["sent"], r["won"]) for r in team["items"]] == [(15, 1), (1, 0)]  # 成案金額高的在前
+    assert [(r["sent"], r["won"]) for r in team["items"]] == [(15, 1), (1, 0)]  # 成案件數多的在前
 
 
 def test_m4_01b_date_range_and_invalid_range(client: TestClient, seeded: Heads) -> None:  # noqa: F811

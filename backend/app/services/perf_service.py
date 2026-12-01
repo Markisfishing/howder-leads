@@ -130,7 +130,7 @@ def by_template(db: Session, f: PerfFilter) -> list[dict[str, Any]]:
 
 
 def by_rep(db: Session, f: PerfFilter) -> list[dict[str, Any]]:
-    """業務排行：依成案金額、成案件數排。業務只看得到自己（呼叫端用 scoped_owner）。"""
+    """業務排行：依成案件數、寄出數排。業務只看得到自己（呼叫端用 scoped_owner）。"""
     rows = db.execute(
         _perf(
             select(
@@ -147,7 +147,7 @@ def by_rep(db: Session, f: PerfFilter) -> list[dict[str, Any]]:
         )
     ).all()
     items = [_row(min_sample(db), str(oid), str(name), int(s), int(r), int(w), amt) for oid, name, s, r, w, amt in rows]
-    items.sort(key=lambda x: (-x["won_amount_twd"], -x["won"], -x["sent"], x["label"]))
+    items.sort(key=lambda x: (-x["won"], -x["sent"], x["label"]))
     return items
 
 
