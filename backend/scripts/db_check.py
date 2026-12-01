@@ -143,6 +143,9 @@ def render(checks: list[Check]) -> str:
 
 
 def main() -> int:
+    # Windows 終端機預設 cp950，印不出 ✔／✘；改用 UTF-8 輸出
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     url = get_settings().database_url
     checks = check_url(url)
     if any(c.level == "fail" for c in checks):

@@ -43,3 +43,20 @@ def test_m6_09_check_database_warns_when_migration_is_behind(db: Session, stale:
     # 假裝最新版是更新的版本：目前資料庫就會被標成落後
     behind = check_database(get_engine(), "9999")
     assert any(c.level == "warn" and "最新是 9999" in c.title for c in behind)
+
+
+def test_db_check_main_survives_cp950_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Windows 終端機預設 cp950，印 ✘／✔ 不可以當掉（以前要手動加 PYTHONIOENCODING=utf-8）。"""
+    import io
+    import sys
+    from types import SimpleNamespace
+
+    import scripts.db_check as db_check
+
+    url = "postgresql+psycopg://postgres.abc:pw@aws-0-x.pooler.supabase.com:6543/postgres"  # 6543 會直接 fail，不連線
+    monkeypatch.setattr(db_check, "get_settings", lambda: SimpleNamespace(database_url=url))
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp950"))
+    assert db_check.main() == 1
+    sys.stdout.flush()
+    assert "✘" in raw.getvalue().decode("utf-8")
