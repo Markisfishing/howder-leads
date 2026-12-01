@@ -444,3 +444,39 @@ describe("M2-24 共用測試信箱", () => {
     expect(draftErrorText("SMTP_RECIPIENT_REFUSED")).toMatch(/拒收/);
   });
 });
+
+describe("邀請信批次草稿區的空狀態", () => {
+  function openWith(cp: Campaign, counts: Partial<Record<Draft["status"], number>>) {
+    const fn = mockFetch((url) => {
+      if (url === "/api/v1/campaigns/5") return cp;
+      if (url.startsWith("/api/v1/campaigns/5/drafts?")) {
+        const sent = url.includes("status=sent");
+        return { items: sent ? [draft(1, "sent")] : [], total: sent ? 1 : 0, page: 1, page_size: 25, status_counts: counts };
+      }
+      if (url === "/api/v1/campaigns/exclusion-reasons") return reasons;
+      if (url === "/api/v1/me/mail-connection") return sandbox;
+      return {};
+    });
+    renderAt("/campaigns/5", <CampaignReviewPage />, "/campaigns/:id");
+    return fn;
+  }
+
+  it("test_m6_batch_done_keeps_tabs：全部寄完時說明處理完了，分頁還在，可以切去看已寄出的", async () => {
+    const done = { ...campaign, status: "sent" as const, progress: { ...progress, pending_review: 0, sent: 2 } };
+    openWith(done, { sent: 2 });
+    expect(await screen.findByText("這個批次的草稿都處理完了")).toBeInTheDocument();
+    expect(screen.queryByText("這個批次沒有草稿")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /已寄出/ }));
+    expect(await screen.findByRole("row", { name: /公司1/ })).toBeInTheDocument();
+  });
+
+  it("test_m6_batch_pending_empty_but_approved：待審的審完、還有已核准沒寄時，提示去其他分頁", async () => {
+    openWith({ ...campaign, progress: { ...progress, pending_review: 0, approved: 2 } }, { approved: 2 });
+    expect(await screen.findByText("沒有待審核的草稿")).toBeInTheDocument();
+  });
+
+  it("test_m6_batch_really_empty：整個批次一封草稿都沒有才顯示「這個批次沒有草稿」", async () => {
+    openWith({ ...campaign, progress: { ...progress, total: 0, pending_review: 0 } }, {});
+    expect(await screen.findByText("這個批次沒有草稿")).toBeInTheDocument();
+  });
+});

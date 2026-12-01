@@ -71,12 +71,29 @@ export function CampaignReviewPage() {
   const drafts = useDrafts(id, isBusy(campaign.data), draftQuery);
   const visible = drafts.data?.items ?? [];
   const current = visible.find((d) => d.draft_id === currentId) ?? visible[0] ?? null;
+  // status_counts 是整個批次的數量（不受搜尋、分頁影響）
+  const statusCounts = drafts.data?.status_counts ?? {};
+  const draftTotal = Object.values(statusCounts).reduce((sum, n) => sum + (n ?? 0), 0);
 
   if (campaign.isLoading) return <Loading />;
   if (campaign.error) return <ErrorState error={campaign.error} onRetry={() => void campaign.refetch()} />;
   if (!campaign.data) return <Empty title="找不到這個邀請信批次" />;
   const cp = campaign.data;
   const dm = cp.dm ?? null;
+
+  /** 目前分頁沒有草稿：待審的都處理完時說明進度，分頁與搜尋仍留著，可以切去看已核准、已寄出的 */
+  const emptyQueue = () => {
+    if (draftStatus !== "pending_review" || draftSearch.trim()) return <Empty title="找不到符合條件的草稿" />;
+    const { sent, discarded } = cp.progress;
+    if ((statusCounts.approved ?? 0) === 0 && sent + discarded > 0) {
+      return (
+        <Empty title="這個批次的草稿都處理完了">
+          已寄出 {sent} 封{discarded > 0 ? `、丟棄 ${discarded} 封` : ""}。到「案件」頁追蹤客戶回覆。
+        </Empty>
+      );
+    }
+    return <Empty title="沒有待審核的草稿">已核准、已寄出的草稿在上面的分頁。</Empty>;
+  };
 
   return (
     <div className={c.reviewPage}>
@@ -132,14 +149,8 @@ export function CampaignReviewPage() {
           <Loading />
         ) : drafts.error ? (
           <ErrorState error={drafts.error} onRetry={() => void drafts.refetch()} />
-        ) : visible.length === 0 ? (
-          cp.progress.sent + cp.progress.discarded > 0 ? (
-            <Empty title="這個批次的草稿都處理完了">
-              已寄出 {cp.progress.sent} 封{cp.progress.discarded > 0 ? `、丟棄 ${cp.progress.discarded} 封` : ""}。到「案件」頁追蹤客戶回覆。
-            </Empty>
-          ) : (
-            <Empty title="這個批次沒有草稿" />
-          )
+        ) : draftTotal === 0 ? (
+          <Empty title="這個批次沒有草稿" />
         ) : (
           <section className={`${styles.card} ${c.draftQueue} ${c.draftCard}`} aria-labelledby="draft-list-title">
             <div className={c.listHeader}>
@@ -152,7 +163,7 @@ export function CampaignReviewPage() {
                 {(["pending_review", "approved", "sent", "failed", "all"] as const).map((value) => <button key={value} type="button" aria-pressed={draftStatus === value} onClick={() => { setDraftStatus(value); setDraftPage(1); }}>{DRAFT_STATUS_FILTER_LABELS[value]} <strong>{value === "all" ? Object.values(drafts.data?.status_counts ?? {}).reduce((sum, count) => sum + (count ?? 0), 0) : drafts.data?.status_counts[value] ?? 0}</strong></button>)}
               </nav>
             </div>
-            {visible.length === 0 ? <Empty title="找不到符合條件的草稿" /> : <div className={c.draftTable} role="table" aria-label="草稿列表">
+            {visible.length === 0 ? emptyQueue() : <div className={c.draftTable} role="table" aria-label="草稿列表">
               <div className={c.draftTableHeader} role="row"><span role="columnheader">公司</span><span role="columnheader">收件人</span><span role="columnheader">狀態</span><span role="columnheader">更新時間</span></div>
               <div role="rowgroup">{visible.map((draft) => <button key={draft.draft_id} type="button" className={c.draftRow} role="row" onClick={() => { setFocusEditor(false); setCurrentId(draft.draft_id); setEditorOpen(true); }}><span><strong>{draft.company_name}</strong></span><span>{draft.contact_name ?? draft.contact_email}</span><span><Tag tone={DRAFT_STATUS_TONE[draft.status]}>{draftLabel(draft)}</Tag></span><time>{draft.approved_at || draft.scheduled_at ? formatDateTime(draft.approved_at ?? draft.scheduled_at ?? "") : "—"}</time></button>)}</div>
             </div>}
