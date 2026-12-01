@@ -5,6 +5,31 @@
 
 ---
 
+## 2026-12-01｜L-05 拆成小任務，完成 L-05a 國外公司不收中文信
+
+**改了哪些檔案**
+- `backend/app/domain/send_guard.py`：新增 `expected_language`（台灣 → zh-TW，其他暫定 en）與防呆原因 `LANGUAGE_MISMATCH`
+- `backend/app/services/campaign_service.py`、`send_service.py`：建立批次、按寄出、worker 寄出前都帶模板語言檢查
+- `backend/tests/test_mail_domain.py`、`test_campaigns.py`：`test_l_05a_*`
+- `PROGRESS.md`：L-05 拆成 L-05b～f
+
+**解決了什麼問題**
+- 國外公司審核通過後，原本會用中文模板（或中文 AI）產生草稿、寄出；現在建立批次時排除並顯示「信件語言和公司國別不符」，寄出前再查一次
+
+**做了哪些決定**
+- 信件語言 = 模板語言（`email_template.language` 本來就有，不用 migration）；還沒選模板的候選清單先不檢查（L-05c 補）
+- 國外一律暫定英文，實際對照表等 Mark 決定（L-05b）
+- 撤銷匯入對話框在瀏覽器實測時發現兩個問題並修正：寬螢幕套用頁面 `.form` 三欄而跑版（改用自己的 CSS module）；撤銷後重抓預覽得到 409（重抓時略過預覽）
+
+**還沒處理的問題**
+- 邀請信草稿區的新空狀態沒有在瀏覽器看過（需要寄出過的批次資料），只有單元測試
+- 公司頁「刪除聯絡人」是否符合二次確認，還沒檢查
+
+**下一步**
+- L-05b（Mark 決定國別 → 語言）→ L-05c → L-05d
+
+---
+
 ## 2026-12-01｜小修正三件、撤銷匯入批次（F-IMP-7）
 
 **改了哪些檔案**

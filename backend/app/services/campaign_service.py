@@ -44,7 +44,9 @@ def last_sent_at(db: Session, company_id: int) -> datetime | None:
     )
 
 
-def guard_input(db: Session, company: Company, contact: Contact | None) -> send_guard.GuardInput:
+def guard_input(
+    db: Session, company: Company, contact: Contact | None, language: str | None = None
+) -> send_guard.GuardInput:
     return send_guard.GuardInput(
         company_status=company.status,
         owner=company_svc._ownership(company),
@@ -52,7 +54,15 @@ def guard_input(db: Session, company: Company, contact: Contact | None) -> send_
         contact_unsubscribed=bool(contact and contact.unsubscribed),
         last_sent_at=last_sent_at(db, company.company_id),
         contact_email=contact.email if contact else None,
+        company_country=company.country or "TW",
+        mail_language=language,
     )
+
+
+def campaign_language(db: Session, campaign: Campaign) -> str | None:
+    """批次信件的語言 = 模板語言（L-05a）。"""
+    template = db.get(EmailTemplate, campaign.template_id) if campaign.template_id else None
+    return template.language if template else None
 
 
 def exclusions_for(
@@ -64,10 +74,14 @@ def exclusions_for(
     settings: Settings,
     *,
     stage: Literal["draft", "send"],
+    language: str | None = None,
 ) -> list[str]:
-    """防呆：建立批次、按寄出、worker 寄出前都走這裡，天數與白名單一律讀設定（M2-18）。"""
+    """防呆：建立批次、按寄出、worker 寄出前都走這裡，天數與白名單一律讀設定（M2-18）。
+
+    language 是這封信的語言（模板語言）；給了就檢查國外公司不會收到中文信（L-05a）。
+    """
     return send_guard.exclusions(
-        guard_input(db, company, contact),
+        guard_input(db, company, contact, language),
         user_id,
         now,
         stage=stage,
@@ -201,7 +215,9 @@ def create_campaign(
             contact = db.get(Contact, t.contact_id)
         else:
             contact = default_contact(list(db.scalars(select(Contact).where(Contact.company_id == company.company_id))))
-        reasons = exclusions_for(db, company, contact, user.user_id, now, settings, stage="draft")
+        reasons = exclusions_for(
+            db, company, contact, user.user_id, now, settings, stage="draft", language=template.language
+        )
         if contact is not None and contact.company_id != company.company_id:
             reasons = ["CONTACT_NOT_IN_COMPANY", *[r for r in reasons if r != "NO_CONTACT"]]
         if reasons:

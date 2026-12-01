@@ -7,7 +7,14 @@ import pytest
 
 from app.domain import draft_rules, send_limits
 from app.domain.company_rules import DomainError, Ownership
-from app.domain.send_guard import GuardInput, describe, exclusions, parse_allowlist, recipient_allowed
+from app.domain.send_guard import (
+    GuardInput,
+    describe,
+    exclusions,
+    expected_language,
+    parse_allowlist,
+    recipient_allowed,
+)
 
 NOW = datetime(2026, 11, 17, 2, 0, tzinfo=UTC)  # 台灣時間 10:00
 ME, OTHER = 1, 2
@@ -236,3 +243,26 @@ def test_f_mail_6_settings_reject_invalid_hours() -> None:
     with pytest.raises(ValueError):
         Settings(env="test", send_day_end_hour=25)
     assert Settings(env="test", send_day_end_hour=24).send_day_end_hour == 24
+
+
+# ---------- 國外公司不收中文信（L-05a）----------
+def test_l_05a_taiwan_company_gets_chinese_mail() -> None:
+    assert exclusions(_g(company_country="TW", mail_language="zh-TW"), ME, NOW, stage="draft") == []
+
+
+def test_l_05a_foreign_company_blocked_from_chinese_mail() -> None:
+    for stage in ("draft", "send"):
+        out = exclusions(_g(company_country="VN", mail_language="zh-TW"), ME, NOW, stage=stage)  # type: ignore[arg-type]
+        assert out == ["LANGUAGE_MISMATCH"]
+    assert "國外" in describe(["LANGUAGE_MISMATCH"])
+
+
+def test_l_05a_foreign_company_with_english_template_passes() -> None:
+    assert exclusions(_g(company_country="fr", mail_language="en"), ME, NOW, stage="draft") == []
+    # 台灣公司也不可以收到英文信
+    assert exclusions(_g(company_country="TW", mail_language="en"), ME, NOW, stage="draft") == ["LANGUAGE_MISMATCH"]
+
+
+def test_l_05a_no_template_yet_skips_language_check() -> None:
+    assert exclusions(_g(company_country="VN"), ME, NOW, stage="draft") == []
+    assert expected_language(None) == "zh-TW" and expected_language(" jp ") == "en"

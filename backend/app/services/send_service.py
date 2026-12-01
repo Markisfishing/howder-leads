@@ -115,6 +115,7 @@ def schedule_campaign(
     ensure_mail_ready(db, user, settings)
     if scheduled_at is not None and scheduled_at < now:
         raise DomainError("SCHEDULE_IN_PAST", "排程時間不能早於現在", 422)
+    language = campaign_service.campaign_language(db, campaign)
     drafts = list(
         db.scalars(
             select(EmailDraft)
@@ -136,7 +137,9 @@ def schedule_campaign(
         draft_rules.ensure_sendable(draft.status)
         company = company_svc.get_company(db, draft.company_id)
         contact = db.get(Contact, draft.contact_id)
-        reasons = campaign_service.exclusions_for(db, company, contact, user.user_id, now, settings, stage="send")
+        reasons = campaign_service.exclusions_for(
+            db, company, contact, user.user_id, now, settings, stage="send", language=language
+        )
         if reasons:
             _mark_failed(db, draft, "GUARD:" + ",".join(reasons), user)
             blocked.append({"draft_id": draft.draft_id, "company_name": company.name, "reasons": reasons})
@@ -195,7 +198,16 @@ def send_one(db: Session, draft_id: int, mailer: Mailer, settings: Settings, now
         return "skipped"
 
     # 呼叫 Graph 前最後一次檢查（含測試收件者白名單 M2-18）
-    reasons = campaign_service.exclusions_for(db, company, contact, sender.user_id, now, settings, stage="send")
+    reasons = campaign_service.exclusions_for(
+        db,
+        company,
+        contact,
+        sender.user_id,
+        now,
+        settings,
+        stage="send",
+        language=campaign_service.campaign_language(db, campaign),
+    )
     if reasons or contact is None:
         _mark_failed(db, draft, "GUARD:" + ",".join(reasons or ["NO_CONTACT"]), None)
         campaign_service.refresh_status(db, campaign)

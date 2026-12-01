@@ -684,3 +684,31 @@ def test_dm_template_without_dm_sends_no_attachment(world: World) -> None:
     world.client.post(f"/api/v1/campaigns/{cid}/send", json={}, headers=world.sales1)
     world.worker()
     assert world.mailer.sent[0].attachments == ()
+
+
+# ---------- 國外公司不收中文信（L-05a）----------
+def _set_country(world: World, company_id: int, country: str) -> None:
+    company = world.db.get(Company, company_id)
+    assert company is not None
+    company.country = country
+    world.db.commit()
+
+
+def test_l_05a_foreign_company_excluded_from_chinese_campaign(world: World) -> None:
+    a, b = world.ids["10000001"], world.ids["10000002"]
+    _set_country(world, b, "VN")
+    out = world.create([a, b])
+    assert {e["company_id"]: e["reasons"] for e in out["excluded"]} == {b: ["LANGUAGE_MISMATCH"]}
+    assert out["campaign"]["progress"]["total"] == 1
+    labels = world.client.get("/api/v1/campaigns/exclusion-reasons", headers=world.sales1).json()
+    assert "國外" in labels["LANGUAGE_MISMATCH"]
+
+
+def test_l_05a_language_rechecked_before_sending(world: World) -> None:
+    """草稿產生後公司國別才改成國外（例如重新匯入）：寄出前再擋一次。"""
+    cid, drafts = _approved(world, 2)
+    _set_country(world, drafts[0]["company_id"], "TH")
+    out = world.client.post(f"/api/v1/campaigns/{cid}/send", json={}, headers=world.sales1).json()
+    assert [b["reasons"] for b in out["blocked"]] == [["LANGUAGE_MISMATCH"]]
+    world.worker()
+    assert len(world.mailer.sent) == 1

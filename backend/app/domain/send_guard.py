@@ -24,7 +24,16 @@ def reason_labels(recent_days: int = RECENT_DAYS) -> dict[str, str]:
         "LOCKED_BY_OTHER": "由其他業務負責中",
         "RECENTLY_SENT": f"{recent_days} 天內已經寄過",
         "RECIPIENT_NOT_ALLOWED": "收件者不在測試白名單（MAIL_ALLOWED_RECIPIENTS）",
+        "LANGUAGE_MISMATCH": "信件語言和公司國別不符（國外公司要用外語模板）",
     }
+
+
+def expected_language(country: str | None) -> str:
+    """公司國別 → 該寄哪種語言的信（L-05a）。
+
+    台灣用繁體中文；其他國家先一律英文。各國改用日文、法文等的對照表在 L-05b 決定後再細分。
+    """
+    return "zh-TW" if (country or "TW").strip().upper() == "TW" else "en"
 
 
 # 預設原因標籤，保留給純 domain 呼叫者使用。
@@ -58,6 +67,8 @@ class GuardInput:
     contact_unsubscribed: bool
     last_sent_at: datetime | None  # 這家公司最近一次寄出的時間（任何業務寄的都算）
     contact_email: str | None = None  # 收件者，給白名單檢查用
+    company_country: str = "TW"
+    mail_language: str | None = None  # 這封信的語言（模板語言）；None = 還沒選模板，不檢查
 
 
 def exclusions(
@@ -90,6 +101,9 @@ def exclusions(
         reasons.append("RECENTLY_SENT")
     if g.contact_exists and not recipient_allowed(g.contact_email, allowlist):
         reasons.append("RECIPIENT_NOT_ALLOWED")
+    # 國外公司不可以收到中文信（L-05a）：語言對不上就不產生草稿、也不寄出
+    if g.mail_language is not None and g.mail_language != expected_language(g.company_country):
+        reasons.append("LANGUAGE_MISMATCH")
     return reasons
 
 
