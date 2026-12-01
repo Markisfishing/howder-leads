@@ -303,7 +303,7 @@ class EmailDraft(Base):
     edit_ratio: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
     status: Mapped[str] = mapped_column(draft_status_enum, default="generating")
     approved_by: Mapped[int | None] = mapped_column(ForeignKey("app_user.user_id"))
-    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     send_attempts: Mapped[int] = mapped_column(Integer, default=0)
