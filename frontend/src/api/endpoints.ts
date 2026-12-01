@@ -242,7 +242,7 @@ export interface CampaignCreate {
   name: string;
   template_id: number;
   gen_mode: GenMode;
-  targets: { company_id: number; contact_id: number | null }[];
+  targets: { company_id: number; email: string }[];
 }
 export const createCampaign = (body: CampaignCreate) =>
   api<CampaignCreated>("/campaigns", { method: "POST", json: body });

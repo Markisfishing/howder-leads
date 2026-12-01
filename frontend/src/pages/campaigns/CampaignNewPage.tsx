@@ -21,6 +21,7 @@ const GEN_MODE_HELP: Record<GenMode, string> = {
   template_ai: "模板原文不變，另外由 AI 依公司資料寫一段開頭。核准前請核對。",
   full_ai: "整封信由 AI 依公司資料撰寫，花的時間較長。一定要核對事實再核准。",
 };
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s.]+$/;
 const AI_PARAGRAPH = "{{ai_paragraph}}";
 
 function today(): string {
@@ -47,8 +48,8 @@ export function CampaignNewPage() {
   const [name, setName] = useState(`${today()} 邀請信`);
   const [templateId, setTemplateId] = useState<number | null>(null);
   const [genMode, setGenMode] = useState<GenMode>("template_only");
-  // 勾選的公司 → 選定的聯絡人
-  const [selected, setSelected] = useState<Map<number, number | null>>(new Map());
+  // 勾選的公司 → 業務自己填的收件者 email（公司有聯絡人時只列在旁邊參考，不會自動帶入）
+  const [selected, setSelected] = useState<Map<number, string>>(new Map());
 
   const eligible = useMemo(() => (candidates.data ?? []).filter((x) => x.reasons.length === 0), [candidates.data]);
   const blocked = useMemo(() => (candidates.data ?? []).filter((x) => x.reasons.length > 0), [candidates.data]);
@@ -60,7 +61,7 @@ export function CampaignNewPage() {
   const toggle = (cand: Candidate) => {
     const next = new Map(selected);
     if (next.has(cand.company_id)) next.delete(cand.company_id);
-    else next.set(cand.company_id, cand.default_contact_id);
+    else next.set(cand.company_id, "");
     setSelected(next);
   };
   const allChecked = eligible.length > 0 && eligible.every((x) => selected.has(x.company_id));
@@ -68,7 +69,7 @@ export function CampaignNewPage() {
   const toggleAll = () => {
     const next = new Map(selected);
     if (allChecked) eligible.forEach((x) => next.delete(x.company_id));
-    else eligible.forEach((x) => next.has(x.company_id) || next.size >= MAX_TARGETS || next.set(x.company_id, x.default_contact_id));
+    else eligible.forEach((x) => next.has(x.company_id) || next.size >= MAX_TARGETS || next.set(x.company_id, ""));
     setSelected(next);
   };
 
@@ -79,7 +80,7 @@ export function CampaignNewPage() {
         name: name.trim(),
         template_id: tplId,
         gen_mode: genMode,
-        targets: [...selected].map(([company_id, contact_id]) => ({ company_id, contact_id })),
+        targets: [...selected].map(([company_id, email]) => ({ company_id, email: email.trim() })),
       },
       {
         onSuccess: (res) =>
@@ -91,10 +92,13 @@ export function CampaignNewPage() {
   const reasonText = (codes: string[]) => codes.map((r) => reasonLabels[r] ?? r).join("、");
   const recentSendReason = reasonLabels.RECENTLY_SENT ?? "近期寄過";
 
+  const emailMissing = [...selected.values()].filter((email) => !EMAIL_RE.test(email.trim())).length;
   // 按鈕不能按的原因，直接寫在旁邊，不要讓人猜
   const blockedReason: string | null =
     selected.size === 0
       ? "請先勾選要寄的公司"
+      : emailMissing > 0
+        ? `還有 ${emailMissing} 家沒填正確的收件者 Email`
       : selected.size > MAX_TARGETS
         ? `一次最多 ${MAX_TARGETS} 家`
         : !name.trim()
@@ -254,7 +258,7 @@ export function CampaignNewPage() {
             <Empty title="沒有符合條件的公司" />
           ) : (
             <Empty title="目前沒有可以寄的公司">
-              先在推薦清單通過審核並新增聯絡人。
+              先在推薦清單通過審核。
               <div className={c.emptyAction}>
                 <Link to="/recommendations">前往今日審核</Link>
               </div>
@@ -281,26 +285,35 @@ export function CampaignNewPage() {
                     </span>
                     <span className={styles.hint}>{cand.industry ?? "產業未分類"}</span>
                   </label>
-                  {checked && contacts.length > 1 && (
-                    <label className={`${styles.field} ${c.contactSelect}`}>
-                      <span className={styles.label}>寄給</span>
-                      <select
-                        className={styles.input}
-                        value={selected.get(cand.company_id) ?? ""}
-                        onChange={(e) => setSelected(new Map(selected).set(cand.company_id, Number(e.target.value)))}
-                      >
-                        {contacts.map((ct) => (
-                          <option key={ct.contact_id} value={ct.contact_id}>
-                            {ct.name ?? "（未填姓名）"} · {ct.email}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  {checked && contacts.length === 1 && (
-                    <span className={`${styles.hint} ${c.contactSelect}`}>
-                      寄給 {contacts[0]?.name ?? ""} {contacts[0]?.email}
-                    </span>
+                  {checked && (
+                    <div className={c.contactSelect}>
+                      <label className={styles.field}>
+                        <span className={styles.label}>寄給（收件者 Email）</span>
+                        <input
+                          type="email"
+                          className={styles.input}
+                          required
+                          placeholder="自己填寫收件者 Email"
+                          value={selected.get(cand.company_id) ?? ""}
+                          onChange={(e) => setSelected(new Map(selected).set(cand.company_id, e.target.value))}
+                        />
+                      </label>
+                      {contacts.length > 0 && (
+                        <span className={styles.hint}>
+                          公司聯絡人（參考）：
+                          {contacts.map((ct) => (
+                            <button
+                              key={ct.contact_id}
+                              type="button"
+                              className={c.contactChip}
+                              onClick={() => setSelected(new Map(selected).set(cand.company_id, ct.email))}
+                            >
+                              {ct.name ? `${ct.name} · ` : ""}{ct.email}
+                            </button>
+                          ))}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </li>
               );

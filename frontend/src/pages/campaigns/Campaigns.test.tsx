@@ -216,11 +216,15 @@ describe("M2-03d 建立批次", () => {
     expect(submit).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox", { name: /可寄公司/ }));
     await screen.findByRole("option", { name: /邀請信（第 2 版）/ });
+    // 收件者要自己填；公司聯絡人只列在旁邊參考
+    expect(screen.getByRole("button", { name: "a@example.com" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "產生 1 封草稿" })).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText("自己填寫收件者 Email"), { target: { value: "buyer@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "產生 1 封草稿" }));
 
     expect(await screen.findByText("到了批次頁")).toBeInTheDocument();
     const body = JSON.parse(String(calls(fn, "POST", "/api/v1/campaigns")[0]?.[1]?.body));
-    expect(body).toMatchObject({ template_id: 1, gen_mode: "template_only", targets: [{ company_id: 10, contact_id: 100 }] });
+    expect(body).toMatchObject({ template_id: 1, gen_mode: "template_only", targets: [{ company_id: 10, email: "buyer@example.com" }] });
   });
 
   it("test_m3_16_filter_candidates：搜尋、產業、星級會帶進網址，已勾選的公司不會因篩選消失", async () => {
@@ -294,6 +298,7 @@ describe("M4-06k AI 生成方式", () => {
     fireEvent.click(await screen.findByRole("radio", { name: /整封 AI 撰寫/ }));
     expect(screen.getByText(/請核對事實後再核准/)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("checkbox", { name: /可寄公司/ }));
+    fireEvent.change(screen.getByPlaceholderText("自己填寫收件者 Email"), { target: { value: "buyer@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "產生 1 封草稿" }));
     await waitFor(() => expect(calls(fn, "POST", "/api/v1/campaigns")).toHaveLength(1));
     expect(JSON.parse(String(calls(fn, "POST", "/api/v1/campaigns")[0]?.[1]?.body))).toMatchObject({ gen_mode: "full_ai" });
@@ -311,6 +316,7 @@ describe("M4-06k AI 生成方式", () => {
     setup("{{ai_paragraph}}" + String.fromCharCode(10) + "{{unsubscribe}}");
     fireEvent.click(await screen.findByRole("radio", { name: /模板 \+ AI 段落/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: /可寄公司/ }));
+    fireEvent.change(screen.getByPlaceholderText("自己填寫收件者 Email"), { target: { value: "buyer@example.com" } });
     expect(screen.getByRole("button", { name: "產生 1 封草稿" })).toBeEnabled();
   });
 });
