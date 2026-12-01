@@ -516,3 +516,20 @@ INSERT INTO dim_industry (name, is_prospect) VALUES
  ('電子零件通路與貿易', TRUE),
  ('其他商用與消費設備', TRUE),
  ('不是潛在客戶（不屬於任何一類）', FALSE);
+
+-- 0024：寄信紀錄（L-11b），一封寄出的信一列；「寄過信的對象」只在這裡定義，API 依收件地址彙整
+CREATE VIEW v_sent_mail AS
+SELECT m.message_id, m.sent_at, m.sender_id, u.display_name AS sender_name,
+       m.mail_mode, m.transport,
+       m.to_email, lower(m.to_email) AS email_key, m.to_name, m.subject,
+       d.company_id, c.name AS company_name, c.status AS company_status,
+       d.contact_id, COALESCE(ct.unsubscribed, FALSE) AS unsubscribed,
+       d.campaign_id, cp.name AS campaign_name,
+       sc.case_id, sc.case_no, sc.status AS case_status
+FROM email_message m
+JOIN email_draft d   ON d.draft_id = m.draft_id
+JOIN company c       ON c.company_id = d.company_id
+JOIN campaign cp     ON cp.campaign_id = d.campaign_id
+LEFT JOIN contact ct ON ct.contact_id = d.contact_id
+LEFT JOIN app_user u ON u.user_id = m.sender_id
+LEFT JOIN sales_case sc ON sc.message_id = m.message_id;
