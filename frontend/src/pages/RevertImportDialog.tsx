@@ -6,6 +6,7 @@ import { Button } from "../components/Button";
 import { Modal } from "../components/Modal";
 import { ErrorState, InlineError, Loading } from "../components/StateView";
 import styles from "./Page.module.css";
+import own from "./RevertImportDialog.module.css";
 
 /** 保留原因（對應後端 domain/import_rules.py 的 KEEP_REASON_LABELS） */
 const KEEP_REASONS: Record<string, string> = {
@@ -80,8 +81,8 @@ export function RevertImportDialog({ batch, onClose, onDone }: Props) {
       ) : preview.error ? (
         <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />
       ) : p ? (
-        <div className={styles.form}>
-          <div className={styles.counts}>
+        <div className={own.stack}>
+          <div className={own.counts}>
             <div className={styles.count}>
               <div className={styles.countLabel}>刪除的公司（這批新增、還沒有人動過）</div>
               <div className={styles.countValue}>{p.companies_removed} 家</div>
@@ -101,7 +102,7 @@ export function RevertImportDialog({ batch, onClose, onDone }: Props) {
           </div>
 
           {p.kept.length > 0 && (
-            <div className={styles.scrollBox}>
+            <div className={`${styles.scrollBox} ${own.keptBox}`}>
               <table className={styles.table} aria-label="保留的公司">
                 <thead>
                   <tr>
@@ -127,8 +128,7 @@ export function RevertImportDialog({ batch, onClose, onDone }: Props) {
           )}
           {p.updated_not_restored > 0 && (
             <p className={styles.hint}>
-              這次匯入也更新了 {p.updated_not_restored} 家既有公司：評分會還原，但公司名稱、官網等欄位沒有保存舊值，
-              無法還原；請重新匯入正確的檔案覆蓋。
+              {`這次匯入也更新了 ${p.updated_not_restored} 家既有公司：評分會還原，但公司名稱、官網等欄位沒有保存舊值，無法還原；請重新匯入正確的檔案覆蓋。`}
             </p>
           )}
           <p className={styles.hint}>刪除的公司無法復原；匯入紀錄會保留並標示「已撤銷」。</p>

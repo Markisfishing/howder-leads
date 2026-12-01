@@ -133,10 +133,9 @@ export function useImportActions() {
     cancel: useMutation({ mutationFn: ep.cancelImport, onSuccess: refresh }),
     revert: useMutation({
       mutationFn: ({ id, confirm }: { id: number; confirm: string }) => ep.revertImport(id, confirm),
-      onSuccess: () => {
-        refresh();
-        void qc.invalidateQueries(); // 公司、案件、首頁統計都可能變，全部重抓
-      },
+      // 公司、案件、首頁統計都可能變，全部重抓；撤銷預覽除外（批次已撤銷，重抓只會得到 409）
+      onSuccess: () =>
+        void qc.invalidateQueries({ predicate: (q) => q.queryKey[2] !== "revert-preview" }),
     }),
     /** 從匯入紀錄重新打開還在預覽中的批次 */
     open: useMutation({ mutationFn: (id: number) => ep.getImport(id) }),

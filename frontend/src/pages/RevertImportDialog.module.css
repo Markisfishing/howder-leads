@@ -1,0 +1,4 @@
+/* 撤銷匯入對話框：一律單欄堆疊；數字卡固定兩欄（對話框寬度有限，不跟頁面的 .counts 一起變五欄） */
+.stack { display: grid; gap: var(--space-3); }
+.counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.keptBox { max-height: 12rem; }
