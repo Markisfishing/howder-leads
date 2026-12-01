@@ -143,14 +143,15 @@ def test_m2_24_smtp_live_requires_username_and_password() -> None:
         Settings(env="development", **{**SMTP_READY, "smtp_password": ""})  # type: ignore[arg-type]
 
 
-def test_m2_24_smtp_live_still_requires_allowlist_in_development() -> None:
-    with pytest.raises(ValueError, match="MAIL_ALLOWED_RECIPIENTS"):
-        Settings(env="development", **{**SMTP_READY, "mail_allowed_recipients": ""})  # type: ignore[arg-type]
+def test_m2_24_smtp_live_needs_no_allowlist_and_works_in_production() -> None:
+    """2026-12-01 負責人決定：不強制白名單，正式環境也可以用共用 SMTP（Gmail）。"""
+    s = Settings(env="development", **{**SMTP_READY, "mail_allowed_recipients": ""})  # type: ignore[arg-type]
+    assert s.allowlist == ()
+    p = Settings(env="production", **{**SMTP_READY, "auth_mode": "entra", "entra_tenant_id": "t", "entra_client_id": "c", "mail_allowed_recipients": ""})  # type: ignore[arg-type]
+    assert p.mail_transport == "smtp"
 
 
-def test_m2_24_smtp_never_in_production_or_test() -> None:
-    with pytest.raises(ValueError, match="開發環境"):
-        Settings(env="production", auth_mode="entra", entra_tenant_id="t", entra_client_id="c", mail_transport="smtp")
+def test_m2_24_smtp_never_in_test() -> None:
     with pytest.raises(ValueError, match="測試環境"):
         Settings(env="test", **SMTP_READY)  # type: ignore[arg-type]
 

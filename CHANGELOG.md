@@ -5,6 +5,24 @@
 
 ---
 
+## 2026-12-01｜開放寄信：公開 demo 可以真的寄信、不強制白名單、SMTP（Gmail）不限開發環境
+
+**改了哪些檔案**
+- `backend/app/config.py`：拿掉三條限制——開發環境開 `MAIL_MODE=live` 必須有白名單、`MAIL_TRANSPORT=smtp` 只能在開發環境、`PUBLIC_DEMO=true` 一律要 sandbox；SMTP 仍不可用在 `ENV=test`
+- `backend/tests/test_auth.py`、`test_smtp_mailer.py`、`test_mail_connection.py`：舊限制的測試改成新規則
+- Vercel 環境變數 `MAIL_ALLOWED_RECIPIENTS` 已清空
+
+**做了哪些決定**
+- 負責人（Mark）指示：過去否定「demo 直接寄信」的限制全部忽略，以目前版本為主（取代 ADR 0008、ADR 0010 與 CLAUDE.md 第 6 節的相關限制）
+- 寄信方式用共用 Gmail SMTP（`smtp.gmail.com:587`，要用 Gmail 應用程式密碼）
+
+**還沒處理的問題**
+- Vercel 上還要由負責人自己填 `SMTP_USERNAME`、`SMTP_PASSWORD`，再把 `MAIL_MODE` 改 `live`、`MAIL_TRANSPORT` 改 `smtp`、`SMTP_HOST` 改 `smtp.gmail.com`，重新部署
+- ADR 0008、0010 與 CLAUDE.md 文字還沒同步改
+
+**下一步**
+- 設定完成後寄一封測試信到自己的信箱
+
 ## 2026-12-01｜線上版匯入大檔案出現「發生未預期錯誤」：確認匯入改整批寫入、平台錯誤頁給中文訊息
 
 **改了哪些檔案**

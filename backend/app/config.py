@@ -87,10 +87,9 @@ class Settings(BaseSettings):
         # CLAUDE.md 第 6 節第 3 點：測試環境不可以 live；開發環境要先設白名單，只寄到自己的測試信箱（M2-22）
         if self.mail_mode == "live" and self.env == "test":
             raise ValueError("測試環境不可以設定 MAIL_MODE=live")
-        if self.mail_mode == "live" and self.env == "development" and not self.allowlist:
-            raise ValueError("開發環境設定 MAIL_MODE=live 前，必須先填 MAIL_ALLOWED_RECIPIENTS（只寄到自己的測試信箱）")
-        if self.mail_transport == "smtp" and self.env == "production":
-            raise ValueError("MAIL_TRANSPORT=smtp（共用測試信箱）只能在開發環境使用（ADR 0008）")
+        # 2026-12-01 負責人決定：開發環境 live 不再強制白名單、SMTP（Gmail）正式環境也可以用、公開 demo 可以真的寄信
+        if self.mail_transport == "smtp" and self.env == "test":
+            raise ValueError("MAIL_TRANSPORT=smtp（共用信箱）不可以在測試環境使用")
         smtp_live = self.mail_mode == "live" and self.mail_transport == "smtp"
         if smtp_live and not (self.smtp_username and self.smtp_password):
             raise ValueError("MAIL_TRANSPORT=smtp 需要 SMTP_USERNAME 與 SMTP_PASSWORD（ADR 0008）")
@@ -106,8 +105,6 @@ class Settings(BaseSettings):
         if self.inline_job_budget_seconds <= 0 or self.inline_generate_batch < 1:
             raise ValueError("INLINE_JOB_BUDGET_SECONDS 與 INLINE_GENERATE_BATCH 必須大於 0")
         if self.public_demo:
-            if self.mail_mode != "sandbox":
-                raise ValueError("PUBLIC_DEMO=true 一律要 MAIL_MODE=sandbox（demo 不可以真的寄信）")
             if not self.demo_password:
                 raise ValueError("PUBLIC_DEMO=true 需要 DEMO_PASSWORD（沒有密碼不可以把假登入開在網路上）")
             if self.auth_mode == "entra":

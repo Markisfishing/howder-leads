@@ -80,9 +80,9 @@ LIVE_READY = {
 }
 
 
-def test_m2_22_live_in_development_requires_allowlist() -> None:
-    with pytest.raises(ValueError, match="MAIL_ALLOWED_RECIPIENTS"):
-        Settings(env="development", **LIVE_READY)
+def test_m2_22_live_in_development_needs_no_allowlist() -> None:
+    """2026-12-01 負責人決定：不再強制白名單。"""
+    assert Settings(env="development", **LIVE_READY).allowlist == ()
 
 
 def test_m2_22_live_in_development_allowed_with_allowlist() -> None:

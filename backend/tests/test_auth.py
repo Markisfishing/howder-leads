@@ -92,6 +92,15 @@ def test_entra_token_valid(rsa_key: rsa.RSAPrivateKey) -> None:
     assert ident.display_name == "業務一號"
 
 
+def test_m6_08_public_demo_can_send_real_mail() -> None:
+    """2026-12-01 負責人決定：公開 demo 可以真的寄信（SMTP/Gmail）。"""
+    s = Settings(
+        public_demo=True, demo_password="pw", auth_mode="dev", env="development",
+        mail_mode="live", mail_transport="smtp", smtp_username="a@gmail.com", smtp_password="x",
+    )
+    assert s.mail_mode == "live"
+
+
 @pytest.mark.parametrize(
     "overrides",
     [{"aud": "someone-else"}, {"iss": "https://evil.example.com"}, {"exp": int(time.time()) - 10}],
@@ -107,9 +116,10 @@ def test_dev_auth_forbidden_in_production() -> None:
         Settings(env="production", auth_mode="dev")
 
 
-def test_live_mail_needs_allowlist_outside_production() -> None:
-    with pytest.raises(ValueError):
-        Settings(env="development", mail_mode="live")
+def test_live_mail_in_development_needs_no_allowlist() -> None:
+    """2026-12-01 負責人決定：開發環境開 live 不再強制白名單（傳輸方式的必要設定仍要齊）。"""
+    s = Settings(env="development", mail_mode="live", mail_transport="smtp", smtp_username="a@gmail.com", smtp_password="x")
+    assert s.mail_mode == "live" and s.allowlist == ()
 
 
 # ---------- 公開 demo（ADR 0010、M6-08）----------
@@ -138,7 +148,6 @@ def test_m6_08_demo_password_gate_on_dev_login(client: TestClient) -> None:
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"mail_mode": "live", "mail_allowed_recipients": "me@example.com"},  # demo 不可以真的寄信
         {"demo_password": ""},  # 沒有 demo 密碼不可以公開
     ],
 )
