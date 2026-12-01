@@ -1,6 +1,9 @@
 // 後端錯誤碼 → 給業務看的中文訊息。沒有列在這裡的錯誤碼，顯示後端給的訊息。
 const MESSAGES: Record<string, string> = {
   NETWORK_ERROR: "無法連線到伺服器，請確認網路後再試一次",
+  SERVER_TIMEOUT: "伺服器處理太久被中斷。如果是匯入大檔案，請改成一次只匯入一個國別，或拆成較小的檔案再試",
+  PAYLOAD_TOO_LARGE: "檔案太大，超過線上版的上傳上限（約 4.5 MB），請拆成較小的檔案再上傳",
+  SERVER_ERROR: "伺服器暫時發生錯誤，請稍後再試",
   UNAUTHORIZED: "請先登入",
   INVALID_TOKEN: "登入已失效，請重新登入",
   DEMO_PASSWORD_WRONG: "Demo 密碼不對",

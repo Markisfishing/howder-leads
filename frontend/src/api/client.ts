@@ -44,6 +44,16 @@ interface RequestOptions {
   form?: FormData;
 }
 
+// 平台錯誤頁 → 錯誤碼。Vercel 會在 x-vercel-error header 標示原因；
+// HTTP/2 沒有 statusText，不轉換的話畫面只剩「發生未預期的錯誤」。
+function platformErrorCode(res: Response): string {
+  const vercel = res.headers.get("x-vercel-error") ?? "";
+  if (vercel === "FUNCTION_INVOCATION_TIMEOUT" || res.status === 504) return "SERVER_TIMEOUT";
+  if (vercel === "FUNCTION_PAYLOAD_TOO_LARGE" || res.status === 413) return "PAYLOAD_TOO_LARGE";
+  if (res.status >= 500) return "SERVER_ERROR";
+  return "HTTP_ERROR";
+}
+
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { ...(await getAuthHeaders()) };
   let body: BodyInit | undefined;
@@ -67,7 +77,8 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
       const data = (await res.json()) as { error?: { code: string; message: string; details?: unknown } };
       if (data.error) ({ code, message, details } = data.error);
     } catch {
-      // 回應不是 JSON，保留 statusText
+      // 回應不是 JSON：多半是部署平台（Vercel）或代理伺服器自己回的錯誤頁，不是後端程式
+      code = platformErrorCode(res);
     }
     if (res.status === 401) onUnauthorized();
     throw new ApiError(code, res.status, message, details);

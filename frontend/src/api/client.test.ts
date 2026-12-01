@@ -46,4 +46,43 @@ describe("api client", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("failed"))));
     await expect(api("/me")).rejects.toMatchObject({ code: "NETWORK_ERROR" });
   });
+
+  it("test_platform_timeout：Vercel 逾時的純文字錯誤頁顯示明確中文，不是「未預期的錯誤」", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("An error occurred with your deployment\n\nFUNCTION_INVOCATION_TIMEOUT", {
+            status: 504,
+            headers: { "x-vercel-error": "FUNCTION_INVOCATION_TIMEOUT", "content-type": "text/plain" },
+          }),
+      ),
+    );
+    const err = (await api("/imports/1/commit", { method: "POST" }).catch((e: unknown) => e)) as ApiError;
+    expect(err.code).toBe("SERVER_TIMEOUT");
+    expect(err.message).toContain("一次只匯入一個國別");
+  });
+
+  it("test_platform_payload_too_large：上傳超過平台上限時說明檔案太大", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("Request Entity Too Large", {
+            status: 413,
+            headers: { "x-vercel-error": "FUNCTION_PAYLOAD_TOO_LARGE" },
+          }),
+      ),
+    );
+    await expect(api("/imports", { method: "POST", form: new FormData() })).rejects.toMatchObject({
+      code: "PAYLOAD_TOO_LARGE",
+    });
+  });
+
+  it("test_platform_server_error：其他非 JSON 的 5xx 給一般伺服器錯誤訊息", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 502, statusText: "" })));
+    const err = (await api("/me").catch((e: unknown) => e)) as ApiError;
+    expect(err.code).toBe("SERVER_ERROR");
+    expect(err.message).toBe("伺服器暫時發生錯誤，請稍後再試");
+  });
 });
