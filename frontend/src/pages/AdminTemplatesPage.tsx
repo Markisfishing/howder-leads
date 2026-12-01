@@ -187,7 +187,14 @@ function TemplateEditor({
     if (template) {
       update.mutate(
         { id: template.template_id, body: payload },
-        { onSuccess: (tpl) => onDone(`已儲存「${tpl.name}」第 ${tpl.version} 版`) },
+        {
+          onSuccess: (tpl) =>
+            onDone(
+              tpl.template_id === template.template_id
+                ? `「${tpl.name}」內容沒有變更，維持第 ${tpl.version} 版`
+                : `已儲存「${tpl.name}」第 ${tpl.version} 版`,
+            ),
+        },
       );
     } else {
       create.mutate(payload, { onSuccess: (tpl) => onDone(`已新增「${tpl.name}」`) });
